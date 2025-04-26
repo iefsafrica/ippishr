@@ -8,10 +8,18 @@ import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Progress } from "@/components/ui/progress"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Database, Download, CheckCircle, AlertTriangle, RefreshCw, HardDrive, Save } from "lucide-react"
+import { Database, Download, CheckCircle, AlertTriangle, RefreshCw, HardDrive, Trash2, Calendar } from "lucide-react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useToast } from "@/components/ui/use-toast"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 
 interface Backup {
   id: number
@@ -35,6 +43,10 @@ export default function BackupContent() {
   const [backupHistory, setBackupHistory] = useState<Backup[]>([])
   const [backupSuccess, setBackupSuccess] = useState(false)
   const [restoreSuccess, setRestoreSuccess] = useState(false)
+  const [isLoading, setIsLoading] = useState(true)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [backupToDelete, setBackupToDelete] = useState<string | null>(null)
+
   const [backupOptions, setBackupOptions] = useState({
     type: "full",
     location: "local",
@@ -42,11 +54,13 @@ export default function BackupContent() {
     encryption: "aes256",
     name: "",
   })
+
   const [restoreOptions, setRestoreOptions] = useState({
     backupId: "",
     source: "local",
     restoreType: "complete",
   })
+
   const [scheduleOptions, setScheduleOptions] = useState({
     frequency: "daily",
     time: "02:00",
@@ -60,6 +74,7 @@ export default function BackupContent() {
   }, [])
 
   const fetchBackupHistory = async () => {
+    setIsLoading(true)
     try {
       const response = await fetch("/api/admin/backup")
       const result = await response.json()
@@ -80,6 +95,8 @@ export default function BackupContent() {
         description: "Failed to fetch backup history",
         variant: "destructive",
       })
+    } finally {
+      setIsLoading(false)
     }
   }
 
@@ -256,6 +273,47 @@ export default function BackupContent() {
     }
   }
 
+  const handleDeleteBackup = async () => {
+    if (!backupToDelete) return
+
+    try {
+      const response = await fetch(`/api/admin/backup/${backupToDelete}/delete?performedBy=admin`, {
+        method: "DELETE",
+      })
+
+      const result = await response.json()
+
+      if (result.success) {
+        toast({
+          title: "Success",
+          description: "Backup deleted successfully",
+        })
+        fetchBackupHistory() // Refresh the list
+      } else {
+        toast({
+          title: "Error",
+          description: result.error || "Failed to delete backup",
+          variant: "destructive",
+        })
+      }
+    } catch (error) {
+      console.error("Error deleting backup:", error)
+      toast({
+        title: "Error",
+        description: "Failed to delete backup",
+        variant: "destructive",
+      })
+    } finally {
+      setDeleteDialogOpen(false)
+      setBackupToDelete(null)
+    }
+  }
+
+  const confirmDeleteBackup = (backupId: string) => {
+    setBackupToDelete(backupId)
+    setDeleteDialogOpen(true)
+  }
+
   const handleDownloadBackup = (backupId: string) => {
     // In a real application, this would trigger a download of the backup file
     toast({
@@ -272,6 +330,19 @@ export default function BackupContent() {
 
     // Switch to restore tab
     document.getElementById("restore-tab")?.click()
+  }
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString)
+    return new Intl.DateTimeFormat("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: true,
+    }).format(date)
   }
 
   return (
@@ -473,7 +544,7 @@ export default function BackupContent() {
             </CardContent>
             <CardFooter className="flex justify-end">
               <Button onClick={handleSaveSchedule} className="bg-green-700 hover:bg-green-800">
-                <Save className="h-4 w-4 mr-2" />
+                <Calendar className="h-4 w-4 mr-2" />
                 Save Schedule
               </Button>
             </CardFooter>
@@ -522,11 +593,17 @@ export default function BackupContent() {
                     <SelectValue placeholder="Select backup file" />
                   </SelectTrigger>
                   <SelectContent>
-                    {backupHistory.map((backup) => (
-                      <SelectItem key={backup.backupId} value={backup.backupId}>
-                        {backup.backupId} - {new Date(backup.createdAt).toLocaleString()} ({backup.size})
+                    {backupHistory.length > 0 ? (
+                      backupHistory.map((backup) => (
+                        <SelectItem key={backup.backupId} value={backup.backupId}>
+                          {backup.backupId} - {formatDate(backup.createdAt)} ({backup.size})
+                        </SelectItem>
+                      ))
+                    ) : (
+                      <SelectItem value="" disabled>
+                        No backups available
                       </SelectItem>
-                    ))}
+                    )}
                   </SelectContent>
                 </Select>
               </div>
@@ -569,7 +646,11 @@ export default function BackupContent() {
               )}
             </CardContent>
             <CardFooter className="flex justify-end">
-              <Button onClick={handleRestore} disabled={restoreInProgress} className="bg-green-700 hover:bg-green-800">
+              <Button
+                onClick={handleRestore}
+                disabled={restoreInProgress || !restoreOptions.backupId}
+                className="bg-green-700 hover:bg-green-800"
+              >
                 {restoreInProgress ? (
                   <>
                     <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
@@ -606,13 +687,22 @@ export default function BackupContent() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {backupHistory.length > 0 ? (
+                    {isLoading ? (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center py-4">
+                          <div className="flex justify-center items-center">
+                            <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                            Loading backup history...
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ) : backupHistory.length > 0 ? (
                       backupHistory.map((backup) => (
                         <TableRow key={backup.backupId}>
                           <TableCell className="font-medium">{backup.backupId}</TableCell>
-                          <TableCell>{new Date(backup.createdAt).toLocaleString()}</TableCell>
+                          <TableCell>{formatDate(backup.createdAt)}</TableCell>
                           <TableCell>{backup.size}</TableCell>
-                          <TableCell>{backup.type}</TableCell>
+                          <TableCell className="capitalize">{backup.type}</TableCell>
                           <TableCell>
                             {backup.status === "completed" ? (
                               <span className="flex items-center text-green-600 text-sm">
@@ -631,6 +721,7 @@ export default function BackupContent() {
                                 size="icon"
                                 className="h-8 w-8"
                                 onClick={() => handleDownloadBackup(backup.backupId)}
+                                title="Download backup"
                               >
                                 <Download className="h-4 w-4" />
                                 <span className="sr-only">Download</span>
@@ -640,9 +731,20 @@ export default function BackupContent() {
                                 size="icon"
                                 className="h-8 w-8"
                                 onClick={() => handleRestoreFromHistory(backup.backupId)}
+                                title="Restore from this backup"
                               >
                                 <HardDrive className="h-4 w-4" />
                                 <span className="sr-only">Restore</span>
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-red-500 hover:text-red-700"
+                                onClick={() => confirmDeleteBackup(backup.backupId)}
+                                title="Delete backup"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                                <span className="sr-only">Delete</span>
                               </Button>
                             </div>
                           </TableCell>
@@ -662,6 +764,26 @@ export default function BackupContent() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Confirm Deletion</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete this backup? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={handleDeleteBackup}>
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

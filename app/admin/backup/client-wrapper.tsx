@@ -10,7 +10,7 @@ const BackupContent = dynamic(() => import("./backup-content"), {
   loading: () => (
     <div className="flex h-[50vh] w-full items-center justify-center">
       <Loader2 className="h-8 w-8 animate-spin text-gray-400" />
-      <span className="ml-2 text-lg text-gray-500">Loading...</span>
+      <span className="ml-2 text-lg text-gray-500">Loading backup interface...</span>
     </div>
   ),
 })
@@ -21,7 +21,7 @@ export default function ClientWrapper() {
       fallback={
         <div className="flex h-[50vh] w-full items-center justify-center">
           <Loader2 className="h-8 w-8 animate-spin text-gray-400" />
-          <span className="ml-2 text-lg text-gray-500">Loading...</span>
+          <span className="ml-2 text-lg text-gray-500">Loading backup interface...</span>
         </div>
       }
     >

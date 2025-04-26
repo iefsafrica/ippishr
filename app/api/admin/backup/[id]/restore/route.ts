@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { backupService } from "@/app/admin/services/real-backup-service"
+import { backupService } from "@/app/admin/services/backup-service"
 
 export async function POST(request: Request, { params }: { params: { id: string } }) {
   try {

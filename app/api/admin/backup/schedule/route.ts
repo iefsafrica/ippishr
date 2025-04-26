@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { backupService } from "@/app/admin/services/real-backup-service"
+import { backupService } from "@/app/admin/services/backup-service"
 
 export async function POST(request: Request) {
   try {
@@ -12,8 +12,8 @@ export async function POST(request: Request) {
     const result = await backupService.scheduleBackup({
       frequency: body.frequency,
       time: body.time,
-      retentionPeriod: body.retentionPeriod || 30,
-      maxBackups: body.maxBackups || 10,
+      retentionPeriod: Number.parseInt(body.retentionPeriod) || 30,
+      maxBackups: Number.parseInt(body.maxBackups) || 10,
       type: body.type || "full",
       location: body.location || "local",
       compression: body.compression || "medium",

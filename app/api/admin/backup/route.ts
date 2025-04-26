@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
-import { backupService } from "@/app/admin/services/real-backup-service"
+import { backupService } from "@/app/admin/services/backup-service"
 
+// Get all backups
 export async function GET() {
   const result = await backupService.getBackups()
 
@@ -11,6 +12,7 @@ export async function GET() {
   }
 }
 
+// Create a new backup
 export async function POST(request: Request) {
   try {
     const body = await request.json()
