@@ -9,7 +9,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Switch } from "@/components/ui/switch"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useToast } from "@/components/ui/use-toast"
-import { Loader2, Save } from "lucide-react"
+import { Loader2, Save, CheckCircle, AlertCircle, RefreshCw } from "lucide-react"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 
 interface SettingsProps {
   initialSettings?: any
@@ -35,6 +36,12 @@ export function SettingsContent({ initialSettings = {} }: SettingsProps) {
   const [testEmailAddress, setTestEmailAddress] = useState("")
   const [saving, setSaving] = useState(false)
   const [testingEmail, setTestingEmail] = useState(false)
+  const [emailTestResult, setEmailTestResult] = useState<{
+    success?: boolean
+    message?: string
+    error?: string
+    details?: any
+  } | null>(null)
   const { toast } = useToast()
 
   const handleChange = (field: string, value: any) => {
@@ -95,6 +102,8 @@ export function SettingsContent({ initialSettings = {} }: SettingsProps) {
     }
 
     setTestingEmail(true)
+    setEmailTestResult(null)
+
     try {
       const response = await fetch("/api/admin/test-email", {
         method: "POST",
@@ -110,12 +119,24 @@ export function SettingsContent({ initialSettings = {} }: SettingsProps) {
         throw new Error(data.error || "Failed to send test email")
       }
 
+      setEmailTestResult({
+        success: true,
+        message: "Test email sent successfully! Please check your inbox.",
+        details: data.details,
+      })
+
       toast({
-        title: "Test email sent",
-        description: "A test email has been sent to the provided address.",
+        title: "Success",
+        description: "Test email sent successfully! Please check your inbox.",
       })
     } catch (error) {
       console.error("Error sending test email:", error)
+
+      setEmailTestResult({
+        success: false,
+        error: error instanceof Error ? error.message : "Failed to send test email",
+      })
+
       toast({
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to send test email",
@@ -124,6 +145,10 @@ export function SettingsContent({ initialSettings = {} }: SettingsProps) {
     } finally {
       setTestingEmail(false)
     }
+  }
+
+  const resetEmailTest = () => {
+    setEmailTestResult(null)
   }
 
   return (
@@ -264,8 +289,9 @@ export function SettingsContent({ initialSettings = {} }: SettingsProps) {
                     placeholder="Enter email address for testing"
                     value={testEmailAddress}
                     onChange={(e) => setTestEmailAddress(e.target.value)}
+                    disabled={testingEmail}
                   />
-                  <Button onClick={handleTestEmail} disabled={testingEmail}>
+                  <Button onClick={handleTestEmail} disabled={testingEmail || !testEmailAddress}>
                     {testingEmail ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Send Test"}
                   </Button>
                 </div>
@@ -273,6 +299,52 @@ export function SettingsContent({ initialSettings = {} }: SettingsProps) {
                   Send a test email to verify your email configuration.
                 </p>
               </div>
+
+              {emailTestResult && (
+                <div className="mt-4">
+                  {emailTestResult.success ? (
+                    <Alert className="bg-green-50 border-green-200">
+                      <CheckCircle className="h-4 w-4 text-green-600" />
+                      <AlertTitle className="text-green-800">Success!</AlertTitle>
+                      <AlertDescription className="text-green-700">
+                        {emailTestResult.message}
+                        {emailTestResult.details && (
+                          <div className="mt-2 text-xs">
+                            <p>Sent to: {emailTestResult.details.to}</p>
+                            <p>From: {emailTestResult.details.from}</p>
+                            <p>Subject: {emailTestResult.details.subject}</p>
+                          </div>
+                        )}
+                      </AlertDescription>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="mt-2 text-green-700 border-green-300 hover:bg-green-100"
+                        onClick={resetEmailTest}
+                      >
+                        <RefreshCw className="mr-2 h-3 w-3" />
+                        Test Again
+                      </Button>
+                    </Alert>
+                  ) : (
+                    <Alert className="bg-red-50 border-red-200">
+                      <AlertCircle className="h-4 w-4 text-red-600" />
+                      <AlertTitle className="text-red-800">Error</AlertTitle>
+                      <AlertDescription className="text-red-700">{emailTestResult.error}</AlertDescription>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="mt-2 text-red-700 border-red-300 hover:bg-red-100"
+                        onClick={resetEmailTest}
+                      >
+                        <RefreshCw className="mr-2 h-3 w-3" />
+                        Try Again
+                      </Button>
+                    </Alert>
+                  )}
+                </div>
+              )}
+
               <div className="mt-4 p-4 bg-blue-50 border border-blue-100 rounded-md">
                 <h3 className="text-sm font-medium text-blue-800 mb-2">Email Configuration</h3>
                 <p className="text-xs text-blue-700">
@@ -285,6 +357,7 @@ export function SettingsContent({ initialSettings = {} }: SettingsProps) {
                   <li>EMAIL_USER: SMTP username</li>
                   <li>EMAIL_PASS: SMTP password</li>
                   <li>EMAIL_FROM: Default sender email address</li>
+                  <li>EMAIL_REPLY_TO: Reply-to email address (optional)</li>
                 </ul>
               </div>
             </CardContent>
