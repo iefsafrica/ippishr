@@ -32,7 +32,6 @@ import {
   Mail,
 } from "lucide-react"
 import { Pagination } from "../components/pagination"
-import { type PendingEmployee, PendingEmployeeService } from "../services/mock-data-service"
 import { useToast } from "@/components/ui/use-toast"
 import {
   Dialog,
@@ -42,10 +41,22 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { EmailService } from "../services/email-service"
 import { DataExportMenu } from "../components/data-export-menu"
 import { AdvancedSearch } from "../components/advanced-search"
 import ExportService from "../services/export-service"
+
+// Define types for pending employees
+interface PendingEmployee {
+  id: string
+  name: string
+  email: string
+  department: string
+  position: string
+  status: string
+  source: string
+  submissionDate: string
+  missingFields?: string[]
+}
 
 export default function PendingContent() {
   const [searchTerm, setSearchTerm] = useState("")
@@ -58,6 +69,7 @@ export default function PendingContent() {
   const [loading, setLoading] = useState(true)
   const [currentPage, setCurrentPage] = useState(1)
   const [itemsPerPage] = useState(10)
+  const [totalPages, setTotalPages] = useState(1)
   const [selectedEmployee, setSelectedEmployee] = useState<PendingEmployee | null>(null)
   const [showMissingFieldsDialog, setShowMissingFieldsDialog] = useState(false)
   const [showApproveDialog, setShowApproveDialog] = useState(false)
@@ -74,20 +86,41 @@ export default function PendingContent() {
     const loadPendingEmployees = async () => {
       setLoading(true)
       try {
-        const data = await PendingEmployeeService.getPendingEmployees({
-          search: searchTerm,
-          date: dateFilter,
-          department: departmentFilter,
-          source: sourceFilter === "form" ? "form" : sourceFilter === "import" ? "import" : undefined,
-          status: statusFilter !== "all" ? statusFilter : undefined,
+        // Build query parameters
+        const params = new URLSearchParams()
+        if (searchTerm) params.append("search", searchTerm)
+        if (dateFilter !== "all") params.append("date", dateFilter)
+        if (departmentFilter !== "all") params.append("department", departmentFilter)
+        if (sourceFilter !== "all") params.append("source", sourceFilter)
+        if (statusFilter !== "all") params.append("status", statusFilter)
+        params.append("page", currentPage.toString())
+        params.append("limit", itemsPerPage.toString())
+
+        // Add advanced search params
+        Object.entries(advancedSearchParams).forEach(([key, value]) => {
+          if (value) params.append(key, value)
         })
-        setPendingEmployees(data)
-        setFilteredEmployees(data)
+
+        const response = await fetch(`/api/admin/pending?${params.toString()}`)
+
+        if (!response.ok) {
+          throw new Error(`Error fetching pending employees: ${response.statusText}`)
+        }
+
+        const result = await response.json()
+
+        if (result.success) {
+          setPendingEmployees(result.data.pendingEmployees)
+          setFilteredEmployees(result.data.pendingEmployees)
+          setTotalPages(result.data.pagination.totalPages)
+        } else {
+          throw new Error(result.error || "Failed to load pending employees")
+        }
       } catch (error) {
         console.error("Failed to load pending employees:", error)
         toast({
           title: "Error",
-          description: "Failed to load pending employees. Please try again.",
+          description: error instanceof Error ? error.message : "Failed to load pending employees. Please try again.",
           variant: "destructive",
         })
       } finally {
@@ -101,43 +134,17 @@ export default function PendingContent() {
     }, 300)
 
     return () => clearTimeout(handler)
-  }, [searchTerm, dateFilter, departmentFilter, sourceFilter, statusFilter, toast])
-
-  // Apply advanced search filters
-  useEffect(() => {
-    if (Object.keys(advancedSearchParams).length === 0) {
-      setFilteredEmployees(pendingEmployees)
-      return
-    }
-
-    const filtered = pendingEmployees.filter((employee) => {
-      return Object.entries(advancedSearchParams).every(([key, value]) => {
-        if (!value) return true
-
-        switch (key) {
-          case "name":
-            return employee.name.toLowerCase().includes(value.toLowerCase())
-          case "email":
-            return employee.email.toLowerCase().includes(value.toLowerCase())
-          case "department":
-            return employee.department === value
-          case "position":
-            return employee.position.toLowerCase().includes(value.toLowerCase())
-          case "status":
-            return employee.status === value
-          case "submissionDate":
-            const employeeDate = new Date(employee.submissionDate).toISOString().split("T")[0]
-            return employeeDate === value
-          case "source":
-            return employee.source === value
-          default:
-            return true
-        }
-      })
-    })
-
-    setFilteredEmployees(filtered)
-  }, [advancedSearchParams, pendingEmployees])
+  }, [
+    searchTerm,
+    dateFilter,
+    departmentFilter,
+    sourceFilter,
+    statusFilter,
+    currentPage,
+    itemsPerPage,
+    advancedSearchParams,
+    toast,
+  ])
 
   // Open approve dialog
   const openApproveDialog = (employee: PendingEmployee) => {
@@ -159,26 +166,30 @@ export default function PendingContent() {
 
     setIsSubmitting(true)
     try {
-      const approvedEmployee = await PendingEmployeeService.approvePendingEmployee(selectedEmployee.id)
-
-      // Send email notification
-      await EmailService.sendEmail(selectedEmployee.email, "employeeApproved", {
-        name: selectedEmployee.name,
-        employeeId: approvedEmployee.id,
-        portalLink: EmailService.generatePortalLink(approvedEmployee.id),
-        comment: approveComment,
+      const response = await fetch(`/api/admin/pending/${selectedEmployee.id}/approve`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ comment: approveComment }),
       })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || `Error: ${response.statusText}`)
+      }
+
+      const result = await response.json()
 
       // Refresh the pending employees list
-      const updatedPendingEmployees = await PendingEmployeeService.getPendingEmployees({
-        search: searchTerm,
-        date: dateFilter,
-        department: departmentFilter,
-        source: sourceFilter === "form" ? "form" : sourceFilter === "import" ? "import" : undefined,
-        status: statusFilter !== "all" ? statusFilter : undefined,
-      })
-      setPendingEmployees(updatedPendingEmployees)
-      setFilteredEmployees(updatedPendingEmployees)
+      const refreshResponse = await fetch(`/api/admin/pending?page=${currentPage}&limit=${itemsPerPage}`)
+      const refreshResult = await refreshResponse.json()
+
+      if (refreshResult.success) {
+        setPendingEmployees(refreshResult.data.pendingEmployees)
+        setFilteredEmployees(refreshResult.data.pendingEmployees)
+        setTotalPages(refreshResult.data.pagination.totalPages)
+      }
 
       toast({
         title: "Success",
@@ -190,7 +201,7 @@ export default function PendingContent() {
       console.error("Failed to approve employee:", error)
       toast({
         title: "Error",
-        description: "Failed to approve employee. Please try again.",
+        description: error instanceof Error ? error.message : "Failed to approve employee. Please try again.",
         variant: "destructive",
       })
     } finally {
@@ -213,25 +224,28 @@ export default function PendingContent() {
 
     setIsSubmitting(true)
     try {
-      await PendingEmployeeService.rejectPendingEmployee(selectedEmployee.id)
-
-      // Send email notification
-      await EmailService.sendEmail(selectedEmployee.email, "employeeRejected", {
-        name: selectedEmployee.name,
-        updateLink: EmailService.generateUpdateLink(selectedEmployee.id),
-        comment: rejectComment,
+      const response = await fetch(`/api/admin/pending/${selectedEmployee.id}/reject`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ comment: rejectComment }),
       })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || `Error: ${response.statusText}`)
+      }
 
       // Refresh the pending employees list
-      const updatedPendingEmployees = await PendingEmployeeService.getPendingEmployees({
-        search: searchTerm,
-        date: dateFilter,
-        department: departmentFilter,
-        source: sourceFilter === "form" ? "form" : sourceFilter === "import" ? "import" : undefined,
-        status: statusFilter !== "all" ? statusFilter : undefined,
-      })
-      setPendingEmployees(updatedPendingEmployees)
-      setFilteredEmployees(updatedPendingEmployees)
+      const refreshResponse = await fetch(`/api/admin/pending?page=${currentPage}&limit=${itemsPerPage}`)
+      const refreshResult = await refreshResponse.json()
+
+      if (refreshResult.success) {
+        setPendingEmployees(refreshResult.data.pendingEmployees)
+        setFilteredEmployees(refreshResult.data.pendingEmployees)
+        setTotalPages(refreshResult.data.pagination.totalPages)
+      }
 
       toast({
         title: "Success",
@@ -243,7 +257,7 @@ export default function PendingContent() {
       console.error("Failed to reject employee:", error)
       toast({
         title: "Error",
-        description: "Failed to reject employee. Please try again.",
+        description: error instanceof Error ? error.message : "Failed to reject employee. Please try again.",
         variant: "destructive",
       })
     } finally {
@@ -412,12 +426,7 @@ export default function PendingContent() {
     { name: "submissionDate", label: "Submission Date", type: "date" as const },
   ]
 
-  // Pagination logic
-  const indexOfLastItem = currentPage * itemsPerPage
-  const indexOfFirstItem = indexOfLastItem - itemsPerPage
-  const currentItems = filteredEmployees.slice(indexOfFirstItem, indexOfLastItem)
-  const totalPages = Math.ceil(filteredEmployees.length / itemsPerPage)
-
+  // Handle page change
   const handlePageChange = (pageNumber: number) => {
     setCurrentPage(pageNumber)
   }
@@ -556,12 +565,15 @@ export default function PendingContent() {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  currentItems.map((employee) => (
+                  filteredEmployees.map((employee) => (
                     <TableRow key={employee.id}>
                       <TableCell>
                         <div className="flex items-center gap-3">
                           <Avatar className="h-9 w-9">
-                            <AvatarImage src={`/placeholder.svg?height=36&width=36`} alt={employee.name} />
+                            <AvatarImage
+                              src={`/abstract-geometric-shapes.png?key=y69t3&height=36&width=36&query=${encodeURIComponent(employee.name)}`}
+                              alt={employee.name}
+                            />
                             <AvatarFallback>{employee.name.substring(0, 2).toUpperCase()}</AvatarFallback>
                           </Avatar>
                           <div>

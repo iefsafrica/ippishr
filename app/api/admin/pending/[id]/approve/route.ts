@@ -1,18 +1,19 @@
 import { NextResponse } from "next/server"
-import { db } from "@/lib/db"
-import { generateId } from "@/lib/db"
+import { neon } from "@neondatabase/serverless"
 
 export async function POST(request: Request, { params }: { params: { id: string } }) {
+  const sql = neon(process.env.DATABASE_URL!)
+
   try {
     const registrationId = params.id
     const { comment } = await request.json()
 
     // Check if registration exists and is pending approval
-    const checkResult = await db.execute(`
-      SELECT status FROM registrations WHERE registration_id = '${registrationId}'
-    `)
+    const checkResult = await sql`
+      SELECT status FROM registrations WHERE registration_id = ${registrationId}
+    `
 
-    if (checkResult.rows.length === 0) {
+    if (checkResult.length === 0) {
       return NextResponse.json(
         {
           error: "Registration not found",
@@ -21,7 +22,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
       )
     }
 
-    if (checkResult.rows[0].status !== "pending_approval") {
+    if (checkResult[0].status !== "pending_approval") {
       return NextResponse.json(
         {
           error: "Registration is not pending approval",
@@ -32,15 +33,15 @@ export async function POST(request: Request, { params }: { params: { id: string 
 
     // Get registration data
     const [personalResult, employmentResult] = await Promise.all([
-      db.execute(`
-        SELECT * FROM personal_info WHERE registration_id = '${registrationId}'
-      `),
-      db.execute(`
-        SELECT * FROM employment_info WHERE registration_id = '${registrationId}'
-      `),
+      sql`
+        SELECT * FROM personal_info WHERE registration_id = ${registrationId}
+      `,
+      sql`
+        SELECT * FROM employment_info WHERE registration_id = ${registrationId}
+      `,
     ])
 
-    if (personalResult.rows.length === 0) {
+    if (personalResult.length === 0) {
       return NextResponse.json(
         {
           error: "Personal information not found",
@@ -50,15 +51,33 @@ export async function POST(request: Request, { params }: { params: { id: string 
     }
 
     // Generate employee ID
-    const employeeId = generateId("EMP")
+    const employeeId = `EMP${Math.floor(10000 + Math.random() * 90000)}`
 
     // Create employee record
-    const personalInfo = personalResult.rows[0]
-    const employmentInfo = employmentResult.rows.length > 0 ? employmentResult.rows[0] : null
+    const personalInfo = personalResult[0]
+    const employmentInfo = employmentResult.length > 0 ? employmentResult[0] : null
 
-    await db.execute(`
+    // Ensure employees table exists
+    await sql`
+      CREATE TABLE IF NOT EXISTS employees (
+        id SERIAL PRIMARY KEY,
+        employee_id TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL,
+        email TEXT NOT NULL UNIQUE,
+        department TEXT,
+        position TEXT,
+        status TEXT NOT NULL DEFAULT 'active',
+        join_date DATE NOT NULL DEFAULT CURRENT_DATE,
+        created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
+        deleted_at TIMESTAMP
+      )
+    `
+
+    // Create employee record
+    await sql`
       INSERT INTO employees (
-        id,
+        employee_id,
         name,
         email,
         department,
@@ -67,44 +86,67 @@ export async function POST(request: Request, { params }: { params: { id: string 
         join_date
       )
       VALUES (
-        '${employeeId}',
-        '${personalInfo.title} ${personalInfo.first_name} ${personalInfo.surname}',
-        '${personalInfo.email}',
-        ${employmentInfo ? `'${employmentInfo.department}'` : "NULL"},
-        ${employmentInfo ? `'${employmentInfo.rank_position}'` : "NULL"},
+        ${employeeId},
+        ${`${personalInfo.title || ""} ${personalInfo.first_name} ${personalInfo.surname}`.trim()},
+        ${personalInfo.email},
+        ${employmentInfo?.department || null},
+        ${employmentInfo?.rank_position || null},
         'active',
         CURRENT_DATE
       )
-    `)
+    `
 
     // Update registration status
-    await db.execute(`
+    await sql`
       UPDATE registrations
       SET 
         status = 'approved',
         approved_at = CURRENT_TIMESTAMP,
         updated_at = CURRENT_TIMESTAMP
-      WHERE registration_id = '${registrationId}'
-    `)
+      WHERE registration_id = ${registrationId}
+    `
+
+    // Create registration_comments table if it doesn't exist
+    await sql`
+      CREATE TABLE IF NOT EXISTS registration_comments (
+        id SERIAL PRIMARY KEY,
+        registration_id TEXT NOT NULL,
+        comment_text TEXT NOT NULL,
+        author TEXT,
+        created_at TIMESTAMP NOT NULL DEFAULT NOW()
+      )
+    `
 
     // Add comment if provided
     if (comment) {
-      await db.execute(`
+      await sql`
         INSERT INTO registration_comments (
           registration_id,
           comment_text,
           author
         )
         VALUES (
-          '${registrationId}',
-          '${comment}',
+          ${registrationId},
+          ${comment},
           'Admin'
         )
-      `)
+      `
     }
 
+    // Create registration_history table if it doesn't exist
+    await sql`
+      CREATE TABLE IF NOT EXISTS registration_history (
+        id SERIAL PRIMARY KEY,
+        registration_id TEXT NOT NULL,
+        action TEXT NOT NULL,
+        details TEXT,
+        performed_by TEXT,
+        performed_at TIMESTAMP NOT NULL DEFAULT NOW()
+      )
+    `
+
     // Add to history
-    await db.execute(`
+    await sql`
       INSERT INTO registration_history (
         registration_id,
         action,
@@ -112,14 +154,16 @@ export async function POST(request: Request, { params }: { params: { id: string 
         performed_by
       )
       VALUES (
-        '${registrationId}',
+        ${registrationId},
         'approved',
-        'Registration approved and employee created with ID ${employeeId}',
+        ${`Registration approved and employee created with ID ${employeeId}`},
         'Admin'
       )
-    `)
+    `
 
     // In a real application, send email notification to the employee
+    // This would typically use a service like SendGrid, Mailgun, etc.
+    console.log(`Email notification would be sent to ${personalInfo.email} about approval`)
 
     return NextResponse.json({
       success: true,
