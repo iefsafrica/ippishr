@@ -1,83 +1,122 @@
 import { NextResponse } from "next/server"
-import { sql } from "@neondatabase/serverless"
+import { neon } from "@neondatabase/serverless"
+
+export const dynamic = "force-dynamic"
+
+export async function GET() {
+  return NextResponse.json({
+    message: "This endpoint requires a POST request to seed test employees",
+    instructions: "Make a POST request to this endpoint to seed test employees",
+  })
+}
 
 export async function POST() {
   try {
-    // Generate random test data
-    const departments = ["Finance", "HR", "IT", "Operations", "Legal", "Marketing"]
-    const positions = {
-      Finance: ["Accountant", "Financial Analyst", "Auditor", "Payroll Specialist"],
-      HR: ["HR Manager", "Recruiter", "Benefits Coordinator", "Training Specialist"],
-      IT: ["Software Developer", "System Administrator", "Network Engineer", "IT Support"],
-      Operations: ["Operations Manager", "Project Coordinator", "Business Analyst", "Quality Assurance"],
-      Legal: ["Legal Counsel", "Compliance Officer", "Contract Specialist", "Paralegal"],
-      Marketing: ["Marketing Manager", "Content Specialist", "Digital Marketer", "Brand Strategist"],
-    }
-    const statuses = ["pending_approval", "document_verification", "data_incomplete"]
-    const sources = ["form", "import", "test"]
+    const sql = neon(process.env.DATABASE_URL!)
 
-    // Generate 20 test employees
-    const testEmployees = []
-    for (let i = 1; i <= 20; i++) {
-      const department = departments[Math.floor(Math.random() * departments.length)]
-      const position = positions[department][Math.floor(Math.random() * positions[department].length)]
-      const status = statuses[Math.floor(Math.random() * statuses.length)]
-      const source = sources[Math.floor(Math.random() * sources.length)]
+    // Check if the pending_employees table exists
+    const tableCheck = await sql`
+      SELECT EXISTS (
+        SELECT FROM information_schema.tables 
+        WHERE table_schema = 'public'
+        AND table_name = 'pending_employees'
+      );
+    `
 
-      // Generate a random date within the last 30 days
-      const date = new Date()
-      date.setDate(date.getDate() - Math.floor(Math.random() * 30))
+    const tableExists = tableCheck[0]?.exists
 
-      // Generate missing fields for data_incomplete status
-      const missingFields =
-        status === "data_incomplete"
-          ? JSON.stringify(["address", "phone_number", "date_of_birth"].slice(0, Math.floor(Math.random() * 3) + 1))
-          : null
-
-      testEmployees.push({
-        name: `Test Employee ${i}`,
-        email: `test.employee${i}@example.com`,
-        department,
-        position,
-        status,
-        source,
-        submissionDate: date.toISOString(),
-        missingFields,
-      })
+    if (!tableExists) {
+      // Create the table if it doesn't exist
+      await sql`
+        CREATE TABLE IF NOT EXISTS pending_employees (
+          id SERIAL PRIMARY KEY,
+          registration_id TEXT,
+          name TEXT NOT NULL,
+          email TEXT NOT NULL,
+          department TEXT,
+          position TEXT,
+          status TEXT NOT NULL DEFAULT 'pending_approval',
+          source TEXT NOT NULL DEFAULT 'import',
+          submission_date TIMESTAMP NOT NULL DEFAULT NOW(),
+          missing_fields JSONB,
+          created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+          updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+        );
+      `
+      console.log("Created pending_employees table")
     }
 
-    // Insert test employees into the database
+    // Generate 5 test employees
+    const testEmployees = [
+      {
+        id: "TEST001",
+        name: "John Doe",
+        email: "john.doe@example.com",
+        department: "IT",
+        position: "Developer",
+      },
+      {
+        id: "TEST002",
+        name: "Jane Smith",
+        email: "jane.smith@example.com",
+        department: "HR",
+        position: "Manager",
+      },
+      {
+        id: "TEST003",
+        name: "Michael Johnson",
+        email: "michael.johnson@example.com",
+        department: "Finance",
+        position: "Accountant",
+      },
+      {
+        id: "TEST004",
+        name: "Sarah Williams",
+        email: "sarah.williams@example.com",
+        department: "Marketing",
+        position: "Specialist",
+      },
+      {
+        id: "TEST005",
+        name: "Robert Brown",
+        email: "robert.brown@example.com",
+        department: "Operations",
+        position: "Coordinator",
+      },
+    ]
+
+    // Clear existing test employees to avoid duplicates
+    await sql`DELETE FROM pending_employees WHERE source = 'test'`
+
+    // Insert test employees into the pending_employees table
     for (const employee of testEmployees) {
-      await sql.query(
-        `
+      await sql`
         INSERT INTO pending_employees (
-          name, 
-          email, 
-          department, 
-          position, 
-          status, 
-          source, 
-          submission_date,
-          missing_fields
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-        `,
-        [
-          employee.name,
-          employee.email,
-          employee.department,
-          employee.position,
-          employee.status,
-          employee.source,
-          employee.submissionDate,
-          employee.missingFields,
-        ],
-      )
+          registration_id,
+          name,
+          email,
+          department,
+          position,
+          status,
+          source,
+          submission_date
+        ) VALUES (
+          ${employee.id},
+          ${employee.name},
+          ${employee.email},
+          ${employee.department},
+          ${employee.position},
+          'pending_approval',
+          'test',
+          NOW()
+        )
+      `
     }
 
     return NextResponse.json({
       success: true,
-      message: "Test employees seeded successfully",
-      count: testEmployees.length,
+      message: "Successfully seeded 5 test pending employees",
+      employees: testEmployees,
     })
   } catch (error) {
     console.error("Error seeding test employees:", error)
@@ -85,6 +124,7 @@ export async function POST() {
       {
         success: false,
         error: "Failed to seed test employees",
+        details: error instanceof Error ? error.message : String(error),
       },
       { status: 500 },
     )
