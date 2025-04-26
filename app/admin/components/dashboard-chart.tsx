@@ -1,91 +1,105 @@
 "use client"
 
 import { useEffect, useRef } from "react"
-import { cn } from "@/lib/utils"
-import { Chart } from "chart.js/auto"
+import { Skeleton } from "@/components/ui/skeleton"
 
-interface DashboardChartProps {
-  className?: string
-  data?: {
-    labels: string[]
-    datasets: {
-      label: string
-      data: number[]
-    }[]
-  }
+interface ChartData {
+  labels: string[]
+  datasets: {
+    label: string
+    data: number[]
+  }[]
 }
 
-export function DashboardChart({ className, data }: DashboardChartProps) {
+interface DashboardChartProps {
+  data: ChartData | null
+}
+
+export function DashboardChart({ data }: DashboardChartProps) {
   const chartRef = useRef<HTMLCanvasElement>(null)
-  const chartInstanceRef = useRef<Chart | null>(null)
+  const chartInstance = useRef<any>(null)
 
   useEffect(() => {
-    if (!chartRef.current) return
-
-    // Destroy previous chart instance if it exists
-    if (chartInstanceRef.current) {
-      chartInstanceRef.current.destroy()
-    }
+    if (!data || !chartRef.current) return
 
     const ctx = chartRef.current.getContext("2d")
     if (!ctx) return
 
-    // Create chart with safe defaults if data is missing
-    const labels = data?.labels || ["Jan", "Feb", "Mar", "Apr", "May", "Jun"]
-    const datasets = data?.datasets || [
-      {
-        label: "No Data",
-        data: [0, 0, 0, 0, 0, 0],
-      },
-    ]
+    // Clean up previous chart instance
+    if (chartInstance.current) {
+      chartInstance.current.destroy()
+    }
 
-    // Create the chart
-    chartInstanceRef.current = new Chart(ctx, {
-      type: "bar",
-      data: {
-        labels,
-        datasets: datasets.map((dataset, index) => ({
-          label: dataset.label,
-          data: dataset.data,
-          backgroundColor: index === 0 ? "rgba(34, 197, 94, 0.7)" : "rgba(59, 130, 246, 0.7)",
-          borderColor: index === 0 ? "rgb(34, 197, 94)" : "rgb(59, 130, 246)",
-          borderWidth: 1,
-        })),
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {
-          y: {
-            beginAtZero: true,
+    // Dynamically import Chart.js to avoid SSR issues
+    import("chart.js/auto").then((ChartModule) => {
+      const Chart = ChartModule.default
+
+      // Create new chart
+      chartInstance.current = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: data.labels,
+          datasets: data.datasets.map((dataset) => ({
+            label: dataset.label,
+            data: dataset.data,
+            borderColor: "rgb(99, 102, 241)",
+            backgroundColor: "rgba(99, 102, 241, 0.1)",
+            borderWidth: 2,
+            tension: 0.3,
+            fill: true,
+          })),
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: true,
+              position: "top",
+            },
+            tooltip: {
+              mode: "index",
+              intersect: false,
+            },
+          },
+          scales: {
+            x: {
+              grid: {
+                display: false,
+              },
+            },
+            y: {
+              beginAtZero: true,
+              grid: {
+                color: "rgba(0, 0, 0, 0.05)",
+              },
+              ticks: {
+                precision: 0,
+              },
+            },
           },
         },
-        plugins: {
-          legend: {
-            position: "top",
-          },
-        },
-      },
+      })
     })
 
-    // Cleanup function
     return () => {
-      if (chartInstanceRef.current) {
-        chartInstanceRef.current.destroy()
+      // Clean up chart instance on unmount
+      if (chartInstance.current) {
+        chartInstance.current.destroy()
       }
     }
   }, [data])
 
   if (!data) {
     return (
-      <div className="h-[300px] flex items-center justify-center text-gray-500">
-        <p>Loading chart data...</p>
+      <div className="h-[300px] flex items-center justify-center">
+        <Skeleton className="h-[250px] w-full" />
       </div>
     )
   }
 
   return (
-    <div className={cn("h-[300px] w-full", className)}>
+    <div className="h-[300px]">
       <canvas ref={chartRef} />
     </div>
   )
