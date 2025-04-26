@@ -1,29 +1,37 @@
 "use client"
 
-import dynamic from "next/dynamic"
-import { Suspense } from "react"
+import { useState, useEffect } from "react"
+import HelpContent from "./help-content"
 import { Loader2 } from "lucide-react"
 
-// Use dynamic import with ssr: false to prevent server-side rendering
-const HelpContent = dynamic(() => import("./help-content"), {
-  ssr: false,
-  loading: () => (
-    <div className="flex h-[50vh] w-full items-center justify-center">
-      <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-    </div>
-  ),
-})
-
 export default function HelpClientWrapper() {
-  return (
-    <Suspense
-      fallback={
-        <div className="flex h-[50vh] w-full items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-        </div>
+  const [isLoading, setIsLoading] = useState(true)
+
+  useEffect(() => {
+    // Initialize any required data or services
+    const init = async () => {
+      try {
+        // Any initialization logic here
+        setIsLoading(false)
+      } catch (error) {
+        console.error("Error initializing help page:", error)
+        setIsLoading(false)
       }
-    >
-      <HelpContent />
-    </Suspense>
-  )
+    }
+
+    init()
+  }, [])
+
+  if (isLoading) {
+    return (
+      <div className="flex h-[50vh] w-full items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />
+          <p className="mt-2 text-muted-foreground">Loading help content...</p>
+        </div>
+      </div>
+    )
+  }
+
+  return <HelpContent />
 }

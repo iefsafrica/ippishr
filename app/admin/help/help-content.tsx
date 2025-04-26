@@ -2,6 +2,7 @@
 
 import type React from "react"
 
+import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
@@ -9,20 +10,81 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { useState } from "react"
 import { useToast } from "@/components/ui/use-toast"
-import { Download, Mail, Phone, Clock } from "lucide-react"
+import { Download, Mail, Phone, Clock, Loader2, AlertCircle } from "lucide-react"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+
+interface FAQ {
+  id: number
+  question: string
+  answer: string
+  category: string
+}
+
+interface UserGuide {
+  id: number
+  title: string
+  description: string
+  file_path: string
+  file_size: string
+  file_type: string
+  category: string
+}
+
+interface ContactForm {
+  name: string
+  email: string
+  subject: string
+  message: string
+}
 
 export default function HelpContent() {
   const [searchQuery, setSearchQuery] = useState("")
-  const [contactForm, setContactForm] = useState({
+  const [contactForm, setContactForm] = useState<ContactForm>({
     name: "",
     email: "",
     subject: "",
     message: "",
   })
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [faqs, setFaqs] = useState<FAQ[]>([])
+  const [guides, setGuides] = useState<UserGuide[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [submitSuccess, setSubmitSuccess] = useState(false)
   const { toast } = useToast()
+
+  useEffect(() => {
+    const fetchData = async () => {
+      setIsLoading(true)
+      setError(null)
+
+      try {
+        // Fetch FAQs
+        const faqResponse = await fetch("/api/admin/help/faqs")
+        if (!faqResponse.ok) {
+          throw new Error("Failed to fetch FAQs")
+        }
+        const faqData = await faqResponse.json()
+        setFaqs(faqData.faqs || [])
+
+        // Fetch User Guides
+        const guidesResponse = await fetch("/api/admin/help/guides")
+        if (!guidesResponse.ok) {
+          throw new Error("Failed to fetch user guides")
+        }
+        const guidesData = await guidesResponse.json()
+        setGuides(guidesData.guides || [])
+      } catch (err) {
+        console.error("Error fetching help data:", err)
+        setError("Failed to load help content. Please try again later.")
+      } finally {
+        setIsLoading(false)
+      }
+    }
+
+    fetchData()
+  }, [])
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchQuery(e.target.value)
@@ -36,13 +98,27 @@ export default function HelpContent() {
     }))
   }
 
-  const handleContactSubmit = (e: React.FormEvent) => {
+  const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsSubmitting(true)
+    setError(null)
+    setSubmitSuccess(false)
 
-    // Simulate form submission
-    setTimeout(() => {
-      setIsSubmitting(false)
+    try {
+      const response = await fetch("/api/admin/help/support", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(contactForm),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || "Failed to submit support request")
+      }
+
+      setSubmitSuccess(true)
       toast({
         title: "Support request submitted",
         description: "We'll get back to you as soon as possible.",
@@ -53,68 +129,18 @@ export default function HelpContent() {
         subject: "",
         message: "",
       })
-    }, 1500)
+    } catch (err) {
+      console.error("Error submitting support request:", err)
+      setError(err instanceof Error ? err.message : "Failed to submit support request")
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: err instanceof Error ? err.message : "Failed to submit support request",
+      })
+    } finally {
+      setIsSubmitting(false)
+    }
   }
-
-  const faqs = [
-    {
-      question: "How do I reset my password?",
-      answer:
-        "You can reset your password by clicking on the 'Forgot Password' link on the login page. You will receive an email with instructions to reset your password.",
-    },
-    {
-      question: "How do I update my personal information?",
-      answer:
-        "You can update your personal information by logging into your account and navigating to the Profile section. Click on 'Edit Profile' to make changes.",
-    },
-    {
-      question: "How do I submit a document for approval?",
-      answer:
-        "You can submit documents for approval by navigating to the Documents section and clicking on the 'Upload Document' button. Follow the prompts to complete the submission.",
-    },
-    {
-      question: "How long does the approval process take?",
-      answer:
-        "The approval process typically takes 2-3 business days, but may take longer during peak periods or if additional information is required.",
-    },
-    {
-      question: "Can I track the status of my submission?",
-      answer:
-        "Yes, you can track the status of your submission by going to the 'Track' page and entering your submission ID or by checking your dashboard.",
-    },
-    {
-      question: "What file formats are supported for document uploads?",
-      answer:
-        "We support PDF, JPG, PNG, and DOCX file formats for document uploads. The maximum file size is 10MB per document.",
-    },
-  ]
-
-  const userGuides = [
-    {
-      title: "Employee User Guide",
-      description: "Complete guide for employees on using the IPPIS system",
-      fileSize: "2.4 MB",
-      fileType: "PDF",
-    },
-    {
-      title: "Administrator User Guide",
-      description: "Comprehensive guide for system administrators",
-      fileSize: "3.1 MB",
-      fileType: "PDF",
-    },
-    {
-      title: "Document Submission Guide",
-      description: "Step-by-step instructions for submitting documents",
-      fileSize: "1.8 MB",
-      fileType: "PDF",
-    },
-    {
-      title: "Registration Process Guide",
-      description: "Guide to completing the registration process",
-      fileSize: "1.5 MB",
-      fileType: "PDF",
-    },
-  ]
 
   const filteredFaqs = searchQuery
     ? faqs.filter(
@@ -125,12 +151,35 @@ export default function HelpContent() {
     : faqs
 
   const filteredGuides = searchQuery
-    ? userGuides.filter(
+    ? guides.filter(
         (guide) =>
           guide.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
           guide.description.toLowerCase().includes(searchQuery.toLowerCase()),
       )
-    : userGuides
+    : guides
+
+  const handleDownload = (guidePath: string, guideTitle: string) => {
+    // In a real implementation, this would trigger a download
+    // For now, we'll just show a toast
+    toast({
+      title: "Download started",
+      description: `Downloading ${guideTitle}...`,
+    })
+
+    // In a real implementation, you would use something like:
+    // window.open(guidePath, '_blank')
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex h-[50vh] w-full items-center justify-center">
+        <div className="text-center">
+          <Loader2 className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />
+          <p className="mt-2 text-muted-foreground">Loading help content...</p>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">
@@ -138,6 +187,14 @@ export default function HelpContent() {
         <h1 className="text-2xl font-bold tracking-tight">Help & Support</h1>
         <p className="text-muted-foreground">Get assistance with using the IPPIS system.</p>
       </div>
+
+      {error && !isLoading && (
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Error</AlertTitle>
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
 
       <div className="relative mb-6">
         <Input
@@ -163,11 +220,13 @@ export default function HelpContent() {
             </CardHeader>
             <CardContent>
               {filteredFaqs.length === 0 ? (
-                <p className="text-center py-4 text-muted-foreground">No FAQs match your search query.</p>
+                <p className="text-center py-4 text-muted-foreground">
+                  {searchQuery ? "No FAQs match your search query." : "No FAQs available."}
+                </p>
               ) : (
                 <Accordion type="single" collapsible className="w-full">
-                  {filteredFaqs.map((faq, index) => (
-                    <AccordionItem key={index} value={`item-${index}`}>
+                  {filteredFaqs.map((faq) => (
+                    <AccordionItem key={faq.id} value={`item-${faq.id}`}>
                       <AccordionTrigger>{faq.question}</AccordionTrigger>
                       <AccordionContent>{faq.answer}</AccordionContent>
                     </AccordionItem>
@@ -185,19 +244,26 @@ export default function HelpContent() {
             </CardHeader>
             <CardContent>
               {filteredGuides.length === 0 ? (
-                <p className="text-center py-4 text-muted-foreground">No guides match your search query.</p>
+                <p className="text-center py-4 text-muted-foreground">
+                  {searchQuery ? "No guides match your search query." : "No guides available."}
+                </p>
               ) : (
                 <div className="grid gap-4">
-                  {filteredGuides.map((guide, index) => (
-                    <div key={index} className="flex items-center justify-between p-4 border rounded-lg">
+                  {filteredGuides.map((guide) => (
+                    <div key={guide.id} className="flex items-center justify-between p-4 border rounded-lg">
                       <div>
                         <h3 className="font-medium">{guide.title}</h3>
                         <p className="text-sm text-muted-foreground">{guide.description}</p>
                         <p className="text-xs text-muted-foreground mt-1">
-                          {guide.fileSize} • {guide.fileType}
+                          {guide.file_size} • {guide.file_type}
                         </p>
                       </div>
-                      <Button variant="outline" size="sm" className="gap-1">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="gap-1"
+                        onClick={() => handleDownload(guide.file_path, guide.title)}
+                      >
                         <Download className="h-4 w-4" />
                         Download
                       </Button>
@@ -245,47 +311,62 @@ export default function HelpContent() {
                 <CardTitle>Send a Message</CardTitle>
               </CardHeader>
               <CardContent>
-                <form onSubmit={handleContactSubmit} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="name">Name</Label>
-                    <Input id="name" name="name" value={contactForm.name} onChange={handleContactFormChange} required />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="email">Email</Label>
-                    <Input
-                      id="email"
-                      name="email"
-                      type="email"
-                      value={contactForm.email}
-                      onChange={handleContactFormChange}
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="subject">Subject</Label>
-                    <Input
-                      id="subject"
-                      name="subject"
-                      value={contactForm.subject}
-                      onChange={handleContactFormChange}
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="message">Message</Label>
-                    <Textarea
-                      id="message"
-                      name="message"
-                      rows={4}
-                      value={contactForm.message}
-                      onChange={handleContactFormChange}
-                      required
-                    />
-                  </div>
-                  <Button type="submit" className="w-full bg-green-700 hover:bg-green-800" disabled={isSubmitting}>
-                    {isSubmitting ? "Sending..." : "Send Message"}
-                  </Button>
-                </form>
+                {submitSuccess ? (
+                  <Alert className="bg-green-50 border-green-200">
+                    <AlertTitle className="text-green-800">Message Sent</AlertTitle>
+                    <AlertDescription className="text-green-700">
+                      Your support request has been submitted successfully. We'll get back to you as soon as possible.
+                    </AlertDescription>
+                  </Alert>
+                ) : (
+                  <form onSubmit={handleContactSubmit} className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="name">Name</Label>
+                      <Input
+                        id="name"
+                        name="name"
+                        value={contactForm.name}
+                        onChange={handleContactFormChange}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="email">Email</Label>
+                      <Input
+                        id="email"
+                        name="email"
+                        type="email"
+                        value={contactForm.email}
+                        onChange={handleContactFormChange}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="subject">Subject</Label>
+                      <Input
+                        id="subject"
+                        name="subject"
+                        value={contactForm.subject}
+                        onChange={handleContactFormChange}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="message">Message</Label>
+                      <Textarea
+                        id="message"
+                        name="message"
+                        rows={4}
+                        value={contactForm.message}
+                        onChange={handleContactFormChange}
+                        required
+                      />
+                    </div>
+                    <Button type="submit" className="w-full bg-green-700 hover:bg-green-800" disabled={isSubmitting}>
+                      {isSubmitting ? "Sending..." : "Send Message"}
+                    </Button>
+                  </form>
+                )}
               </CardContent>
             </Card>
           </div>

@@ -21,6 +21,7 @@ import {
   Menu,
   Shield,
   Server,
+  LifeBuoy,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
@@ -176,6 +177,19 @@ export function AdminSidebar() {
               </Link>
             </TooltipTrigger>
             {collapsed && <TooltipContent side="right">Help & Support</TooltipContent>}
+          </Tooltip>
+
+          <Tooltip delayDuration={collapsed ? 100 : 1000000}>
+            <TooltipTrigger asChild>
+              <Link
+                href="/admin/help/manage"
+                className="flex items-center px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100 hover:text-gray-900 transition-colors"
+              >
+                <LifeBuoy className="h-5 w-5 text-gray-500" />
+                {!collapsed && <span className="ml-3">Help Management</span>}
+              </Link>
+            </TooltipTrigger>
+            {collapsed && <TooltipContent side="right">Help Management</TooltipContent>}
           </Tooltip>
 
           <Tooltip delayDuration={collapsed ? 100 : 1000000}>
