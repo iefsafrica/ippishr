@@ -74,6 +74,11 @@ export function AdminSidebar() {
       href: "/admin/backup",
       icon: Database,
     },
+    {
+      title: "Help Management",
+      href: "/admin/help/manage",
+      icon: LifeBuoy,
+    },
   ]
 
   const setupItems = [

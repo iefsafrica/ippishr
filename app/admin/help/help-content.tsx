@@ -53,38 +53,92 @@ export default function HelpContent() {
   const [error, setError] = useState<string | null>(null)
   const [submitSuccess, setSubmitSuccess] = useState(false)
   const { toast } = useToast()
+  const [isLoadingFaqs, setIsLoadingFaqs] = useState(false)
+  const [isLoadingGuides, setIsLoadingGuides] = useState(false)
+  const [supportForm, setSupportForm] = useState({
+    name: "",
+    email: "",
+    subject: "",
+    message: "",
+  })
+  const [activeTab, setActiveTab] = useState("faqs")
 
   useEffect(() => {
-    const fetchData = async () => {
-      setIsLoading(true)
-      setError(null)
-
-      try {
-        // Fetch FAQs
-        const faqResponse = await fetch("/api/admin/help/faqs")
-        if (!faqResponse.ok) {
-          throw new Error("Failed to fetch FAQs")
-        }
-        const faqData = await faqResponse.json()
-        setFaqs(faqData.faqs || [])
-
-        // Fetch User Guides
-        const guidesResponse = await fetch("/api/admin/help/guides")
-        if (!guidesResponse.ok) {
-          throw new Error("Failed to fetch user guides")
-        }
-        const guidesData = await guidesResponse.json()
-        setGuides(guidesData.guides || [])
-      } catch (err) {
-        console.error("Error fetching help data:", err)
-        setError("Failed to load help content. Please try again later.")
-      } finally {
-        setIsLoading(false)
-      }
-    }
-
     fetchData()
   }, [])
+
+  const fetchData = async () => {
+    fetchFaqs()
+    fetchGuides()
+  }
+
+  // Update the fetchFaqs function to use the real API endpoint
+  const fetchFaqs = async (category?: string, search?: string) => {
+    setIsLoadingFaqs(true)
+    try {
+      let url = "/api/admin/help/faqs"
+      const params = new URLSearchParams()
+
+      if (category) {
+        params.append("category", category)
+      }
+
+      if (search) {
+        params.append("search", search)
+      }
+
+      if (params.toString()) {
+        url += `?${params.toString()}`
+      }
+
+      const response = await fetch(url)
+      if (!response.ok) {
+        throw new Error("Failed to fetch FAQs")
+      }
+
+      const data = await response.json()
+      setFaqs(data.faqs || [])
+    } catch (error) {
+      console.error("Error fetching FAQs:", error)
+      setError("Failed to load FAQs. Please try again later.")
+    } finally {
+      setIsLoadingFaqs(false)
+    }
+  }
+
+  // Update the fetchGuides function to use the real API endpoint
+  const fetchGuides = async (category?: string, search?: string) => {
+    setIsLoadingGuides(true)
+    try {
+      let url = "/api/admin/help/guides"
+      const params = new URLSearchParams()
+
+      if (category) {
+        params.append("category", category)
+      }
+
+      if (search) {
+        params.append("search", search)
+      }
+
+      if (params.toString()) {
+        url += `?${params.toString()}`
+      }
+
+      const response = await fetch(url)
+      if (!response.ok) {
+        throw new Error("Failed to fetch user guides")
+      }
+
+      const data = await response.json()
+      setGuides(data.guides || [])
+    } catch (error) {
+      console.error("Error fetching user guides:", error)
+      setError("Failed to load user guides. Please try again later.")
+    } finally {
+      setIsLoadingGuides(false)
+    }
+  }
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchQuery(e.target.value)
@@ -92,17 +146,16 @@ export default function HelpContent() {
 
   const handleContactFormChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target
-    setContactForm((prev) => ({
+    setSupportForm((prev) => ({
       ...prev,
       [name]: value,
     }))
   }
 
-  const handleContactSubmit = async (e: React.FormEvent) => {
+  // Update the submitSupportTicket function to use the real API endpoint
+  const submitSupportTicket = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsSubmitting(true)
-    setError(null)
-    setSubmitSuccess(false)
 
     try {
       const response = await fetch("/api/admin/help/support", {
@@ -110,32 +163,32 @@ export default function HelpContent() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(contactForm),
+        body: JSON.stringify(supportForm),
       })
 
       if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || "Failed to submit support request")
+        throw new Error("Failed to submit support ticket")
       }
 
-      setSubmitSuccess(true)
       toast({
-        title: "Support request submitted",
-        description: "We'll get back to you as soon as possible.",
+        title: "Support ticket submitted",
+        description: "We have received your request and will respond shortly.",
       })
-      setContactForm({
+
+      setSupportForm({
         name: "",
         email: "",
         subject: "",
         message: "",
       })
-    } catch (err) {
-      console.error("Error submitting support request:", err)
-      setError(err instanceof Error ? err.message : "Failed to submit support request")
+
+      setActiveTab("faqs")
+    } catch (error) {
+      console.error("Error submitting support ticket:", error)
       toast({
         variant: "destructive",
         title: "Error",
-        description: err instanceof Error ? err.message : "Failed to submit support request",
+        description: "Failed to submit support ticket. Please try again.",
       })
     } finally {
       setIsSubmitting(false)
@@ -170,7 +223,7 @@ export default function HelpContent() {
     // window.open(guidePath, '_blank')
   }
 
-  if (isLoading) {
+  if (isLoading || isLoadingFaqs || isLoadingGuides) {
     return (
       <div className="flex h-[50vh] w-full items-center justify-center">
         <div className="text-center">
@@ -206,7 +259,7 @@ export default function HelpContent() {
         />
       </div>
 
-      <Tabs defaultValue="faqs" className="w-full">
+      <Tabs defaultValue={activeTab} className="w-full" value={activeTab} onValueChange={(tab) => setActiveTab(tab)}>
         <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="faqs">FAQs</TabsTrigger>
           <TabsTrigger value="guides">User Guides</TabsTrigger>
@@ -319,13 +372,13 @@ export default function HelpContent() {
                     </AlertDescription>
                   </Alert>
                 ) : (
-                  <form onSubmit={handleContactSubmit} className="space-y-4">
+                  <form onSubmit={submitSupportTicket} className="space-y-4">
                     <div className="space-y-2">
                       <Label htmlFor="name">Name</Label>
                       <Input
                         id="name"
                         name="name"
-                        value={contactForm.name}
+                        value={supportForm.name}
                         onChange={handleContactFormChange}
                         required
                       />
@@ -336,7 +389,7 @@ export default function HelpContent() {
                         id="email"
                         name="email"
                         type="email"
-                        value={contactForm.email}
+                        value={supportForm.email}
                         onChange={handleContactFormChange}
                         required
                       />
@@ -346,7 +399,7 @@ export default function HelpContent() {
                       <Input
                         id="subject"
                         name="subject"
-                        value={contactForm.subject}
+                        value={supportForm.subject}
                         onChange={handleContactFormChange}
                         required
                       />
@@ -357,7 +410,7 @@ export default function HelpContent() {
                         id="message"
                         name="message"
                         rows={4}
-                        value={contactForm.message}
+                        value={supportForm.message}
                         onChange={handleContactFormChange}
                         required
                       />
