@@ -1,7 +1,7 @@
 "use client"
 
-import { useState } from "react"
-import { Search } from "lucide-react"
+import { useState, useEffect } from "react"
+import { Search, Settings, User, LogOut } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { NotificationsDropdown } from "./notifications-dropdown"
@@ -14,10 +14,46 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { UserProfileService } from "../services/user-profile-service"
+import type { AdminUser } from "@/types/admin-database"
+import { UserProfile } from "./user-profile"
+import { ChangePassword } from "./change-password"
 
 // Export as named export only, not both named and default
 export function AdminHeader() {
   const [showSearch, setShowSearch] = useState(false)
+  const [user, setUser] = useState<AdminUser | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [showProfileDialog, setShowProfileDialog] = useState(false)
+  const [showPasswordDialog, setShowPasswordDialog] = useState(false)
+
+  useEffect(() => {
+    const fetchUserProfile = async () => {
+      try {
+        const userData = await UserProfileService.getCurrentUser()
+        setUser(userData)
+      } catch (error) {
+        console.error("Failed to fetch user profile:", error)
+      } finally {
+        setIsLoading(false)
+      }
+    }
+
+    fetchUserProfile()
+  }, [])
+
+  const getInitials = (name: string) => {
+    return name
+      .split(" ")
+      .map((part) => part[0])
+      .join("")
+      .toUpperCase()
+      .substring(0, 2)
+  }
+
+  const handleLogout = () => {
+    window.location.href = "/admin/logout"
+  }
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6">
@@ -48,27 +84,48 @@ export function AdminHeader() {
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon" className="rounded-full">
                 <Avatar className="h-8 w-8">
-                  <AvatarImage src="/placeholder.svg" alt="Admin User" />
-                  <AvatarFallback>AU</AvatarFallback>
+                  {user?.fullName && (
+                    <AvatarImage
+                      src={`https://ui-avatars.com/api/?name=${encodeURIComponent(user.fullName)}&background=random`}
+                      alt={user.fullName}
+                    />
+                  )}
+                  <AvatarFallback>
+                    {isLoading ? "..." : user?.fullName ? getInitials(user.fullName) : "AU"}
+                  </AvatarFallback>
                 </Avatar>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuLabel>My Account</DropdownMenuLabel>
+              <DropdownMenuLabel>{isLoading ? "Loading..." : user?.fullName || "My Account"}</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem>Profile</DropdownMenuItem>
-              <DropdownMenuItem>Settings</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setShowProfileDialog(true)}>
+                <User className="mr-2 h-4 w-4" />
+                Profile
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setShowPasswordDialog(true)}>
+                <Settings className="mr-2 h-4 w-4" />
+                Change Password
+              </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem>
-                <a href="/admin/logout">Logout</a>
+              <DropdownMenuItem onClick={handleLogout}>
+                <LogOut className="mr-2 h-4 w-4" />
+                Logout
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
       </div>
+
+      {/* Profile Dialog */}
+      {user && showProfileDialog && (
+        <UserProfile isOpen={showProfileDialog} onClose={() => setShowProfileDialog(false)} />
+      )}
+
+      {/* Change Password Dialog */}
+      {user && showPasswordDialog && (
+        <ChangePassword isOpen={showPasswordDialog} onClose={() => setShowPasswordDialog(false)} userId={user.id} />
+      )}
     </header>
   )
 }
-
-// Remove the default export
-// export default AdminHeader
