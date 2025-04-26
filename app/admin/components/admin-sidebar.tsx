@@ -72,9 +72,10 @@ export function AdminSidebar() {
       icon: Database,
     },
     {
-      title: "Setup",
+      title: "System Setup",
       href: "/admin/setup",
       icon: Settings,
+      highlight: true, // Add this property
     },
   ]
 
@@ -91,10 +92,19 @@ export function AdminSidebar() {
                     href={item.href}
                     className={cn(
                       "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
-                      isActive ? "bg-green-50 text-green-700" : "text-gray-700 hover:bg-gray-100 hover:text-gray-900",
+                      isActive
+                        ? "bg-green-50 text-green-700"
+                        : item.highlight
+                          ? "text-amber-700 hover:bg-amber-50 hover:text-amber-800"
+                          : "text-gray-700 hover:bg-gray-100 hover:text-gray-900",
                     )}
                   >
-                    <item.icon className={cn("h-5 w-5", isActive ? "text-green-700" : "text-gray-500")} />
+                    <item.icon
+                      className={cn(
+                        "h-5 w-5",
+                        isActive ? "text-green-700" : item.highlight ? "text-amber-600" : "text-gray-500",
+                      )}
+                    />
                     {!collapsed && <span className="ml-3">{item.title}</span>}
                   </Link>
                 </TooltipTrigger>

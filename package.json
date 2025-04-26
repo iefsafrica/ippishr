@@ -95,8 +95,6 @@
     "node-fetch": "latest",
     "jsonwebtoken": "latest",
     "bcryptjs": "latest",
-    "fs": "latest",
-    "path": "latest",
     "js-cookie": "latest",
     "file-saver": "latest",
     "chart.js": "latest",
@@ -104,6 +102,8 @@
     "next-auth": "latest",
     "bcrypt-ts": "latest",
     "uuid": "latest",
+    "fs": "latest",
+    "path": "latest",
     "child_process": "latest",
     "util": "latest"
   },
