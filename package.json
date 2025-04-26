@@ -87,6 +87,7 @@
     "@cloudflare/workers-types": "latest",
     "@op-engineering/op-sqlite": "latest",
     "jspdf": "latest",
+    "chart.js": "latest",
     "react-error-boundary": "latest",
     "drizzle-orm": "latest",
     "@vercel/blob": "latest",
@@ -100,8 +101,7 @@
     "fs": "latest",
     "path": "latest",
     "js-cookie": "latest",
-    "nodemailer": "latest",
-    "chart.js": "latest"
+    "nodemailer": "latest"
   },
   "devDependencies": {
     "@types/node": "^22",

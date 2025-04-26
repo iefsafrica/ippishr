@@ -1,31 +1,23 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef } from "react"
 import { cn } from "@/lib/utils"
 import { Chart } from "chart.js/auto"
-import { api } from "@/lib/api"
 
 interface DashboardChartProps {
   className?: string
+  data?: {
+    labels: string[]
+    datasets: {
+      label: string
+      data: number[]
+    }[]
+  }
 }
 
-export function DashboardChart({ className }: DashboardChartProps) {
+export function DashboardChart({ className, data }: DashboardChartProps) {
   const chartRef = useRef<HTMLCanvasElement>(null)
   const chartInstanceRef = useRef<Chart | null>(null)
-  const [data, setData] = useState(null)
-
-  useEffect(() => {
-    const fetchChartData = async () => {
-      try {
-        const response = await api.get("/admin/dashboard/chart")
-        setData(response.data)
-      } catch (error) {
-        console.error("Error fetching chart data:", error)
-      }
-    }
-
-    fetchChartData()
-  }, [])
 
   useEffect(() => {
     if (!chartRef.current || !data) return

@@ -13,61 +13,129 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { api } from "@/lib/api"
-
-interface Employee {
-  id: string
-  name: string
-  email: string
-  department: string
-  status: string
-  joinDate: string
-}
+import { type Employee, EmployeeService, type PendingEmployee } from "../services/mock-data-service"
+import { PendingEmployeeService } from "../services/pending-employee-service"
+import { useToast } from "@/components/ui/use-toast"
+import { CommentDialog } from "./comment-dialog"
 
 interface RecentEmployeesTableProps {
   pending?: boolean
 }
 
 export function RecentEmployeesTable({ pending = false }: RecentEmployeesTableProps) {
-  const [employees, setEmployees] = useState<Employee[]>([])
+  const [employees, setEmployees] = useState<Employee[] | PendingEmployee[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [showApproveDialog, setShowApproveDialog] = useState(false)
   const [showRejectDialog, setShowRejectDialog] = useState(false)
-  const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null)
-  const [comment, setComment] = useState("")
-  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [selectedEmployee, setSelectedEmployee] = useState<PendingEmployee | null>(null)
+  const { toast } = useToast()
+
+  const loadEmployees = async () => {
+    setLoading(true)
+    try {
+      if (pending) {
+        const data = await PendingEmployeeService.getPendingEmployees()
+        setEmployees(data.slice(0, 5)) // Show only 5 most recent
+      } else {
+        const data = await EmployeeService.getEmployees()
+        setEmployees(data.slice(0, 5)) // Show only 5 most recent
+      }
+    } catch (error) {
+      console.error("Failed to load employees:", error)
+      toast({
+        title: "Error",
+        description: "Failed to load employees. Please try again.",
+        variant: "destructive",
+      })
+    } finally {
+      setLoading(false)
+    }
+  }
 
   useEffect(() => {
-    const fetchEmployees = async () => {
-      setLoading(true)
-      try {
-        const response = await api.get(`/admin/dashboard/recent?type=${pending ? "pending" : "recent"}`)
-        setEmployees(response.data)
-      } catch (error) {
-        console.error("Failed to load employees:", error)
-      } finally {
-        setLoading(false)
-      }
-    }
+    loadEmployees()
 
-    fetchEmployees()
-  }, [pending])
+    // Set up a refresh interval
+    const refreshInterval = setInterval(() => {
+      loadEmployees()
+    }, 30000) // Refresh every 30 seconds
 
-  const handleApprove = async (employeeId: string) => {
-    // Implement approve logic here
-    console.log(`Approve employee with ID: ${employeeId}`)
-  }
+    return () => clearInterval(refreshInterval)
+  }, [pending, toast])
 
-  const handleReject = async (employeeId: string) => {
-    // Implement reject logic here
-    console.log(`Reject employee with ID: ${employeeId}`)
-  }
-
+  // Handle manual refresh
   const handleRefresh = async () => {
     setRefreshing(true)
-    await new Promise((resolve) => setTimeout(resolve, 1000))
+    await loadEmployees()
     setRefreshing(false)
+
+    toast({
+      title: "Refreshed",
+      description: "Employee data has been refreshed.",
+    })
+  }
+
+  // Handle opening the approve dialog
+  const handleOpenApproveDialog = (employee: PendingEmployee) => {
+    setSelectedEmployee(employee)
+    setShowApproveDialog(true)
+  }
+
+  // Handle opening the reject dialog
+  const handleOpenRejectDialog = (employee: PendingEmployee) => {
+    setSelectedEmployee(employee)
+    setShowRejectDialog(true)
+  }
+
+  // Handle approving a pending employee with comment
+  const handleApprove = async (comment: string) => {
+    if (!selectedEmployee) return
+
+    try {
+      await PendingEmployeeService.approvePendingEmployee(selectedEmployee.id, comment)
+
+      // Refresh the list
+      loadEmployees()
+
+      toast({
+        title: "Success",
+        description: `${selectedEmployee.name} has been approved successfully.`,
+      })
+    } catch (error) {
+      console.error("Failed to approve employee:", error)
+      toast({
+        title: "Error",
+        description: "Failed to approve employee. Please try again.",
+        variant: "destructive",
+      })
+      throw error // Re-throw to be caught by the CommentDialog
+    }
+  }
+
+  // Handle rejecting a pending employee with comment
+  const handleReject = async (comment: string) => {
+    if (!selectedEmployee) return
+
+    try {
+      await PendingEmployeeService.rejectPendingEmployee(selectedEmployee.id, comment)
+
+      // Refresh the list
+      loadEmployees()
+
+      toast({
+        title: "Success",
+        description: `${selectedEmployee.name} has been rejected.`,
+      })
+    } catch (error) {
+      console.error("Failed to reject employee:", error)
+      toast({
+        title: "Error",
+        description: "Failed to reject employee. Please try again.",
+        variant: "destructive",
+      })
+      throw error // Re-throw to be caught by the CommentDialog
+    }
   }
 
   const getStatusBadge = (status: string) => {
@@ -79,9 +147,16 @@ export function RecentEmployeesTable({ pending = false }: RecentEmployeesTablePr
           </Badge>
         )
       case "pending":
+      case "pending_approval":
         return (
           <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">
             <Clock className="h-3 w-3 mr-1" /> Pending
+          </Badge>
+        )
+      case "document_verification":
+        return (
+          <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+            <Clock className="h-3 w-3 mr-1" /> Verification
           </Badge>
         )
       case "inactive":
@@ -130,11 +205,19 @@ export function RecentEmployeesTable({ pending = false }: RecentEmployeesTablePr
             </thead>
             <tbody>
               {employees.map((employee) => (
-                <tr key={employee.id} className="border-b border-gray-100 hover:bg-gray-50">
+                <tr
+                  key={employee.id}
+                  className={`border-b border-gray-100 hover:bg-gray-50 ${
+                    // Highlight rows for employees submitted today
+                    new Date(employee.submissionDate || employee.joinDate).toDateString() === new Date().toDateString()
+                      ? "bg-green-50 animate-pulse"
+                      : ""
+                  }`}
+                >
                   <td className="py-3">
                     <div className="flex items-center">
                       <Avatar className="h-8 w-8 mr-3">
-                        <AvatarImage src="/placeholder.svg" alt={employee.name} />
+                        <AvatarImage src={`/placeholder.svg?height=32&width=32`} alt={employee.name} />
                         <AvatarFallback>{employee.name.substring(0, 2).toUpperCase()}</AvatarFallback>
                       </Avatar>
                       <div>
@@ -146,21 +229,70 @@ export function RecentEmployeesTable({ pending = false }: RecentEmployeesTablePr
                   <td className="py-3">{employee.department}</td>
                   <td className="py-3">{getStatusBadge(employee.status)}</td>
                   <td className="py-3 text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-8 w-8">
-                          <MoreHorizontal className="h-4 w-4" />
-                          <span className="sr-only">Open menu</span>
+                    {pending ? (
+                      <div className="flex justify-end gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-green-600"
+                          onClick={() => handleOpenApproveDialog(employee as PendingEmployee)}
+                        >
+                          <CheckCircle className="h-4 w-4" />
+                          <span className="sr-only">Approve</span>
                         </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                        <DropdownMenuItem>View details</DropdownMenuItem>
-                        <DropdownMenuItem>Edit employee</DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem className="text-red-600">Deactivate</DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-red-600"
+                          onClick={() => handleOpenRejectDialog(employee as PendingEmployee)}
+                        >
+                          <AlertTriangle className="h-4 w-4" />
+                          <span className="sr-only">Reject</span>
+                        </Button>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8">
+                              <MoreHorizontal className="h-4 w-4" />
+                              <span className="sr-only">Open menu</span>
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuItem>View details</DropdownMenuItem>
+                            <DropdownMenuItem>View documents</DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              className="text-green-600"
+                              onClick={() => handleOpenApproveDialog(employee as PendingEmployee)}
+                            >
+                              Approve
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              className="text-red-600"
+                              onClick={() => handleOpenRejectDialog(employee as PendingEmployee)}
+                            >
+                              Reject
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                    ) : (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                            <MoreHorizontal className="h-4 w-4" />
+                            <span className="sr-only">Open menu</span>
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                          <DropdownMenuItem>View details</DropdownMenuItem>
+                          <DropdownMenuItem>Edit employee</DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem className="text-red-600">Deactivate</DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -168,6 +300,28 @@ export function RecentEmployeesTable({ pending = false }: RecentEmployeesTablePr
           </table>
         )}
       </div>
+
+      {/* Approve Dialog */}
+      <CommentDialog
+        isOpen={showApproveDialog}
+        onClose={() => setShowApproveDialog(false)}
+        onSubmit={handleApprove}
+        title="Approve Employee"
+        description={`Are you sure you want to approve ${selectedEmployee?.name}? This will move them to the active employees list.`}
+        type="approve"
+        entityName={selectedEmployee?.name || ""}
+      />
+
+      {/* Reject Dialog */}
+      <CommentDialog
+        isOpen={showRejectDialog}
+        onClose={() => setShowRejectDialog(false)}
+        onSubmit={handleReject}
+        title="Reject Employee"
+        description={`Are you sure you want to reject ${selectedEmployee?.name}? Please provide a reason for rejection.`}
+        type="reject"
+        entityName={selectedEmployee?.name || ""}
+      />
     </>
   )
 }

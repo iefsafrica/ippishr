@@ -1,8 +1,4 @@
-"use client"
-
-import { useState, useEffect } from "react"
 import { CheckCircle, AlertTriangle, FileText, UserPlus, RefreshCw } from "lucide-react"
-import { api } from "@/lib/api"
 
 interface Activity {
   action: string
@@ -15,22 +11,7 @@ interface ActivityFeedProps {
   activities: Activity[]
 }
 
-export function ActivityFeed() {
-  const [activities, setActivities] = useState<Activity[]>([])
-
-  useEffect(() => {
-    const fetchActivities = async () => {
-      try {
-        const response = await api.get("/admin/dashboard/stats")
-        setActivities(response.data.recentActivity)
-      } catch (error) {
-        console.error("Error fetching activities:", error)
-      }
-    }
-
-    fetchActivities()
-  }, [])
-
+export function ActivityFeed({ activities = [] }: ActivityFeedProps) {
   const getActivityIcon = (action: string) => {
     switch (action) {
       case "approved":

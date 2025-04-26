@@ -7,7 +7,6 @@ import { DashboardChart } from "./components/dashboard-chart"
 import { RecentEmployeesTable } from "./components/recent-employees-table"
 import { ActivityFeed } from "./components/activity-feed"
 import { NotificationsDropdown } from "./components/notifications-dropdown"
-import { api } from "@/lib/api"
 
 export default function DashboardContent() {
   const [stats, setStats] = useState({
@@ -21,8 +20,14 @@ export default function DashboardContent() {
     // Fetch dashboard stats
     const fetchStats = async () => {
       try {
-        const data = await api.get("/admin/dashboard/stats")
-        setStats(data.data)
+        // In a real app, this would be an API call
+        // For demo purposes, we'll use mock data
+        setStats({
+          totalEmployees: 12458,
+          pendingApprovals: 47,
+          documentsToVerify: 124,
+          recentRegistrations: 38,
+        })
       } catch (error) {
         console.error("Error fetching dashboard stats:", error)
       }

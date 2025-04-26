@@ -36,23 +36,17 @@ export class EmailService {
 
     try {
       this.transporter = nodemailer.createTransport({
-        host: "mail.godpeoplefoundation.org",
-        port: 587,
-        secure: false, // upgrade later with STARTTLS
+        service: "gmail", // or your email service
         auth: {
           user: process.env.EMAIL_USER,
           pass: process.env.EMAIL_PASS,
         },
-        tls: {
-          ciphers: "SSLv3",
-          rejectUnauthorized: false, // Only set to false for testing.  Should be true in production
-        },
       })
 
-      console.log("Email service initialized with Nodemailer and custom SMTP server")
+      console.log("Email service initialized")
       this.initialized = true
     } catch (error) {
-      console.error("Failed to initialize email service with Nodemailer and custom SMTP server:", error)
+      console.error("Failed to initialize email service:", error)
     }
   }
 
