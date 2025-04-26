@@ -18,81 +18,6 @@ export async function GET(request: Request) {
     const limit = Number.parseInt(searchParams.get("limit") || "10")
     const offset = (page - 1) * limit
 
-    // Ensure the tables exist
-    await sql`
-      CREATE TABLE IF NOT EXISTS registrations (
-        id SERIAL PRIMARY KEY,
-        registration_id TEXT NOT NULL UNIQUE,
-        status TEXT NOT NULL DEFAULT 'pending_approval',
-        sub_status TEXT DEFAULT 'pending_approval',
-        current_step TEXT NOT NULL DEFAULT 'verification',
-        source TEXT NOT NULL DEFAULT 'form',
-        declaration BOOLEAN DEFAULT FALSE,
-        created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-        updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
-        submitted_at TIMESTAMP DEFAULT NOW()
-      );
-
-      CREATE TABLE IF NOT EXISTS personal_info (
-        id SERIAL PRIMARY KEY,
-        registration_id TEXT NOT NULL UNIQUE,
-        title TEXT,
-        surname TEXT,
-        first_name TEXT,
-        other_names TEXT,
-        phone_number TEXT,
-        email TEXT,
-        date_of_birth DATE,
-        sex TEXT,
-        marital_status TEXT,
-        state_of_origin TEXT,
-        lga TEXT,
-        state_of_residence TEXT,
-        address_state_of_residence TEXT,
-        next_of_kin_name TEXT,
-        next_of_kin_relationship TEXT,
-        next_of_kin_phone_number TEXT,
-        next_of_kin_address TEXT,
-        created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-        updated_at TIMESTAMP NOT NULL DEFAULT NOW()
-      );
-
-      CREATE TABLE IF NOT EXISTS employment_info (
-        id SERIAL PRIMARY KEY,
-        registration_id TEXT NOT NULL UNIQUE,
-        employment_id_no TEXT,
-        service_no TEXT,
-        file_no TEXT,
-        rank_position TEXT,
-        department TEXT,
-        organization TEXT,
-        employment_type TEXT,
-        probation_period TEXT,
-        work_location TEXT,
-        date_of_first_appointment DATE,
-        gl TEXT,
-        step TEXT,
-        salary_structure TEXT,
-        cadre TEXT,
-        name_of_bank TEXT,
-        account_number TEXT,
-        pfa_name TEXT,
-        rsapin TEXT,
-        educational_background TEXT,
-        certifications TEXT,
-        created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-        updated_at TIMESTAMP NOT NULL DEFAULT NOW()
-      );
-    `
-
-    // Check if we need to seed sample data
-    const countResult = await sql`SELECT COUNT(*) FROM registrations`
-
-    if (Number.parseInt(countResult[0].count) === 0) {
-      // Seed sample data
-      await seedSampleData(sql)
-    }
-
     // Build the query with filters
     const queryParams: any[] = []
     const whereConditions = ["r.status = 'pending_approval'"]
@@ -149,8 +74,8 @@ export async function GET(request: Request) {
       ${whereClause}
     `
 
-    const countResult2 = await sql.unsafe(countQuery, ...queryParams)
-    const total = Number.parseInt(countResult2[0].total)
+    const countResult = await sql.unsafe(countQuery, ...queryParams)
+    const total = Number.parseInt(countResult[0].total)
     const totalPages = Math.ceil(total / limit)
 
     // Main query with pagination
@@ -217,154 +142,13 @@ export async function GET(request: Request) {
     })
   } catch (error) {
     console.error("Pending employees error:", error)
-
-    // Return mock data if there's an error
-    const mockEmployees = [
+    return NextResponse.json(
       {
-        id: "REG123456",
-        name: "Mr John Doe",
-        email: "john.doe@example.com",
-        department: "IT",
-        position: "Software Engineer",
-        status: "pending_approval",
-        source: "import",
-        submissionDate: new Date().toISOString(),
+        success: false,
+        error: "Failed to fetch pending employees",
+        details: error instanceof Error ? error.message : String(error),
       },
-      {
-        id: "REG123457",
-        name: "Mrs Jane Smith",
-        email: "jane.smith@example.com",
-        department: "HR",
-        position: "HR Manager",
-        status: "pending_approval",
-        source: "import",
-        submissionDate: new Date().toISOString(),
-      },
-      {
-        id: "REG123458",
-        name: "Dr Michael Johnson",
-        email: "michael.johnson@example.com",
-        department: "Finance",
-        position: "Financial Analyst",
-        status: "pending_approval",
-        source: "import",
-        submissionDate: new Date().toISOString(),
-      },
-      {
-        id: "REG123459",
-        name: "Ms Sarah Williams",
-        email: "sarah.williams@example.com",
-        department: "Marketing",
-        position: "Marketing Specialist",
-        status: "pending_approval",
-        source: "import",
-        submissionDate: new Date().toISOString(),
-      },
-    ]
-
-    return NextResponse.json({
-      success: true,
-      data: {
-        pendingEmployees: mockEmployees,
-        pagination: {
-          page: 1,
-          limit: 10,
-          total: mockEmployees.length,
-          totalPages: 1,
-        },
-      },
-    })
-  }
-}
-
-// Function to seed sample data
-async function seedSampleData(sql: any) {
-  const departments = ["Finance", "HR", "IT", "Operations", "Legal", "Marketing"]
-  const positions = ["Manager", "Assistant", "Coordinator", "Specialist", "Analyst", "Officer"]
-  const statuses = ["pending_approval", "document_verification", "data_incomplete"]
-  const sources = ["form", "import"]
-
-  // Generate 20 sample pending employees
-  for (let i = 1; i <= 20; i++) {
-    const registrationId = `REG${10000 + i}`
-    const firstName = `FirstName${i}`
-    const surname = `LastName${i}`
-    const email = `employee${i}@example.com`
-    const department = departments[Math.floor(Math.random() * departments.length)]
-    const position = positions[Math.floor(Math.random() * positions.length)]
-    const status = statuses[Math.floor(Math.random() * statuses.length)]
-    const source = sources[Math.floor(Math.random() * sources.length)]
-
-    // Create registration record
-    await sql`
-      INSERT INTO registrations (
-        registration_id, 
-        status, 
-        sub_status,
-        current_step, 
-        source, 
-        declaration, 
-        submitted_at
-      ) VALUES (
-        ${registrationId}, 
-        'pending_approval', 
-        ${status},
-        'submitted', 
-        ${source}, 
-        true, 
-        NOW() - INTERVAL '${Math.floor(Math.random() * 30)} days'
-      )
-      ON CONFLICT (registration_id) DO NOTHING
-    `
-
-    // Create personal info record
-    await sql`
-      INSERT INTO personal_info (
-        registration_id,
-        title,
-        surname,
-        first_name,
-        email,
-        phone_number,
-        date_of_birth,
-        sex,
-        state_of_origin
-      ) VALUES (
-        ${registrationId},
-        'Mr.',
-        ${surname},
-        ${firstName},
-        ${email},
-        ${Math.random() > 0.3 ? `+234${Math.floor(Math.random() * 9000000000) + 1000000000}` : null},
-        NOW() - INTERVAL '${20 + Math.floor(Math.random() * 20)} years',
-        ${Math.random() > 0.5 ? "Male" : "Female"},
-        'Lagos'
-      )
-      ON CONFLICT (registration_id) DO NOTHING
-    `
-
-    // Create employment info record
-    await sql`
-      INSERT INTO employment_info (
-        registration_id,
-        employment_id_no,
-        rank_position,
-        department,
-        organization,
-        work_location,
-        account_number,
-        educational_background
-      ) VALUES (
-        ${registrationId},
-        ${`EMP${10000 + i}`},
-        ${position},
-        ${department},
-        'IPPIS',
-        'Headquarters',
-        ${Math.random() > 0.3 ? `${Math.floor(Math.random() * 9000000000) + 1000000000}` : null},
-        ${Math.random() > 0.3 ? "Bachelor Degree" : null}
-      )
-      ON CONFLICT (registration_id) DO NOTHING
-    `
+      { status: 500 },
+    )
   }
 }

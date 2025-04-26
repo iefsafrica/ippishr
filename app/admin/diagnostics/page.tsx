@@ -2,33 +2,45 @@
 
 import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Loader2, CheckCircle, AlertCircle, Database, TableProperties } from "lucide-react"
-import { toast } from "@/components/ui/use-toast"
+import { Badge } from "@/components/ui/badge"
+import { Loader2, Database, AlertCircle, CheckCircle, RefreshCw, UserPlus } from "lucide-react"
+import { useToast } from "@/components/ui/use-toast"
 
 export default function DiagnosticsPage() {
-  const [loading, setLoading] = useState(false)
-  const [setupLoading, setSetupLoading] = useState(false)
-  const [data, setData] = useState<any>(null)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [tables, setTables] = useState<string[]>([])
+  const [tableStructures, setTableStructures] = useState<Record<string, any>>({})
+  const [pendingCount, setPendingCount] = useState(0)
+  const [setupLoading, setSetupLoading] = useState(false)
+  const [seedLoading, setSeedLoading] = useState(false)
+  const { toast } = useToast()
 
-  const checkTables = async () => {
+  const fetchDiagnostics = async () => {
     setLoading(true)
     setError(null)
 
     try {
       const response = await fetch("/api/admin/diagnostics/tables")
-      const result = await response.json()
 
-      if (result.success) {
-        setData(result)
+      if (!response.ok) {
+        throw new Error(`Error ${response.status}: ${response.statusText}`)
+      }
+
+      const data = await response.json()
+
+      if (data.success) {
+        setTables(data.tables || [])
+        setTableStructures(data.tableStructures || {})
+        setPendingCount(data.pendingEmployeesCount || 0)
       } else {
-        setError(result.error || "Failed to retrieve database information")
+        throw new Error(data.error || "Unknown error")
       }
     } catch (err) {
-      setError("An error occurred while checking the database")
-      console.error(err)
+      console.error("Failed to fetch diagnostics:", err)
+      setError(err instanceof Error ? err.message : String(err))
     } finally {
       setLoading(false)
     }
@@ -42,153 +54,242 @@ export default function DiagnosticsPage() {
         method: "POST",
       })
 
-      const result = await response.json()
+      if (!response.ok) {
+        throw new Error(`Error ${response.status}: ${response.statusText}`)
+      }
 
-      if (result.success) {
+      const data = await response.json()
+
+      if (data.success) {
         toast({
           title: "Success",
-          description: "Database tables created successfully",
+          description: "Tables created successfully",
         })
-        // Refresh the table data
-        await checkTables()
+
+        // Refresh the diagnostics
+        await fetchDiagnostics()
       } else {
-        toast({
-          title: "Error",
-          description: result.error || "Failed to create database tables",
-          variant: "destructive",
-        })
+        throw new Error(data.error || "Unknown error")
       }
     } catch (err) {
+      console.error("Failed to setup tables:", err)
       toast({
         title: "Error",
-        description: "An error occurred while setting up the database",
+        description: err instanceof Error ? err.message : String(err),
         variant: "destructive",
       })
-      console.error(err)
     } finally {
       setSetupLoading(false)
     }
   }
 
+  const seedTestEmployees = async () => {
+    setSeedLoading(true)
+
+    try {
+      const response = await fetch("/api/admin/seed-test-employees", {
+        method: "POST",
+      })
+
+      if (!response.ok) {
+        throw new Error(`Error ${response.status}: ${response.statusText}`)
+      }
+
+      const data = await response.json()
+
+      if (data.success) {
+        toast({
+          title: "Success",
+          description: data.message || "Test employees seeded successfully",
+        })
+
+        // Refresh the diagnostics
+        await fetchDiagnostics()
+      } else {
+        throw new Error(data.error || "Unknown error")
+      }
+    } catch (err) {
+      console.error("Failed to seed test employees:", err)
+      toast({
+        title: "Error",
+        description: err instanceof Error ? err.message : String(err),
+        variant: "destructive",
+      })
+    } finally {
+      setSeedLoading(false)
+    }
+  }
+
   useEffect(() => {
-    checkTables()
+    fetchDiagnostics()
   }, [])
 
   return (
-    <div className="container mx-auto py-8">
-      <h1 className="text-2xl font-bold mb-6">Database Diagnostics</h1>
-
-      <div className="mb-6 flex gap-4">
-        <Button onClick={checkTables} disabled={loading} className="flex items-center gap-2">
-          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Database className="h-4 w-4" />}
-          Refresh Database Info
-        </Button>
-
-        <Button onClick={setupTables} disabled={setupLoading} variant="outline" className="flex items-center gap-2">
-          {setupLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <TableProperties className="h-4 w-4" />}
-          Setup Required Tables
+    <div className="space-y-6 p-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Database Diagnostics</h1>
+          <p className="text-muted-foreground">Check the status of your database tables and pending employees.</p>
+        </div>
+        <Button onClick={fetchDiagnostics} variant="outline" disabled={loading}>
+          {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
+          Refresh
         </Button>
       </div>
 
       {error && (
-        <Alert variant="destructive" className="mb-6">
+        <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Error</AlertTitle>
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
 
-      {data && (
-        <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Database Tables</CardTitle>
-              <CardDescription>Found {data.tables.length} tables in the database</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {data.tables.map((table: string) => (
-                  <div key={table} className="p-3 border rounded-md flex items-center gap-2">
-                    <CheckCircle className="h-4 w-4 text-green-500" />
-                    <span>{table}</span>
-                  </div>
-                ))}
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Database Tables</CardTitle>
+            <CardDescription>List of tables in your database</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {loading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
               </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Pending Employees</CardTitle>
-              <CardDescription>Found {data.pendingEmployeesCount} pending employees in the database</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Alert variant={data.pendingEmployeesCount > 0 ? "default" : "warning"}>
-                {data.pendingEmployeesCount > 0 ? (
-                  <CheckCircle className="h-4 w-4" />
-                ) : (
-                  <AlertCircle className="h-4 w-4" />
-                )}
-                <AlertTitle>
-                  {data.pendingEmployeesCount > 0 ? "Pending employees found" : "No pending employees found"}
-                </AlertTitle>
-                <AlertDescription>
-                  {data.pendingEmployeesCount > 0
-                    ? `There are ${data.pendingEmployeesCount} pending employees in the database.`
-                    : "No pending employees were found in the database. Try importing employees first."}
-                </AlertDescription>
+            ) : tables.length === 0 ? (
+              <Alert>
+                <AlertCircle className="h-4 w-4" />
+                <AlertTitle>No tables found</AlertTitle>
+                <AlertDescription>Your database does not have any tables yet.</AlertDescription>
               </Alert>
-            </CardContent>
-          </Card>
-
-          {Object.keys(data.tableStructures).length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Table Structures</CardTitle>
-                <CardDescription>Structure of key tables in the database</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-6">
-                  {Object.entries(data.tableStructures).map(([tableName, columns]: [string, any]) => (
-                    <div key={tableName} className="space-y-2">
-                      <h3 className="text-lg font-medium">{tableName}</h3>
-                      <div className="overflow-x-auto">
-                        <table className="min-w-full divide-y divide-gray-200">
-                          <thead>
-                            <tr>
-                              <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Column
-                              </th>
-                              <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Type
-                              </th>
-                              <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Nullable
-                              </th>
-                              <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                Default
-                              </th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-gray-200">
-                            {columns.map((column: any, index: number) => (
-                              <tr key={index} className={index % 2 === 0 ? "bg-gray-50" : "bg-white"}>
-                                <td className="px-4 py-2 text-sm">{column.column_name}</td>
-                                <td className="px-4 py-2 text-sm">{column.data_type}</td>
-                                <td className="px-4 py-2 text-sm">{column.is_nullable}</td>
-                                <td className="px-4 py-2 text-sm">{column.column_default || "-"}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="flex flex-wrap gap-2">
+                  {tables.map((table) => (
+                    <Badge key={table} variant="outline" className="text-sm">
+                      {table}
+                    </Badge>
                   ))}
                 </div>
-              </CardContent>
-            </Card>
-          )}
-        </div>
+
+                <div className="space-y-4 mt-6">
+                  <h3 className="text-lg font-medium">Required Tables</h3>
+                  <div className="space-y-2">
+                    <div className="flex items-center">
+                      <div className="w-6 h-6 mr-2">
+                        {tables.includes("registrations") ? (
+                          <CheckCircle className="h-5 w-5 text-green-500" />
+                        ) : (
+                          <AlertCircle className="h-5 w-5 text-amber-500" />
+                        )}
+                      </div>
+                      <span>registrations</span>
+                    </div>
+                    <div className="flex items-center">
+                      <div className="w-6 h-6 mr-2">
+                        {tables.includes("personal_info") ? (
+                          <CheckCircle className="h-5 w-5 text-green-500" />
+                        ) : (
+                          <AlertCircle className="h-5 w-5 text-amber-500" />
+                        )}
+                      </div>
+                      <span>personal_info</span>
+                    </div>
+                    <div className="flex items-center">
+                      <div className="w-6 h-6 mr-2">
+                        {tables.includes("employment_info") ? (
+                          <CheckCircle className="h-5 w-5 text-green-500" />
+                        ) : (
+                          <AlertCircle className="h-5 w-5 text-amber-500" />
+                        )}
+                      </div>
+                      <span>employment_info</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </CardContent>
+          <CardFooter>
+            <Button onClick={setupTables} disabled={setupLoading}>
+              {setupLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              <Database className="mr-2 h-4 w-4" />
+              Setup Required Tables
+            </Button>
+          </CardFooter>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Pending Employees</CardTitle>
+            <CardDescription>Check pending employees in the database</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {loading ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <Alert variant={pendingCount > 0 ? "default" : "warning"}>
+                  <AlertTitle>Found {pendingCount} pending employees in the database</AlertTitle>
+                  <AlertDescription>
+                    {pendingCount > 0
+                      ? "These employees should appear in the Pending Employees page."
+                      : "No pending employees were found in the database. Try importing employees first."}
+                  </AlertDescription>
+                </Alert>
+              </div>
+            )}
+          </CardContent>
+          <CardFooter>
+            <Button onClick={seedTestEmployees} disabled={seedLoading}>
+              {seedLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              <UserPlus className="mr-2 h-4 w-4" />
+              Seed Test Employees
+            </Button>
+          </CardFooter>
+        </Card>
+      </div>
+
+      {Object.keys(tableStructures).length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Table Structures</CardTitle>
+            <CardDescription>Detailed structure of key tables</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-6">
+              {Object.entries(tableStructures).map(([tableName, columns]) => (
+                <div key={tableName} className="space-y-2">
+                  <h3 className="text-lg font-medium">{tableName}</h3>
+                  <div className="rounded-md border">
+                    <table className="min-w-full divide-y divide-border">
+                      <thead>
+                        <tr className="divide-x divide-border">
+                          <th className="px-4 py-2 text-left text-sm font-medium">Column</th>
+                          <th className="px-4 py-2 text-left text-sm font-medium">Type</th>
+                          <th className="px-4 py-2 text-left text-sm font-medium">Nullable</th>
+                          <th className="px-4 py-2 text-left text-sm font-medium">Default</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border">
+                        {columns.map((column: any, index: number) => (
+                          <tr key={index} className="divide-x divide-border">
+                            <td className="px-4 py-2 text-sm">{column.column_name}</td>
+                            <td className="px-4 py-2 text-sm">{column.data_type}</td>
+                            <td className="px-4 py-2 text-sm">{column.is_nullable === "YES" ? "Yes" : "No"}</td>
+                            <td className="px-4 py-2 text-sm">{column.column_default || "-"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
       )}
     </div>
   )
