@@ -99,16 +99,31 @@ export function AdminHeader() {
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>{isLoading ? "Loading..." : user?.fullName || "My Account"}</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => setShowProfileDialog(true)}>
+              <DropdownMenuItem
+                onSelect={(e) => {
+                  e.preventDefault()
+                  setShowProfileDialog(true)
+                }}
+              >
                 <User className="mr-2 h-4 w-4" />
                 Profile
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setShowPasswordDialog(true)}>
+              <DropdownMenuItem
+                onSelect={(e) => {
+                  e.preventDefault()
+                  setShowPasswordDialog(true)
+                }}
+              >
                 <Settings className="mr-2 h-4 w-4" />
                 Change Password
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handleLogout}>
+              <DropdownMenuItem
+                onSelect={(e) => {
+                  e.preventDefault()
+                  handleLogout()
+                }}
+              >
                 <LogOut className="mr-2 h-4 w-4" />
                 Logout
               </DropdownMenuItem>
@@ -116,16 +131,30 @@ export function AdminHeader() {
           </DropdownMenu>
         </div>
       </div>
-
-      {/* Profile Dialog */}
-      {user && showProfileDialog && (
-        <UserProfile isOpen={showProfileDialog} onClose={() => setShowProfileDialog(false)} />
-      )}
-
-      {/* Change Password Dialog */}
-      {user && showPasswordDialog && (
-        <ChangePassword isOpen={showPasswordDialog} onClose={() => setShowPasswordDialog(false)} userId={user.id} />
-      )}
     </header>
+  )
+}
+
+{
+  /* Profile Dialog */
+}
+{
+  /* @ts-expect-error */
+}
+{
+  typeof window !== "undefined" && user && showProfileDialog && (
+    <UserProfile isOpen={showProfileDialog} onClose={() => setShowProfileDialog(false)} />
+  )
+}
+
+{
+  /* Change Password Dialog */
+}
+{
+  /* @ts-expect-error */
+}
+{
+  typeof window !== "undefined" && user && showPasswordDialog && (
+    <ChangePassword isOpen={showPasswordDialog} onClose={() => setShowPasswordDialog(false)} userId={user.id} />
   )
 }

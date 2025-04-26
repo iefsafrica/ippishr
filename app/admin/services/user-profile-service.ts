@@ -1,66 +1,48 @@
 import type { AdminUser } from "@/types/admin-database"
 
-/**
- * Service for managing user profile data
- */
 export class UserProfileService {
-  /**
-   * Fetches the current user's profile
-   */
   static async getCurrentUser(): Promise<AdminUser | null> {
     try {
-      const response = await fetch("/api/admin/auth/me", {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-      })
+      const response = await fetch("/api/admin/auth/me")
 
       if (!response.ok) {
-        if (response.status === 401) {
-          return null
-        }
-        throw new Error(`Error fetching user profile: ${response.statusText}`)
+        throw new Error(`Failed to fetch user: ${response.status}`)
       }
 
       const data = await response.json()
       return data.user
     } catch (error) {
-      console.error("Failed to fetch user profile:", error)
+      console.error("Error fetching current user:", error)
       return null
     }
   }
 
-  /**
-   * Updates the user's profile
-   */
-  static async updateProfile(profileData: Partial<AdminUser>): Promise<AdminUser | null> {
+  static async updateProfile(userData: {
+    id: number
+    email?: string
+    fullName?: string
+  }): Promise<AdminUser | null> {
     try {
-      const response = await fetch(`/api/admin/users/${profileData.id}/profile`, {
+      const response = await fetch(`/api/admin/users/${userData.id}/profile`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
         },
-        credentials: "include",
-        body: JSON.stringify(profileData),
+        body: JSON.stringify(userData),
       })
 
       if (!response.ok) {
-        throw new Error(`Error updating profile: ${response.statusText}`)
+        throw new Error(`Failed to update profile: ${response.status}`)
       }
 
       const data = await response.json()
       return data.user
     } catch (error) {
-      console.error("Failed to update profile:", error)
+      console.error("Error updating profile:", error)
       return null
     }
   }
 
-  /**
-   * Changes the user's password
-   */
   static async changePassword(userId: number, currentPassword: string, newPassword: string): Promise<boolean> {
     try {
       const response = await fetch(`/api/admin/users/${userId}/password`, {
@@ -68,7 +50,6 @@ export class UserProfileService {
         headers: {
           "Content-Type": "application/json",
         },
-        credentials: "include",
         body: JSON.stringify({
           currentPassword,
           newPassword,
@@ -76,12 +57,12 @@ export class UserProfileService {
       })
 
       if (!response.ok) {
-        throw new Error(`Error changing password: ${response.statusText}`)
+        return false
       }
 
       return true
     } catch (error) {
-      console.error("Failed to change password:", error)
+      console.error("Error changing password:", error)
       return false
     }
   }
