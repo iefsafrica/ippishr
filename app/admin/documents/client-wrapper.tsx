@@ -1,34 +1,27 @@
 "use client"
 
-import { Suspense } from "react"
-import { Loader2 } from "lucide-react"
-import dynamic from "next/dynamic"
-
-const DocumentsContent = dynamic(() => import("./documents-content"), {
-  ssr: false,
-  loading: () => (
-    <div className="flex items-center justify-center h-[calc(100vh-200px)]">
-      <div className="flex flex-col items-center">
-        <Loader2 className="h-8 w-8 text-green-700 animate-spin mb-4" />
-        <p className="text-muted-foreground">Loading documents...</p>
-      </div>
-    </div>
-  ),
-})
+import { useEffect, useState } from "react"
+import DocumentsContent from "./documents-content"
+import { Skeleton } from "@/components/ui/skeleton"
 
 export default function ClientWrapper() {
-  return (
-    <Suspense
-      fallback={
-        <div className="flex items-center justify-center h-[calc(100vh-200px)]">
-          <div className="flex flex-col items-center">
-            <Loader2 className="h-8 w-8 text-green-700 animate-spin mb-4" />
-            <p className="text-muted-foreground">Loading documents...</p>
-          </div>
+  const [isClient, setIsClient] = useState(false)
+
+  useEffect(() => {
+    setIsClient(true)
+  }, [])
+
+  if (!isClient) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <Skeleton className="h-8 w-64 mb-2" />
+          <Skeleton className="h-4 w-96" />
         </div>
-      }
-    >
-      <DocumentsContent />
-    </Suspense>
-  )
+        <Skeleton className="h-[600px] w-full" />
+      </div>
+    )
+  }
+
+  return <DocumentsContent />
 }

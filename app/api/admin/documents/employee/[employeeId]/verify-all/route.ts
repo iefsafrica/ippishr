@@ -1,81 +1,104 @@
 import { NextResponse } from "next/server"
 import { db } from "@/lib/db"
+import { getServerSession } from "next-auth/next"
+import { authOptions } from "@/lib/auth-options"
 
 export async function POST(request: Request, { params }: { params: { employeeId: string } }) {
   try {
+    const session = await getServerSession(authOptions)
+    if (!session || !session.user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
     const employeeId = params.employeeId
     const { comment } = await request.json()
 
-    // Get all documents for the employee
-    const documentsResult = await db.execute(`
-      SELECT 
-        d.id
-      FROM document_uploads d
-      WHERE d.registration_id = '${employeeId}'
-    `)
+    // Begin transaction
+    await db.execute("BEGIN")
 
-    if (documentsResult.rows.length === 0) {
-      return NextResponse.json(
-        {
-          error: "No documents found for this employee",
-        },
-        { status: 404 },
-      )
-    }
+    // Update registration status to approved
+    const updateRegQuery = `
+      UPDATE registrations
+      SET status = 'approved', 
+          approved_at = NOW(),
+          comments = CASE 
+            WHEN comments IS NULL THEN $2
+            ELSE comments || E'\\n' || $2
+          END,
+          updated_at = NOW()
+      WHERE registration_id = $1
+      RETURNING *
+    `
 
-    // Update all documents status
-    for (const doc of documentsResult.rows) {
-      await db.execute(`
-        INSERT INTO document_verifications (
-          document_id,
-          registration_id,
-          status,
-          comment,
-          verified_by,
-          verified_at
-        )
-        VALUES (
-          '${doc.id}',
-          '${employeeId}',
-          'verified',
-          ${comment ? `'${comment}'` : "NULL"},
-          'Admin',
-          CURRENT_TIMESTAMP
-        )
-        ON CONFLICT (document_id) 
-        DO UPDATE SET 
-          status = 'verified',
-          comment = ${comment ? `'${comment}'` : "NULL"},
-          verified_by = 'Admin',
-          verified_at = CURRENT_TIMESTAMP
-      `)
-    }
+    await db.execute(updateRegQuery, [
+      employeeId,
+      comment ? `All documents verified: ${comment}` : "All documents verified",
+    ])
 
-    // Add to history
-    await db.execute(`
+    // Log activity
+    const logActivityQuery = `
       INSERT INTO registration_history (
-        registration_id,
-        action,
-        details,
-        performed_by
+        registration_id, 
+        action, 
+        details, 
+        performed_by, 
+        performed_at
       )
-      VALUES (
-        '${employeeId}',
-        'verified',
-        'All documents verified for employee',
-        'Admin'
-      )
-    `)
+      VALUES ($1, $2, $3, $4, NOW())
+    `
 
-    // In a real application, send email notification to the applicant
+    await db.execute(logActivityQuery, [
+      employeeId,
+      "all_documents_verified",
+      comment ? `All documents verified with comment: ${comment}` : "All documents verified",
+      session.user.email,
+    ])
+
+    // Commit transaction
+    await db.execute("COMMIT")
+
+    // Return updated documents
+    const getUpdatedDocsQuery = `
+      SELECT 
+        d.id,
+        CASE 
+          WHEN d.appointment_letter_path IS NOT NULL THEN 'Appointment Letter'
+          WHEN d.educational_certificates_path IS NOT NULL THEN 'Educational Certificate'
+          WHEN d.promotion_letter_path IS NOT NULL THEN 'Promotion Letter'
+          WHEN d.other_documents_path IS NOT NULL THEN 'Other Document'
+          WHEN d.profile_image_path IS NOT NULL THEN 'Profile Image'
+          WHEN d.signature_path IS NOT NULL THEN 'Signature'
+        END as name,
+        CASE 
+          WHEN d.appointment_letter_path IS NOT NULL THEN 'Appointment Letter'
+          WHEN d.educational_certificates_path IS NOT NULL THEN 'Educational Certificate'
+          WHEN d.promotion_letter_path IS NOT NULL THEN 'Promotion Letter'
+          WHEN d.other_documents_path IS NOT NULL THEN 'Other Document'
+          WHEN d.profile_image_path IS NOT NULL THEN 'Profile Image'
+          WHEN d.signature_path IS NOT NULL THEN 'Signature'
+        END as type,
+        CONCAT(p.title, ' ', p.first_name, ' ', p.surname) as employee_name,
+        r.registration_id as employee_id,
+        'verified' as status,
+        d.upload_date
+      FROM document_uploads d
+      JOIN registrations r ON d.registration_id = r.registration_id
+      JOIN personal_info p ON r.registration_id = p.registration_id
+      WHERE r.registration_id = $1
+    `
+
+    const updatedDocs = await db.execute(getUpdatedDocsQuery, [employeeId])
 
     return NextResponse.json({
       success: true,
+      data: updatedDocs.rows,
       message: "All documents verified successfully",
-      count: documentsResult.rows.length,
     })
   } catch (error) {
-    console.error("Verify all documents error:", error)
+    // Rollback on error
+    await db.execute("ROLLBACK")
+
+    console.error("Error verifying all documents:", error)
     return NextResponse.json(
       {
         error: "Failed to verify all documents",

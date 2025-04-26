@@ -32,8 +32,7 @@ import {
   ThumbsUp,
   ThumbsDown,
 } from "lucide-react"
-import type { Document } from "../services/mock-data-service"
-import { DocumentService } from "../services/document-service"
+import { DocumentService, type Document } from "../services/real-document-service"
 import { useToast } from "@/components/ui/use-toast"
 import {
   Dialog,
@@ -59,6 +58,7 @@ export default function DocumentsContent() {
   const [showApproveDialog, setShowApproveDialog] = useState(false)
   const [showRejectDialog, setShowRejectDialog] = useState(false)
   const [employeeDocuments, setEmployeeDocuments] = useState<Record<string, Document[]>>({})
+  const [error, setError] = useState<string | null>(null)
 
   const { toast } = useToast()
 
@@ -66,11 +66,14 @@ export default function DocumentsContent() {
   useEffect(() => {
     const loadDocuments = async () => {
       setLoading(true)
+      setError(null)
       try {
         const data = await DocumentService.getDocuments({
           search: searchTerm,
           status: statusFilter,
           type: typeFilter,
+          page: currentPage,
+          limit: itemsPerPage,
         })
         setDocuments(data)
 
@@ -85,6 +88,7 @@ export default function DocumentsContent() {
         setEmployeeDocuments(groupedDocs)
       } catch (error) {
         console.error("Failed to load documents:", error)
+        setError("Failed to load documents. Please try again.")
         toast({
           title: "Error",
           description: "Failed to load documents. Please try again.",
@@ -101,7 +105,7 @@ export default function DocumentsContent() {
     }, 300)
 
     return () => clearTimeout(handler)
-  }, [searchTerm, statusFilter, typeFilter, toast])
+  }, [searchTerm, statusFilter, typeFilter, currentPage, itemsPerPage, toast])
 
   // Handle document preview
   const handlePreviewDocument = (document: Document) => {
@@ -133,6 +137,8 @@ export default function DocumentsContent() {
         search: searchTerm,
         status: statusFilter,
         type: typeFilter,
+        page: currentPage,
+        limit: itemsPerPage,
       })
       setDocuments(updatedDocuments)
 
@@ -173,6 +179,8 @@ export default function DocumentsContent() {
         search: searchTerm,
         status: statusFilter,
         type: typeFilter,
+        page: currentPage,
+        limit: itemsPerPage,
       })
       setDocuments(updatedDocuments)
 
@@ -270,6 +278,8 @@ export default function DocumentsContent() {
           search: searchTerm,
           status: statusFilter,
           type: typeFilter,
+          page: currentPage,
+          limit: itemsPerPage,
         })
         setDocuments(updatedDocuments)
 
@@ -316,6 +326,8 @@ export default function DocumentsContent() {
           search: searchTerm,
           status: statusFilter,
           type: typeFilter,
+          page: currentPage,
+          limit: itemsPerPage,
         })
         setDocuments(updatedDocuments)
 
@@ -399,7 +411,6 @@ export default function DocumentsContent() {
           <h1 className="text-2xl font-bold tracking-tight">Documents</h1>
           <p className="text-muted-foreground">Manage and verify employee documents.</p>
         </div>
-        {/* Remove the Export button */}
       </div>
 
       <Card>
@@ -462,6 +473,44 @@ export default function DocumentsContent() {
               <Loader2 className="h-8 w-8 text-gray-500 animate-spin mr-2" />
               <span>Loading documents...</span>
             </div>
+          ) : error ? (
+            <div className="text-center py-8 text-red-500">
+              <AlertTriangle className="h-8 w-8 mx-auto mb-2" />
+              <p>{error}</p>
+              <Button
+                variant="outline"
+                className="mt-4"
+                onClick={() => {
+                  setLoading(true)
+                  setError(null)
+                  DocumentService.getDocuments({
+                    search: searchTerm,
+                    status: statusFilter,
+                    type: typeFilter,
+                    page: currentPage,
+                    limit: itemsPerPage,
+                  })
+                    .then((data) => {
+                      setDocuments(data)
+                      const groupedDocs: Record<string, Document[]> = {}
+                      data.forEach((doc) => {
+                        if (!groupedDocs[doc.employeeId]) {
+                          groupedDocs[doc.employeeId] = []
+                        }
+                        groupedDocs[doc.employeeId].push(doc)
+                      })
+                      setEmployeeDocuments(groupedDocs)
+                    })
+                    .catch((err) => {
+                      console.error("Failed to reload documents:", err)
+                      setError("Failed to load documents. Please try again.")
+                    })
+                    .finally(() => setLoading(false))
+                }}
+              >
+                Retry
+              </Button>
+            </div>
           ) : Object.keys(employeeDocuments).length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">No documents found.</div>
           ) : (
@@ -476,7 +525,7 @@ export default function DocumentsContent() {
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
                           <Avatar className="h-9 w-9">
-                            <AvatarImage src={`/placeholder.svg?height=36&width=36`} alt={employeeName} />
+                            <AvatarImage src={`/placeholder-graphic.png?height=36&width=36`} alt={employeeName} />
                             <AvatarFallback>{employeeName.substring(0, 2).toUpperCase()}</AvatarFallback>
                           </Avatar>
                           <div>

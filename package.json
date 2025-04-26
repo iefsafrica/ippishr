@@ -86,6 +86,8 @@
     "@neondatabase/serverless": "latest",
     "@cloudflare/workers-types": "latest",
     "@op-engineering/op-sqlite": "latest",
+    "@auth/core": "latest",
+    "nodemailer": "latest",
     "react-error-boundary": "latest",
     "drizzle-orm": "latest",
     "@vercel/blob": "latest",
@@ -96,10 +98,11 @@
     "fs": "latest",
     "path": "latest",
     "js-cookie": "latest",
-    "nodemailer": "latest",
     "file-saver": "latest",
     "chart.js": "latest",
-    "csv-parse": "latest"
+    "csv-parse": "latest",
+    "next-auth": "latest",
+    "bcrypt-ts": "latest"
   },
   "devDependencies": {
     "@types/node": "^22",
