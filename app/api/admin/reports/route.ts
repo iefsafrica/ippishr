@@ -1,18 +1,19 @@
 import { NextResponse } from "next/server"
-import { db } from "@/lib/db"
+import { neon } from "@neondatabase/serverless"
+import { format, subMonths } from "date-fns"
+
+// Initialize the database connection
+const sql = neon(process.env.DATABASE_URL!)
 
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url)
     const reportType = searchParams.get("type") || "overview"
-    const startDate = searchParams.get("startDate") || null
-    const endDate = searchParams.get("endDate") || null
+    const startDate = searchParams.get("startDate") || format(subMonths(new Date(), 12), "yyyy-MM-dd")
+    const endDate = searchParams.get("endDate") || format(new Date(), "yyyy-MM-dd")
     const department = searchParams.get("department") || "all"
 
     let result
-
-    // Date filter for queries
-    const dateFilter = startDate && endDate ? `AND created_at BETWEEN '${startDate}' AND '${endDate}'` : ""
 
     // Department filter for queries
     const deptFilter = department !== "all" ? `AND department = '${department}'` : ""
@@ -20,81 +21,150 @@ export async function GET(request: Request) {
     switch (reportType) {
       case "overview":
         // Get overview statistics
+        const totalEmployeesQuery = `
+          SELECT COUNT(*) as count 
+          FROM employees 
+          WHERE status != 'deleted'
+        `
+
+        const activeEmployeesQuery = `
+          SELECT COUNT(*) as count 
+          FROM employees 
+          WHERE status = 'active'
+        `
+
+        const pendingApprovalsQuery = `
+          SELECT COUNT(*) as count 
+          FROM registrations 
+          WHERE status = 'pending_approval'
+        `
+
+        const documentSubmissionsQuery = `
+          SELECT COUNT(*) as count 
+          FROM document_uploads 
+          WHERE upload_date BETWEEN '${startDate}' AND '${endDate}'
+        `
+
+        const approvalRateQuery = `
+          SELECT 
+            COUNT(*) as total,
+            SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END) as approved
+          FROM registrations
+          WHERE status IN ('approved', 'rejected')
+            AND created_at BETWEEN '${startDate}' AND '${endDate}'
+        `
+
+        const growthRateQuery = `
+          WITH current_period AS (
+            SELECT COUNT(*) as count
+            FROM employees
+            WHERE join_date BETWEEN '${startDate}' AND '${endDate}'
+          ),
+          previous_period AS (
+            SELECT COUNT(*) as count
+            FROM employees
+            WHERE join_date BETWEEN 
+              DATE('${startDate}') - INTERVAL '1 year' AND 
+              DATE('${endDate}') - INTERVAL '1 year'
+          )
+          SELECT 
+            current_period.count as current_count,
+            previous_period.count as previous_count,
+            CASE 
+              WHEN previous_period.count = 0 THEN 100
+              ELSE ((current_period.count - previous_period.count) / previous_period.count) * 100
+            END as growth_rate
+          FROM current_period, previous_period
+        `
+
+        const departmentDistributionQuery = `
+          SELECT 
+            department,
+            COUNT(*) as count
+          FROM employees
+          WHERE status = 'active' ${deptFilter}
+          GROUP BY department
+          ORDER BY count DESC
+        `
+
         const [
           totalEmployeesResult,
           activeEmployeesResult,
-          pendingRegistrationsResult,
+          pendingApprovalsResult,
+          documentSubmissionsResult,
           approvalRateResult,
+          growthRateResult,
           departmentDistributionResult,
         ] = await Promise.all([
-          db.execute(`SELECT COUNT(*) as count FROM employees WHERE status != 'deleted'`),
-          db.execute(`SELECT COUNT(*) as count FROM employees WHERE status = 'active'`),
-          db.execute(`SELECT COUNT(*) as count FROM registrations WHERE status = 'pending_approval'`),
-          db.execute(`
-            SELECT 
-              COUNT(*) as total,
-              SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END) as approved
-            FROM registrations
-            WHERE status IN ('approved', 'rejected')
-            ${dateFilter}
-          `),
-          db.execute(`
-            SELECT 
-              department,
-              COUNT(*) as count
-            FROM employees
-            WHERE status = 'active'
-            GROUP BY department
-            ORDER BY count DESC
-          `),
+          sql(totalEmployeesQuery),
+          sql(activeEmployeesQuery),
+          sql(pendingApprovalsQuery),
+          sql(documentSubmissionsQuery),
+          sql(approvalRateQuery),
+          sql(growthRateQuery),
+          sql(departmentDistributionQuery),
         ])
 
         const approvalRate =
-          approvalRateResult.rows[0].total > 0
-            ? (approvalRateResult.rows[0].approved / approvalRateResult.rows[0].total) * 100
-            : 0
+          approvalRateResult[0]?.total > 0 ? (approvalRateResult[0].approved / approvalRateResult[0].total) * 100 : 0
 
         result = {
-          totalEmployees: Number.parseInt(totalEmployeesResult.rows[0].count),
-          activeEmployees: Number.parseInt(activeEmployeesResult.rows[0].count),
-          pendingRegistrations: Number.parseInt(pendingRegistrationsResult.rows[0].count),
-          approvalRate: Math.round(approvalRate * 100) / 100,
-          departmentDistribution: departmentDistributionResult.rows.map((row) => ({
-            department: row.department,
-            count: Number.parseInt(row.count),
+          totalEmployees: Number(totalEmployeesResult[0]?.count || 0),
+          activeEmployees: Number(activeEmployeesResult[0]?.count || 0),
+          pendingApprovals: Number(pendingApprovalsResult[0]?.count || 0),
+          documentSubmissions: Number(documentSubmissionsResult[0]?.count || 0),
+          growthRate: Number(growthRateResult[0]?.growth_rate?.toFixed(2) || 0),
+          approvalRate: Number(approvalRate.toFixed(2)),
+          departmentDistribution: departmentDistributionResult.map((row) => ({
+            name: row.department,
+            count: Number(row.count),
+            percentage: Number(((Number(row.count) / Number(totalEmployeesResult[0]?.count || 1)) * 100).toFixed(2)),
           })),
         }
         break
 
-      case "registrations":
-        // Get registration statistics
-        const registrationsResult = await db.execute(`
+      case "employeeGrowth":
+        // Get employee growth data for the past 12 months
+        const employeeGrowthQuery = `
+          WITH months AS (
+            SELECT generate_series(
+              date_trunc('month', DATE '${startDate}'),
+              date_trunc('month', DATE '${endDate}'),
+              interval '1 month'
+            ) as month
+          )
           SELECT 
-            DATE_TRUNC('month', created_at) as month,
-            COUNT(*) as count,
-            SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END) as approved,
-            SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END) as rejected,
-            SUM(CASE WHEN status = 'pending_approval' THEN 1 ELSE 0 END) as pending
-          FROM registrations
-          WHERE 1=1 ${dateFilter}
-          GROUP BY DATE_TRUNC('month', created_at)
-          ORDER BY month
-        `)
+            to_char(months.month, 'Mon YYYY') as month_label,
+            COALESCE(COUNT(e.id), 0) as new_employees,
+            COALESCE(SUM(CASE WHEN e.status = 'active' THEN 1 ELSE 0 END), 0) as active_employees
+          FROM months
+          LEFT JOIN employees e ON 
+            date_trunc('month', e.join_date) = months.month
+            ${deptFilter}
+          GROUP BY months.month
+          ORDER BY months.month
+        `
+
+        const employeeGrowthResult = await sql(employeeGrowthQuery)
 
         result = {
-          registrations: registrationsResult.rows.map((row) => ({
-            month: new Date(row.month).toISOString().split("T")[0].substring(0, 7),
-            count: Number.parseInt(row.count),
-            approved: Number.parseInt(row.approved),
-            rejected: Number.parseInt(row.rejected),
-            pending: Number.parseInt(row.pending),
-          })),
+          labels: employeeGrowthResult.map((row) => row.month_label),
+          datasets: [
+            {
+              label: "New Employees",
+              data: employeeGrowthResult.map((row) => Number(row.new_employees)),
+            },
+            {
+              label: "Active Employees",
+              data: employeeGrowthResult.map((row) => Number(row.active_employees)),
+            },
+          ],
         }
         break
 
       case "departments":
         // Get department statistics
-        const departmentsResult = await db.execute(`
+        const departmentsQuery = `
           SELECT 
             e.department,
             COUNT(*) as total,
@@ -104,38 +174,47 @@ export async function GET(request: Request) {
           WHERE e.status != 'deleted' ${deptFilter}
           GROUP BY e.department
           ORDER BY total DESC
-        `)
+        `
+
+        const departmentsResult = await sql(departmentsQuery)
 
         result = {
-          departments: departmentsResult.rows.map((row) => ({
-            department: row.department,
-            total: Number.parseInt(row.total),
-            active: Number.parseInt(row.active),
-            inactive: Number.parseInt(row.inactive),
+          departments: departmentsResult.map((row) => ({
+            name: row.department,
+            total: Number(row.total),
+            active: Number(row.active),
+            inactive: Number(row.inactive),
+            percentage: 0, // Will be calculated in the frontend
           })),
         }
         break
 
-      case "documents":
-        // Get document statistics
-        const documentsResult = await db.execute(`
+      case "payroll":
+        // Get payroll statistics
+        const payrollQuery = `
           SELECT 
-            COUNT(*) as total,
-            SUM(CASE WHEN v.status = 'verified' THEN 1 ELSE 0 END) as verified,
-            SUM(CASE WHEN v.status = 'rejected' THEN 1 ELSE 0 END) as rejected,
-            SUM(CASE WHEN v.status IS NULL THEN 1 ELSE 0 END) as pending
-          FROM document_uploads d
-          LEFT JOIN document_verifications v ON d.id = v.document_id
-          WHERE 1=1 ${dateFilter}
-        `)
+            SUM(salary) as total_salary,
+            AVG(salary) as average_salary,
+            department,
+            SUM(salary) as department_total
+          FROM employees
+          WHERE status = 'active' ${deptFilter}
+          GROUP BY department
+          ORDER BY department_total DESC
+        `
+
+        const payrollResult = await sql(payrollQuery)
+
+        const totalSalary = payrollResult.reduce((sum, row) => sum + Number(row.department_total), 0)
 
         result = {
-          documents: {
-            total: Number.parseInt(documentsResult.rows[0].total),
-            verified: Number.parseInt(documentsResult.rows[0].verified),
-            rejected: Number.parseInt(documentsResult.rows[0].rejected),
-            pending: Number.parseInt(documentsResult.rows[0].pending),
-          },
+          totalSalary,
+          averageSalary: Number(payrollResult[0]?.average_salary || 0),
+          departmentBreakdown: payrollResult.map((row) => ({
+            department: row.department,
+            amount: Number(row.department_total),
+            percentage: Number(((Number(row.department_total) / totalSalary) * 100).toFixed(2)),
+          })),
         }
         break
 
