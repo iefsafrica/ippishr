@@ -120,18 +120,27 @@ export function ImportContent() {
       formData.append("file", file)
       formData.append("validate", "false") // Actually import, not just validate
 
+      console.log("Starting import process...")
+
+      // Use the mock API for testing
+      const apiUrl = process.env.NODE_ENV === "development" ? "/api/admin/import/mock" : "/api/admin/import"
+
       // Send the file to the API
-      const response = await fetch("/api/admin/import", {
+      const response = await fetch(apiUrl, {
         method: "POST",
         body: formData,
       })
 
+      console.log("Import API response status:", response.status)
+
       if (!response.ok) {
         const errorData = await response.json()
+        console.error("Import API error:", errorData)
         throw new Error(errorData.error || "Failed to import file")
       }
 
       const result = await response.json()
+      console.log("Import result:", result)
 
       if (result.success) {
         toast({
@@ -151,6 +160,7 @@ export function ImportContent() {
         })
       }
     } catch (error) {
+      console.error("Import error:", error)
       toast({
         title: "Import Failed",
         description: error instanceof Error ? error.message : "An unexpected error occurred during import",

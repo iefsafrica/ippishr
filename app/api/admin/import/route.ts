@@ -3,6 +3,9 @@ import { validateCSV } from "@/lib/csv-parser"
 import { neon } from "@neondatabase/serverless"
 import { generateId } from "@/lib/db"
 
+// Enable dynamic route for better debugging
+export const dynamic = "force-dynamic"
+
 // Initialize the database connection
 const sql = neon(process.env.DATABASE_URL!)
 
@@ -141,6 +144,8 @@ async function ensureTablesExist() {
 }
 
 export async function POST(request: Request) {
+  console.log("Import API called")
+
   try {
     // Ensure tables exist
     await ensureTablesExist()
@@ -148,6 +153,8 @@ export async function POST(request: Request) {
     const formData = await request.formData()
     const file = formData.get("file") as File
     const validateOnly = formData.get("validate") === "true"
+
+    console.log("File received:", file?.name, "Size:", file?.size, "Validate only:", validateOnly)
 
     if (!file) {
       return NextResponse.json(
@@ -458,6 +465,7 @@ IPPIS Admin Team`},
         success: false,
         error: "Failed to import employees",
         details: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
       },
       { status: 500 },
     )
