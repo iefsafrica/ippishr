@@ -7,34 +7,82 @@ import { DashboardChart } from "./components/dashboard-chart"
 import { RecentEmployeesTable } from "./components/recent-employees-table"
 import { ActivityFeed } from "./components/activity-feed"
 import { NotificationsDropdown } from "./components/notifications-dropdown"
+import { Loader2 } from "lucide-react"
+
+interface DashboardStats {
+  totalEmployees: number
+  activeEmployees: number
+  pendingRegistrations: number
+  documentVerifications: number
+  employeesByStatus: { status: string; count: number }[]
+  recentActivity: { action: string; user: string; time: string; description: string }[]
+}
 
 export default function DashboardContent() {
-  const [stats, setStats] = useState({
-    totalEmployees: 0,
-    pendingApprovals: 0,
-    documentsToVerify: 0,
-    recentRegistrations: 0,
-  })
+  const [stats, setStats] = useState<DashboardStats | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    // Fetch dashboard stats
+    // Fetch dashboard stats from the API
     const fetchStats = async () => {
+      setLoading(true)
       try {
-        // In a real app, this would be an API call
-        // For demo purposes, we'll use mock data
-        setStats({
-          totalEmployees: 12458,
-          pendingApprovals: 47,
-          documentsToVerify: 124,
-          recentRegistrations: 38,
-        })
-      } catch (error) {
-        console.error("Error fetching dashboard stats:", error)
+        const response = await fetch("/api/admin/dashboard/stats")
+
+        if (!response.ok) {
+          throw new Error(`Failed to fetch dashboard stats: ${response.status}`)
+        }
+
+        const data = await response.json()
+
+        if (data.success && data.data) {
+          setStats(data.data)
+        } else {
+          throw new Error(data.error || "Failed to fetch dashboard statistics")
+        }
+      } catch (err) {
+        console.error("Error fetching dashboard stats:", err)
+        setError(err instanceof Error ? err.message : "An unknown error occurred")
+      } finally {
+        setLoading(false)
       }
     }
 
     fetchStats()
+
+    // Set up a refresh interval
+    const refreshInterval = setInterval(() => {
+      fetchStats()
+    }, 60000) // Refresh every minute
+
+    return () => clearInterval(refreshInterval)
   }, [])
+
+  if (loading && !stats) {
+    return (
+      <div className="flex items-center justify-center h-[60vh]">
+        <div className="flex flex-col items-center space-y-4">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <p className="text-muted-foreground">Loading dashboard data...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (error && !stats) {
+    return (
+      <div className="flex items-center justify-center h-[60vh]">
+        <div className="bg-red-50 border border-red-200 rounded-md p-6 max-w-lg">
+          <h2 className="text-red-700 text-lg font-medium mb-2">Error Loading Dashboard</h2>
+          <p className="text-red-600">{error}</p>
+          <p className="mt-4 text-sm text-gray-600">
+            Please check your network connection and API endpoints, or contact the system administrator.
+          </p>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">
@@ -71,7 +119,7 @@ export default function DashboardContent() {
                 </svg>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{stats.totalEmployees.toLocaleString()}</div>
+                <div className="text-2xl font-bold">{stats?.totalEmployees?.toLocaleString() || 0}</div>
                 <p className="text-xs text-muted-foreground">Federal Government Employees</p>
               </CardContent>
             </Card>
@@ -94,7 +142,7 @@ export default function DashboardContent() {
                 </svg>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{stats.pendingApprovals}</div>
+                <div className="text-2xl font-bold">{stats?.pendingRegistrations || 0}</div>
                 <p className="text-xs text-muted-foreground">Awaiting review and approval</p>
               </CardContent>
             </Card>
@@ -119,13 +167,13 @@ export default function DashboardContent() {
                 </svg>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{stats.documentsToVerify}</div>
+                <div className="text-2xl font-bold">{stats?.documentVerifications || 0}</div>
                 <p className="text-xs text-muted-foreground">Uploaded documents requiring verification</p>
               </CardContent>
             </Card>
             <Card>
               <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-                <CardTitle className="text-sm font-medium">Recent Registrations</CardTitle>
+                <CardTitle className="text-sm font-medium">Active Employees</CardTitle>
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   viewBox="0 0 24 24"
@@ -140,8 +188,8 @@ export default function DashboardContent() {
                 </svg>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{stats.recentRegistrations}</div>
-                <p className="text-xs text-muted-foreground">New registrations in the last 7 days</p>
+                <div className="text-2xl font-bold">{stats?.activeEmployees || 0}</div>
+                <p className="text-xs text-muted-foreground">Currently active employees</p>
               </CardContent>
             </Card>
           </div>
@@ -162,20 +210,31 @@ export default function DashboardContent() {
                 <CardDescription>Latest system activities and updates</CardDescription>
               </CardHeader>
               <CardContent>
-                <ActivityFeed />
+                <ActivityFeed activities={stats?.recentActivity || []} />
               </CardContent>
             </Card>
           </div>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Recent Employee Registrations</CardTitle>
-              <CardDescription>Employees who recently registered in the system</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <RecentEmployeesTable />
-            </CardContent>
-          </Card>
+          <div className="grid gap-6 md:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle>Recent Employee Registrations</CardTitle>
+                <CardDescription>Active employees in the system</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <RecentEmployeesTable pending={false} />
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>Pending Approvals</CardTitle>
+                <CardDescription>Employees awaiting approval</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <RecentEmployeesTable pending={true} />
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
 
         <TabsContent value="analytics" className="space-y-6">

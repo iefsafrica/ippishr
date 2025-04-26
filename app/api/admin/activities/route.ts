@@ -1,72 +1,56 @@
 import { NextResponse } from "next/server"
 import { db } from "@/lib/db"
-import { activities } from "@/lib/schema"
-import { desc, like, and, sql, eq } from "drizzle-orm"
 
-export async function GET(request: Request) {
+export async function GET() {
   try {
-    const { searchParams } = new URL(request.url)
-    const search = searchParams.get("search") || ""
-    const action = searchParams.get("action") || "all"
-    const entityType = searchParams.get("entityType") || "all"
-    const startDate = searchParams.get("startDate") || null
-    const endDate = searchParams.get("endDate") || null
-    const page = Number.parseInt(searchParams.get("page") || "1")
-    const limit = Number.parseInt(searchParams.get("limit") || "20")
-    const offset = (page - 1) * limit
+    // Get recent activities from the database
+    const activitiesResult = await db.execute(`
+      SELECT action, performed_by, performed_at, details
+      FROM registration_history
+      ORDER BY performed_at DESC
+      LIMIT 10
+    `)
 
-    // Build query conditions
-    let conditions = sql`1=1`
+    // Format the activities
+    const activities = activitiesResult.rows.map((row) => {
+      // Calculate relative time
+      const activityTime = new Date(row.performed_at).getTime()
+      const now = Date.now()
+      const diffInMinutes = Math.floor((now - activityTime) / (1000 * 60))
 
-    if (search) {
-      conditions = and(conditions, like(activities.description, `%${search}%`))
-    }
+      let timeString
+      if (diffInMinutes < 1) {
+        timeString = "just now"
+      } else if (diffInMinutes < 60) {
+        timeString = `${diffInMinutes} minute${diffInMinutes === 1 ? "" : "s"} ago`
+      } else if (diffInMinutes < 1440) {
+        const hours = Math.floor(diffInMinutes / 60)
+        timeString = `${hours} hour${hours === 1 ? "" : "s"} ago`
+      } else {
+        const days = Math.floor(diffInMinutes / 1440)
+        timeString = `${days} day${days === 1 ? "" : "s"} ago`
+      }
 
-    if (action !== "all") {
-      conditions = and(conditions, eq(activities.action, action))
-    }
-
-    if (entityType !== "all") {
-      conditions = and(conditions, eq(activities.entityType, entityType))
-    }
-
-    if (startDate) {
-      const startDateObj = new Date(startDate)
-      conditions = and(conditions, sql`${activities.performedAt} >= ${startDateObj.toISOString()}`)
-    }
-
-    if (endDate) {
-      const endDateObj = new Date(endDate)
-      conditions = and(conditions, sql`${activities.performedAt} <= ${endDateObj.toISOString()}`)
-    }
-
-    // Get activities with pagination
-    const activitiesResult = await db
-      .select()
-      .from(activities)
-      .where(conditions)
-      .orderBy(desc(activities.performedAt))
-      .limit(limit)
-      .offset(offset)
-
-    // Get total count for pagination
-    const countResult = await db.select({ count: sql<number>`count(*)` }).from(activities).where(conditions)
-
-    const totalCount = countResult[0].count || 0
-    const totalPages = Math.ceil(totalCount / limit)
+      return {
+        action: row.action,
+        user: row.performed_by || "System",
+        time: timeString,
+        description: row.details,
+      }
+    })
 
     return NextResponse.json({
       success: true,
-      data: activitiesResult,
-      pagination: {
-        page,
-        limit,
-        totalCount,
-        totalPages,
-      },
+      data: activities,
     })
   } catch (error) {
-    console.error("Failed to fetch activities:", error)
-    return NextResponse.json({ success: false, error: "Failed to fetch activities" }, { status: 500 })
+    console.error("Activities error:", error)
+    return NextResponse.json(
+      {
+        error: "Failed to fetch activities",
+        details: error instanceof Error ? error.message : String(error),
+      },
+      { status: 500 },
+    )
   }
 }

@@ -13,33 +13,49 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { type Employee, EmployeeService, type PendingEmployee } from "../services/mock-data-service"
-import { PendingEmployeeService } from "../services/pending-employee-service"
 import { useToast } from "@/components/ui/use-toast"
 import { CommentDialog } from "./comment-dialog"
+
+interface Employee {
+  id: string
+  name: string
+  email: string
+  department: string
+  status: string
+  date?: string
+  joinDate?: string
+  submissionDate?: string
+}
 
 interface RecentEmployeesTableProps {
   pending?: boolean
 }
 
 export function RecentEmployeesTable({ pending = false }: RecentEmployeesTableProps) {
-  const [employees, setEmployees] = useState<Employee[] | PendingEmployee[]>([])
+  const [employees, setEmployees] = useState<Employee[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [showApproveDialog, setShowApproveDialog] = useState(false)
   const [showRejectDialog, setShowRejectDialog] = useState(false)
-  const [selectedEmployee, setSelectedEmployee] = useState<PendingEmployee | null>(null)
+  const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null)
   const { toast } = useToast()
 
   const loadEmployees = async () => {
     setLoading(true)
     try {
-      if (pending) {
-        const data = await PendingEmployeeService.getPendingEmployees()
-        setEmployees(data.slice(0, 5)) // Show only 5 most recent
+      const endpoint = `/api/admin/dashboard/recent?type=${pending ? "pending" : "recent"}`
+      const response = await fetch(endpoint)
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch employees: ${response.status}`)
+      }
+
+      const data = await response.json()
+
+      if (data.success && data.data) {
+        setEmployees(data.data)
       } else {
-        const data = await EmployeeService.getEmployees()
-        setEmployees(data.slice(0, 5)) // Show only 5 most recent
+        throw new Error(data.error || "Failed to fetch employees")
       }
     } catch (error) {
       console.error("Failed to load employees:", error)
@@ -62,7 +78,7 @@ export function RecentEmployeesTable({ pending = false }: RecentEmployeesTablePr
     }, 30000) // Refresh every 30 seconds
 
     return () => clearInterval(refreshInterval)
-  }, [pending, toast])
+  }, [pending])
 
   // Handle manual refresh
   const handleRefresh = async () => {
@@ -77,13 +93,13 @@ export function RecentEmployeesTable({ pending = false }: RecentEmployeesTablePr
   }
 
   // Handle opening the approve dialog
-  const handleOpenApproveDialog = (employee: PendingEmployee) => {
+  const handleOpenApproveDialog = (employee: Employee) => {
     setSelectedEmployee(employee)
     setShowApproveDialog(true)
   }
 
   // Handle opening the reject dialog
-  const handleOpenRejectDialog = (employee: PendingEmployee) => {
+  const handleOpenRejectDialog = (employee: Employee) => {
     setSelectedEmployee(employee)
     setShowRejectDialog(true)
   }
@@ -93,7 +109,18 @@ export function RecentEmployeesTable({ pending = false }: RecentEmployeesTablePr
     if (!selectedEmployee) return
 
     try {
-      await PendingEmployeeService.approvePendingEmployee(selectedEmployee.id, comment)
+      const response = await fetch(`/api/admin/pending/${selectedEmployee.id}/approve`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ comment }),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || "Failed to approve employee")
+      }
 
       // Refresh the list
       loadEmployees()
@@ -118,7 +145,18 @@ export function RecentEmployeesTable({ pending = false }: RecentEmployeesTablePr
     if (!selectedEmployee) return
 
     try {
-      await PendingEmployeeService.rejectPendingEmployee(selectedEmployee.id, comment)
+      const response = await fetch(`/api/admin/pending/${selectedEmployee.id}/reject`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ comment }),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || "Failed to reject employee")
+      }
 
       // Refresh the list
       loadEmployees()
@@ -209,7 +247,8 @@ export function RecentEmployeesTable({ pending = false }: RecentEmployeesTablePr
                   key={employee.id}
                   className={`border-b border-gray-100 hover:bg-gray-50 ${
                     // Highlight rows for employees submitted today
-                    new Date(employee.submissionDate || employee.joinDate).toDateString() === new Date().toDateString()
+                    new Date(employee.date || employee.submissionDate || employee.joinDate || "").toDateString() ===
+                    new Date().toDateString()
                       ? "bg-green-50 animate-pulse"
                       : ""
                   }`}
@@ -217,7 +256,7 @@ export function RecentEmployeesTable({ pending = false }: RecentEmployeesTablePr
                   <td className="py-3">
                     <div className="flex items-center">
                       <Avatar className="h-8 w-8 mr-3">
-                        <AvatarImage src={`/placeholder.svg?height=32&width=32`} alt={employee.name} />
+                        <AvatarImage src={`/placeholder-32px.png?height=32&width=32`} alt={employee.name} />
                         <AvatarFallback>{employee.name.substring(0, 2).toUpperCase()}</AvatarFallback>
                       </Avatar>
                       <div>
@@ -235,7 +274,7 @@ export function RecentEmployeesTable({ pending = false }: RecentEmployeesTablePr
                           variant="ghost"
                           size="icon"
                           className="h-8 w-8 text-green-600"
-                          onClick={() => handleOpenApproveDialog(employee as PendingEmployee)}
+                          onClick={() => handleOpenApproveDialog(employee)}
                         >
                           <CheckCircle className="h-4 w-4" />
                           <span className="sr-only">Approve</span>
@@ -244,7 +283,7 @@ export function RecentEmployeesTable({ pending = false }: RecentEmployeesTablePr
                           variant="ghost"
                           size="icon"
                           className="h-8 w-8 text-red-600"
-                          onClick={() => handleOpenRejectDialog(employee as PendingEmployee)}
+                          onClick={() => handleOpenRejectDialog(employee)}
                         >
                           <AlertTriangle className="h-4 w-4" />
                           <span className="sr-only">Reject</span>
@@ -263,14 +302,11 @@ export function RecentEmployeesTable({ pending = false }: RecentEmployeesTablePr
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
                               className="text-green-600"
-                              onClick={() => handleOpenApproveDialog(employee as PendingEmployee)}
+                              onClick={() => handleOpenApproveDialog(employee)}
                             >
                               Approve
                             </DropdownMenuItem>
-                            <DropdownMenuItem
-                              className="text-red-600"
-                              onClick={() => handleOpenRejectDialog(employee as PendingEmployee)}
-                            >
+                            <DropdownMenuItem className="text-red-600" onClick={() => handleOpenRejectDialog(employee)}>
                               Reject
                             </DropdownMenuItem>
                           </DropdownMenuContent>
