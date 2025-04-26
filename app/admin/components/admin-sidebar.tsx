@@ -19,6 +19,8 @@ import {
   LogOut,
   HelpCircle,
   Menu,
+  Shield,
+  Server,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
@@ -71,11 +73,28 @@ export function AdminSidebar() {
       href: "/admin/backup",
       icon: Database,
     },
+  ]
+
+  const setupItems = [
+    {
+      title: "Database Setup",
+      href: "/admin/setup?tab=database",
+      icon: Database,
+    },
+    {
+      title: "Users Setup",
+      href: "/admin/setup?tab=users",
+      icon: Users,
+    },
+    {
+      title: "Permissions Setup",
+      href: "/admin/setup?tab=permissions",
+      icon: Shield,
+    },
     {
       title: "System Setup",
-      href: "/admin/setup",
-      icon: Settings,
-      highlight: true, // Add this property
+      href: "/admin/setup?tab=system",
+      icon: Server,
     },
   ]
 
@@ -92,19 +111,10 @@ export function AdminSidebar() {
                     href={item.href}
                     className={cn(
                       "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
-                      isActive
-                        ? "bg-green-50 text-green-700"
-                        : item.highlight
-                          ? "text-amber-700 hover:bg-amber-50 hover:text-amber-800"
-                          : "text-gray-700 hover:bg-gray-100 hover:text-gray-900",
+                      isActive ? "bg-green-50 text-green-700" : "text-gray-700 hover:bg-gray-100 hover:text-gray-900",
                     )}
                   >
-                    <item.icon
-                      className={cn(
-                        "h-5 w-5",
-                        isActive ? "text-green-700" : item.highlight ? "text-amber-600" : "text-gray-500",
-                      )}
-                    />
+                    <item.icon className={cn("h-5 w-5", isActive ? "text-green-700" : "text-gray-500")} />
                     {!collapsed && <span className="ml-3">{item.title}</span>}
                   </Link>
                 </TooltipTrigger>
@@ -112,6 +122,44 @@ export function AdminSidebar() {
               </Tooltip>
             )
           })}
+
+          {/* Setup Section */}
+          <div className="mt-6 pt-6 border-t border-gray-200">
+            <h3
+              className={cn(
+                "px-3 text-xs font-semibold text-gray-500 uppercase tracking-wider",
+                collapsed ? "text-center" : "",
+              )}
+            >
+              {!collapsed && "System Setup"}
+            </h3>
+            <div className="mt-2 space-y-1">
+              {setupItems.map((item) => {
+                const isActive =
+                  pathname === "/admin/setup" &&
+                  item.href.includes(new URL(item.href, "http://localhost").searchParams.get("tab") || "")
+                return (
+                  <Tooltip key={item.href} delayDuration={collapsed ? 100 : 1000000}>
+                    <TooltipTrigger asChild>
+                      <Link
+                        href={item.href}
+                        className={cn(
+                          "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
+                          isActive
+                            ? "bg-amber-50 text-amber-700"
+                            : "text-amber-600 hover:bg-amber-50 hover:text-amber-800",
+                        )}
+                      >
+                        <item.icon className={cn("h-5 w-5", isActive ? "text-amber-700" : "text-amber-500")} />
+                        {!collapsed && <span className="ml-3">{item.title}</span>}
+                      </Link>
+                    </TooltipTrigger>
+                    {collapsed && <TooltipContent side="right">{item.title}</TooltipContent>}
+                  </Tooltip>
+                )
+              })}
+            </div>
+          </div>
         </TooltipProvider>
       </nav>
 
@@ -134,10 +182,10 @@ export function AdminSidebar() {
             <TooltipTrigger asChild>
               <Link
                 href="/admin/logout"
-                className="flex items-center px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-md"
+                className="flex items-center px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100 hover:text-gray-900 transition-colors"
               >
-                <LogOut className="h-5 w-5 mr-3" />
-                <span>Logout</span>
+                <LogOut className="h-5 w-5 text-gray-500" />
+                {!collapsed && <span className="ml-3">Logout</span>}
               </Link>
             </TooltipTrigger>
             {collapsed && <TooltipContent side="right">Logout</TooltipContent>}

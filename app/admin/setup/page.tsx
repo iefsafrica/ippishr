@@ -7,7 +7,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { CheckCircle, AlertCircle, Loader2, Database, Server, Shield, Users } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Progress } from "@/components/ui/progress"
-import { useToast } from "@/components/ui/use-toast"
+import { useToast } from "@/hooks/use-toast"
 
 export default function AdminSetupPage() {
   const [isLoading, setIsLoading] = useState(false)
@@ -16,6 +16,7 @@ export default function AdminSetupPage() {
   const [result, setResult] = useState<{
     success: boolean
     message: string
+    details?: string
   } | null>(null)
   const { toast } = useToast()
 
@@ -59,12 +60,11 @@ export default function AdminSetupPage() {
       clearInterval(interval)
       setSetupProgress(100)
 
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || "Failed to set up database")
-      }
-
       const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to set up database")
+      }
 
       setResult({
         success: true,
@@ -79,6 +79,7 @@ export default function AdminSetupPage() {
       setResult({
         success: false,
         message: error instanceof Error ? error.message : "An unknown error occurred",
+        details: error instanceof Error ? error.message : undefined,
       })
 
       toast({
@@ -131,16 +132,20 @@ export default function AdminSetupPage() {
       clearInterval(interval)
       setSetupProgress(100)
 
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || "Failed to set up users")
-      }
-
       const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to set up users")
+      }
 
       setResult({
         success: true,
         message: data.message || "User setup completed successfully",
+        details: data.defaultCredentials
+          ? `Default credentials created:\n${data.defaultCredentials
+              .map((cred: any) => `- ${cred.username} (${cred.role}): ${cred.password}`)
+              .join("\n")}`
+          : undefined,
       })
 
       toast({
@@ -151,6 +156,7 @@ export default function AdminSetupPage() {
       setResult({
         success: false,
         message: error instanceof Error ? error.message : "An unknown error occurred",
+        details: error instanceof Error ? error.message : undefined,
       })
 
       toast({
@@ -203,12 +209,11 @@ export default function AdminSetupPage() {
       clearInterval(interval)
       setSetupProgress(100)
 
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || "Failed to set up permissions")
-      }
-
       const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to set up permissions")
+      }
 
       setResult({
         success: true,
@@ -223,6 +228,7 @@ export default function AdminSetupPage() {
       setResult({
         success: false,
         message: error instanceof Error ? error.message : "An unknown error occurred",
+        details: error instanceof Error ? error.message : undefined,
       })
 
       toast({
@@ -275,12 +281,11 @@ export default function AdminSetupPage() {
       clearInterval(interval)
       setSetupProgress(100)
 
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || "Failed to set up system")
-      }
-
       const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to set up system")
+      }
 
       setResult({
         success: true,
@@ -295,6 +300,7 @@ export default function AdminSetupPage() {
       setResult({
         success: false,
         message: error instanceof Error ? error.message : "An unknown error occurred",
+        details: error instanceof Error ? error.message : undefined,
       })
 
       toast({
@@ -350,7 +356,16 @@ export default function AdminSetupPage() {
                   <AlertCircle className="h-4 w-4 text-red-600" />
                 )}
                 <AlertTitle>{result.success ? "Success" : "Error"}</AlertTitle>
-                <AlertDescription>{result.message}</AlertDescription>
+                <AlertDescription className="whitespace-pre-line">
+                  {result.message}
+                  {result.details && (
+                    <>
+                      <br />
+                      <br />
+                      {result.details}
+                    </>
+                  )}
+                </AlertDescription>
               </Alert>
             )}
 
