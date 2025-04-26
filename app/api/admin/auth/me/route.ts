@@ -1,30 +1,50 @@
-import { type NextRequest, NextResponse } from "next/server"
-import { db } from "@/lib/db"
+import { NextResponse } from "next/server"
+import { pool } from "@/lib/db-connection"
+import jwt from "jsonwebtoken"
 
-export async function GET(request: NextRequest) {
+const JWT_SECRET = process.env.JWT_SECRET || ""
+
+export async function GET(request: Request) {
   try {
-    // In a real app, get the user ID from the session
-    // For now, we'll just return the first admin user for demonstration
-    const user = await db.query.adminUsers.findFirst()
+    // Get the token from the cookie
+    const cookieHeader = request.headers.get("cookie")
+    if (!cookieHeader) {
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 })
+    }
 
-    if (!user) {
+    const token = cookieHeader
+      .split(";")
+      .map((cookie) => cookie.trim())
+      .find((cookie) => cookie.startsWith("ippis_token="))
+      ?.split("=")[1]
+
+    if (!token) {
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 })
+    }
+
+    // Verify the token
+    const decoded = jwt.verify(token, JWT_SECRET) as { id: string; username: string; role: string }
+
+    // Get the user from the database
+    const result = await pool.query("SELECT id, username, email, role FROM admin_users WHERE id = $1", [decoded.id])
+
+    if (result.rows.length === 0) {
       return NextResponse.json({ error: "User not found" }, { status: 404 })
     }
 
-    // Transform the user object to match the expected format
-    const userData = {
-      id: user.id,
-      username: user.username,
-      email: user.email,
-      fullName: user.fullName,
-      role: user.role,
-      createdAt: user.createdAt,
-      updatedAt: user.updatedAt,
-    }
+    const user = result.rows[0]
 
-    return NextResponse.json({ user: userData })
+    // Return the user data
+    return NextResponse.json({
+      user: {
+        id: user.id,
+        name: user.username,
+        email: user.email,
+        role: user.role,
+      },
+    })
   } catch (error) {
-    console.error("Error fetching current user:", error)
-    return NextResponse.json({ error: "Failed to fetch current user" }, { status: 500 })
+    console.error("Auth check error:", error)
+    return NextResponse.json({ error: "Authentication failed" }, { status: 401 })
   }
 }

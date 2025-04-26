@@ -1,41 +1,29 @@
 "use client"
 
 import type React from "react"
-
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import AdminLoading from "./loading"
+import { useAuth } from "@/lib/auth-context"
 
 export default function AdminClientWrapper({ children }: { children: React.ReactNode }) {
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null)
+  const { user, loading } = useAuth()
   const router = useRouter()
+  const [isReady, setIsReady] = useState(false)
 
   useEffect(() => {
-    // Check if user is authenticated
-    const checkAuth = () => {
-      const token = document.cookie
-        .split("; ")
-        .find((row) => row.startsWith("ippis_token="))
-        ?.split("=")[1]
-
-      if (!token) {
+    // Only redirect if we've finished loading and there's no user
+    if (!loading) {
+      if (!user) {
         router.push("/auth/login")
-        setIsAuthenticated(false)
-        return
+      } else {
+        setIsReady(true)
       }
-
-      setIsAuthenticated(true)
     }
+  }, [user, loading, router])
 
-    checkAuth()
-  }, [router])
-
-  if (isAuthenticated === null) {
+  if (loading || !isReady) {
     return <AdminLoading />
-  }
-
-  if (isAuthenticated === false) {
-    return null
   }
 
   return <>{children}</>
