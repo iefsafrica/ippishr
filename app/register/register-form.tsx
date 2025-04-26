@@ -2,12 +2,12 @@
 
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
-import StepIndicator from "./step-indicator"
-import VerificationStep from "./verification-step"
-import PersonalInfoStep from "./personal-info-step"
-import EmploymentInfoStep from "./employment-info-step"
-import DocumentUploadStep from "./document-upload-step"
-import PreviewStep from "./preview-step"
+import { StepIndicator } from "./step-indicator"
+import { VerificationStep } from "./verification-step"
+import { PersonalInfoStep } from "./personal-info-step"
+import { EmploymentInfoStep } from "./employment-info-step"
+import { DocumentUploadStep } from "./document-upload-step"
+import { PreviewStep } from "./preview-step"
 
 export default function RegisterForm() {
   const router = useRouter()
