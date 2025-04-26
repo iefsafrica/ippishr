@@ -73,3 +73,16 @@ export const adminPermissions = pgTable(
     }
   },
 )
+
+// Notifications table
+export const notifications = pgTable("notifications", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  message: text("message").notNull(),
+  type: text("type").notNull(), // info, warning, success, error
+  isRead: boolean("is_read").notNull().default(false),
+  recipientId: integer("recipient_id").references(() => adminUsers.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  expiresAt: timestamp("expires_at"),
+  actionUrl: text("action_url"),
+})

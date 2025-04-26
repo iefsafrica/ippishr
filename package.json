@@ -105,7 +105,8 @@
     "fs": "latest",
     "path": "latest",
     "child_process": "latest",
-    "util": "latest"
+    "util": "latest",
+    "@faker-js/faker": "latest"
   },
   "devDependencies": {
     "@types/node": "^22",

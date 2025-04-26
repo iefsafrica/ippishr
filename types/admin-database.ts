@@ -63,3 +63,16 @@ export interface AdminPermission {
   createdAt: Date
   updatedAt: Date
 }
+
+// Notification
+export interface Notification {
+  id: number
+  title: string
+  message: string
+  type: "info" | "warning" | "success" | "error"
+  isRead: boolean
+  recipientId?: number
+  createdAt: Date
+  expiresAt?: Date
+  actionUrl?: string
+}

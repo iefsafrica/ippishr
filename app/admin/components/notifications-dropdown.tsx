@@ -17,7 +17,7 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useToast } from "@/hooks/use-toast"
 import { NotificationItem } from "./notification-item"
-import { type Notification, mockNotificationService } from "../services/mock-notification-service"
+import { type Notification, notificationService } from "../services/notification-service"
 
 export function NotificationsDropdown() {
   const [notifications, setNotifications] = useState<Notification[]>([])
@@ -25,13 +25,13 @@ export function NotificationsDropdown() {
   const [open, setOpen] = useState(false)
   const { toast } = useToast()
 
-  const unreadCount = notifications.filter((n) => !n.read).length
+  const unreadCount = notifications.filter((n) => !n.isRead).length
 
   const fetchNotifications = async () => {
     setLoading(true)
     try {
-      const data = await mockNotificationService.getNotifications()
-      setNotifications(data)
+      const data = await notificationService.getNotifications(10, 0, false)
+      setNotifications(data.notifications)
     } catch (error) {
       console.error("Failed to fetch notifications:", error)
       toast({
@@ -50,11 +50,11 @@ export function NotificationsDropdown() {
     }
   }, [open])
 
-  const handleMarkAsRead = async (id: string) => {
+  const handleMarkAsRead = async (id: number) => {
     try {
-      await mockNotificationService.markAsRead(id)
+      await notificationService.markAsRead(id)
       setNotifications((prev) =>
-        prev.map((notification) => (notification.id === id ? { ...notification, read: true } : notification)),
+        prev.map((notification) => (notification.id === id ? { ...notification, isRead: true } : notification)),
       )
     } catch (error) {
       console.error("Failed to mark notification as read:", error)
@@ -68,8 +68,8 @@ export function NotificationsDropdown() {
 
   const handleMarkAllAsRead = async () => {
     try {
-      await mockNotificationService.markAllAsRead()
-      setNotifications((prev) => prev.map((notification) => ({ ...notification, read: true })))
+      await notificationService.markAllAsRead()
+      setNotifications((prev) => prev.map((notification) => ({ ...notification, isRead: true })))
       toast({
         title: "Success",
         description: "All notifications marked as read",
@@ -84,9 +84,9 @@ export function NotificationsDropdown() {
     }
   }
 
-  const handleDeleteNotification = async (id: string) => {
+  const handleDeleteNotification = async (id: number) => {
     try {
-      await mockNotificationService.deleteNotification(id)
+      await notificationService.deleteNotification(id)
       setNotifications((prev) => prev.filter((notification) => notification.id !== id))
     } catch (error) {
       console.error("Failed to delete notification:", error)
@@ -100,7 +100,7 @@ export function NotificationsDropdown() {
 
   const handleClearAll = async () => {
     try {
-      await mockNotificationService.clearAllNotifications()
+      await notificationService.clearAllNotifications()
       setNotifications([])
       toast({
         title: "Success",
