@@ -1,16 +1,17 @@
 import { NextResponse } from "next/server"
-import { db } from "@/lib/db"
+import { neon } from "@neondatabase/serverless"
 
 export async function GET(request: Request, { params }: { params: { id: string } }) {
   try {
     const id = params.id
+    const sql = neon(process.env.DATABASE_URL!)
 
     // Get employee details
-    const result = await db.execute(`
-      SELECT * FROM employees WHERE id = '${id}'
-    `)
+    const result = await sql`
+      SELECT * FROM employees WHERE id = ${id}
+    `
 
-    if (result.rows.length === 0) {
+    if (result.length === 0) {
       return NextResponse.json(
         {
           error: "Employee not found",
@@ -21,7 +22,7 @@ export async function GET(request: Request, { params }: { params: { id: string }
 
     return NextResponse.json({
       success: true,
-      data: result.rows[0],
+      data: result[0],
     })
   } catch (error) {
     console.error("Get employee error:", error)
@@ -39,24 +40,14 @@ export async function PUT(request: Request, { params }: { params: { id: string }
   try {
     const id = params.id
     const data = await request.json()
-    const { name, email, department, position, status } = data
-
-    // Validate required fields
-    if (!name || !email || !department || !position || !status) {
-      return NextResponse.json(
-        {
-          error: "Missing required fields",
-        },
-        { status: 400 },
-      )
-    }
+    const sql = neon(process.env.DATABASE_URL!)
 
     // Check if employee exists
-    const checkResult = await db.execute(`
-      SELECT id FROM employees WHERE id = '${id}'
-    `)
+    const checkResult = await sql`
+      SELECT id FROM employees WHERE id = ${id}
+    `
 
-    if (checkResult.rows.length === 0) {
+    if (checkResult.length === 0) {
       return NextResponse.json(
         {
           error: "Employee not found",
@@ -65,45 +56,100 @@ export async function PUT(request: Request, { params }: { params: { id: string }
       )
     }
 
-    // Update employee
-    await db.execute(`
-      UPDATE employees
-      SET 
-        name = '${name}',
-        email = '${email}',
-        department = '${department}',
-        position = '${position}',
-        status = '${status}'
-      WHERE id = '${id}'
-    `)
+    // If we're just updating the status
+    if (Object.keys(data).length === 1 && data.status) {
+      const { status } = data
 
-    // Add to history
-    await db.execute(`
-      INSERT INTO registration_history (
-        registration_id, 
-        action, 
-        details, 
-        performed_by
-      )
-      VALUES (
-        '${id}', 
-        'updated', 
-        'Employee information updated', 
-        'Admin'
-      )
-    `)
+      // Validate status
+      if (!["active", "inactive", "pending"].includes(status)) {
+        return NextResponse.json(
+          {
+            error: "Invalid status value",
+          },
+          { status: 400 },
+        )
+      }
 
-    return NextResponse.json({
-      success: true,
-      data: {
-        id,
-        name,
-        email,
-        department,
-        position,
-        status,
-      },
-    })
+      // Update employee status
+      const result = await sql`
+        UPDATE employees
+        SET 
+          status = ${status},
+          updated_at = CURRENT_TIMESTAMP
+        WHERE id = ${id}
+        RETURNING id, name, email, department, position, status, join_date
+      `
+
+      // Add to history
+      await sql`
+        INSERT INTO registration_history (
+          registration_id, 
+          action, 
+          details, 
+          performed_by
+        )
+        VALUES (
+          ${id}, 
+          'status_updated', 
+          ${`Employee status updated to ${status}`}, 
+          'Admin'
+        )
+      `
+
+      return NextResponse.json({
+        success: true,
+        data: result[0],
+      })
+    }
+    // Full update
+    else {
+      const { name, email, department, position, status } = data
+
+      // Validate required fields
+      if (!name || !email || !department || !position || !status) {
+        return NextResponse.json(
+          {
+            error: "Missing required fields",
+          },
+          { status: 400 },
+        )
+      }
+
+      // Update employee
+      const result = await sql`
+        UPDATE employees
+        SET 
+          name = ${name},
+          email = ${email},
+          department = ${department},
+          position = ${position},
+          status = ${status},
+          updated_at = CURRENT_TIMESTAMP
+        WHERE id = ${id}
+        RETURNING id, name, email, department, position, status, join_date
+      `
+
+      // Add to history
+      await sql`
+        INSERT INTO registration_history (
+          registration_id, 
+          action, 
+          details, 
+          performed_by
+        )
+        VALUES (
+          ${id}, 
+          'updated', 
+          'Employee information updated', 
+          'Admin'
+        )
+      `
+
+      return NextResponse.json({
+        success: true,
+        data: result[0],
+      })
+    }
   } catch (error) {
     console.error("Update employee error:", error)
     return NextResponse.json(
@@ -119,13 +165,14 @@ export async function PUT(request: Request, { params }: { params: { id: string }
 export async function DELETE(request: Request, { params }: { params: { id: string } }) {
   try {
     const id = params.id
+    const sql = neon(process.env.DATABASE_URL!)
 
     // Check if employee exists
-    const checkResult = await db.execute(`
-      SELECT id FROM employees WHERE id = '${id}'
-    `)
+    const checkResult = await sql`
+      SELECT id FROM employees WHERE id = ${id}
+    `
 
-    if (checkResult.rows.length === 0) {
+    if (checkResult.length === 0) {
       return NextResponse.json(
         {
           error: "Employee not found",
@@ -135,14 +182,14 @@ export async function DELETE(request: Request, { params }: { params: { id: strin
     }
 
     // Soft delete employee (mark as deleted)
-    await db.execute(`
+    await sql`
       UPDATE employees
-      SET status = 'deleted'
-      WHERE id = '${id}'
-    `)
+      SET status = 'deleted', updated_at = CURRENT_TIMESTAMP
+      WHERE id = ${id}
+    `
 
     // Add to history
-    await db.execute(`
+    await sql`
       INSERT INTO registration_history (
         registration_id, 
         action, 
@@ -150,12 +197,12 @@ export async function DELETE(request: Request, { params }: { params: { id: strin
         performed_by
       )
       VALUES (
-        '${id}', 
+        ${id}, 
         'deleted', 
         'Employee deleted', 
         'Admin'
       )
-    `)
+    `
 
     return NextResponse.json({
       success: true,

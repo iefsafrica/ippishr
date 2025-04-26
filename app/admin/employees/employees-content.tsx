@@ -28,7 +28,6 @@ import {
   Loader2,
 } from "lucide-react"
 import { Pagination } from "../components/pagination"
-import { type Employee, EmployeeService } from "../services/mock-data-service"
 import { useToast } from "@/components/ui/use-toast"
 import {
   Dialog,
@@ -43,15 +42,37 @@ import { DataExportMenu } from "../components/data-export-menu"
 import { AdvancedSearch } from "../components/advanced-search"
 import ExportService from "../services/export-service"
 
+interface Employee {
+  id: string
+  name: string
+  email: string
+  department: string
+  position: string
+  status: "active" | "inactive" | "pending"
+  join_date: string
+}
+
+interface PaginationInfo {
+  page: number
+  limit: number
+  total: number
+  totalPages: number
+}
+
 export default function EmployeesContent() {
   const [searchTerm, setSearchTerm] = useState("")
   const [statusFilter, setStatusFilter] = useState("all")
   const [departmentFilter, setDepartmentFilter] = useState("all")
   const [employees, setEmployees] = useState<Employee[]>([])
-  const [filteredEmployees, setFilteredEmployees] = useState<Employee[]>([])
   const [loading, setLoading] = useState(true)
   const [currentPage, setCurrentPage] = useState(1)
   const [itemsPerPage] = useState(10)
+  const [paginationInfo, setPaginationInfo] = useState<PaginationInfo>({
+    page: 1,
+    limit: 10,
+    total: 0,
+    totalPages: 0,
+  })
   const [showAddDialog, setShowAddDialog] = useState(false)
   const [newEmployee, setNewEmployee] = useState({
     name: "",
@@ -70,13 +91,33 @@ export default function EmployeesContent() {
     const loadEmployees = async () => {
       setLoading(true)
       try {
-        const data = await EmployeeService.getEmployees({
-          search: searchTerm,
-          status: statusFilter,
-          department: departmentFilter,
+        // Build query parameters
+        const params = new URLSearchParams()
+        if (searchTerm) params.append("search", searchTerm)
+        if (statusFilter !== "all") params.append("status", statusFilter)
+        if (departmentFilter !== "all") params.append("department", departmentFilter)
+        params.append("page", currentPage.toString())
+        params.append("limit", itemsPerPage.toString())
+
+        // Add advanced search params
+        Object.entries(advancedSearchParams).forEach(([key, value]) => {
+          if (value) params.append(key, value)
         })
-        setEmployees(data)
-        setFilteredEmployees(data)
+
+        const response = await fetch(`/api/admin/employees?${params.toString()}`)
+
+        if (!response.ok) {
+          throw new Error(`Failed to fetch employees: ${response.status}`)
+        }
+
+        const data = await response.json()
+
+        if (data.success) {
+          setEmployees(data.data.employees)
+          setPaginationInfo(data.data.pagination)
+        } else {
+          throw new Error(data.error || "Failed to fetch employees")
+        }
       } catch (error) {
         console.error("Failed to load employees:", error)
         toast({
@@ -95,41 +136,7 @@ export default function EmployeesContent() {
     }, 300)
 
     return () => clearTimeout(handler)
-  }, [searchTerm, statusFilter, departmentFilter, toast])
-
-  // Apply advanced search filters
-  useEffect(() => {
-    if (Object.keys(advancedSearchParams).length === 0) {
-      setFilteredEmployees(employees)
-      return
-    }
-
-    const filtered = employees.filter((employee) => {
-      return Object.entries(advancedSearchParams).every(([key, value]) => {
-        if (!value) return true
-
-        switch (key) {
-          case "name":
-            return employee.name.toLowerCase().includes(value.toLowerCase())
-          case "email":
-            return employee.email.toLowerCase().includes(value.toLowerCase())
-          case "department":
-            return employee.department === value
-          case "position":
-            return employee.position.toLowerCase().includes(value.toLowerCase())
-          case "status":
-            return employee.status === value
-          case "joinDate":
-            const employeeDate = new Date(employee.joinDate).toISOString().split("T")[0]
-            return employeeDate === value
-          default:
-            return true
-        }
-      })
-    })
-
-    setFilteredEmployees(filtered)
-  }, [advancedSearchParams, employees])
+  }, [searchTerm, statusFilter, departmentFilter, currentPage, itemsPerPage, advancedSearchParams, toast])
 
   // Handle adding a new employee
   const handleAddEmployee = async () => {
@@ -145,19 +152,36 @@ export default function EmployeesContent() {
 
     setIsSubmitting(true)
     try {
-      const addedEmployee = await EmployeeService.addEmployee({
-        ...newEmployee,
-        joinDate: new Date().toISOString().split("T")[0],
+      const response = await fetch("/api/admin/employees", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(newEmployee),
       })
 
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || "Failed to add employee")
+      }
+
+      const data = await response.json()
+
       // Refresh the employee list
-      const updatedEmployees = await EmployeeService.getEmployees({
-        search: searchTerm,
-        status: statusFilter,
-        department: departmentFilter,
-      })
-      setEmployees(updatedEmployees)
-      setFilteredEmployees(updatedEmployees)
+      const params = new URLSearchParams()
+      if (searchTerm) params.append("search", searchTerm)
+      if (statusFilter !== "all") params.append("status", statusFilter)
+      if (departmentFilter !== "all") params.append("department", departmentFilter)
+      params.append("page", currentPage.toString())
+      params.append("limit", itemsPerPage.toString())
+
+      const refreshResponse = await fetch(`/api/admin/employees?${params.toString()}`)
+      const refreshData = await refreshResponse.json()
+
+      if (refreshData.success) {
+        setEmployees(refreshData.data.employees)
+        setPaginationInfo(refreshData.data.pagination)
+      }
 
       setShowAddDialog(false)
       setNewEmployee({
@@ -170,13 +194,13 @@ export default function EmployeesContent() {
 
       toast({
         title: "Success",
-        description: `Employee ${addedEmployee.name} has been added successfully.`,
+        description: `Employee ${data.data.name} has been added successfully.`,
       })
     } catch (error) {
       console.error("Failed to add employee:", error)
       toast({
         title: "Error",
-        description: "Failed to add employee. Please try again.",
+        description: error instanceof Error ? error.message : "Failed to add employee. Please try again.",
         variant: "destructive",
       })
     } finally {
@@ -191,16 +215,30 @@ export default function EmployeesContent() {
     }
 
     try {
-      await EmployeeService.deleteEmployee(id)
+      const response = await fetch(`/api/admin/employees/${id}`, {
+        method: "DELETE",
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || "Failed to delete employee")
+      }
 
       // Refresh the employee list
-      const updatedEmployees = await EmployeeService.getEmployees({
-        search: searchTerm,
-        status: statusFilter,
-        department: departmentFilter,
-      })
-      setEmployees(updatedEmployees)
-      setFilteredEmployees(updatedEmployees)
+      const params = new URLSearchParams()
+      if (searchTerm) params.append("search", searchTerm)
+      if (statusFilter !== "all") params.append("status", statusFilter)
+      if (departmentFilter !== "all") params.append("department", departmentFilter)
+      params.append("page", currentPage.toString())
+      params.append("limit", itemsPerPage.toString())
+
+      const refreshResponse = await fetch(`/api/admin/employees?${params.toString()}`)
+      const refreshData = await refreshResponse.json()
+
+      if (refreshData.success) {
+        setEmployees(refreshData.data.employees)
+        setPaginationInfo(refreshData.data.pagination)
+      }
 
       toast({
         title: "Success",
@@ -210,7 +248,7 @@ export default function EmployeesContent() {
       console.error("Failed to delete employee:", error)
       toast({
         title: "Error",
-        description: "Failed to delete employee. Please try again.",
+        description: error instanceof Error ? error.message : "Failed to delete employee. Please try again.",
         variant: "destructive",
       })
     }
@@ -219,16 +257,34 @@ export default function EmployeesContent() {
   // Handle status change
   const handleStatusChange = async (id: string, status: "active" | "inactive" | "pending", name: string) => {
     try {
-      await EmployeeService.updateEmployee(id, { status })
+      const response = await fetch(`/api/admin/employees/${id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ status }),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || "Failed to update employee status")
+      }
 
       // Refresh the employee list
-      const updatedEmployees = await EmployeeService.getEmployees({
-        search: searchTerm,
-        status: statusFilter,
-        department: departmentFilter,
-      })
-      setEmployees(updatedEmployees)
-      setFilteredEmployees(updatedEmployees)
+      const params = new URLSearchParams()
+      if (searchTerm) params.append("search", searchTerm)
+      if (statusFilter !== "all") params.append("status", statusFilter)
+      if (departmentFilter !== "all") params.append("department", departmentFilter)
+      params.append("page", currentPage.toString())
+      params.append("limit", itemsPerPage.toString())
+
+      const refreshResponse = await fetch(`/api/admin/employees?${params.toString()}`)
+      const refreshData = await refreshResponse.json()
+
+      if (refreshData.success) {
+        setEmployees(refreshData.data.employees)
+        setPaginationInfo(refreshData.data.pagination)
+      }
 
       toast({
         title: "Success",
@@ -238,7 +294,7 @@ export default function EmployeesContent() {
       console.error("Failed to update employee status:", error)
       toast({
         title: "Error",
-        description: "Failed to update employee status. Please try again.",
+        description: error instanceof Error ? error.message : "Failed to update employee status. Please try again.",
         variant: "destructive",
       })
     }
@@ -258,10 +314,10 @@ export default function EmployeesContent() {
       { header: "Department", accessor: "department" },
       { header: "Position", accessor: "position" },
       { header: "Status", accessor: "status" },
-      { header: "Join Date", accessor: "joinDate" },
+      { header: "Join Date", accessor: "join_date" },
     ]
 
-    ExportService.exportToPDF(filteredEmployees, {
+    ExportService.exportToPDF(employees, {
       title: "Employees List",
       filename: "employees-list",
       columns,
@@ -280,10 +336,10 @@ export default function EmployeesContent() {
       { header: "Department", accessor: "department" },
       { header: "Position", accessor: "position" },
       { header: "Status", accessor: "status" },
-      { header: "Join Date", accessor: "joinDate" },
+      { header: "Join Date", accessor: "join_date" },
     ]
 
-    ExportService.exportToCSV(filteredEmployees, {
+    ExportService.exportToCSV(employees, {
       title: "Employees List",
       filename: "employees-list",
       columns,
@@ -302,10 +358,10 @@ export default function EmployeesContent() {
       { header: "Department", accessor: "department" },
       { header: "Position", accessor: "position" },
       { header: "Status", accessor: "status" },
-      { header: "Join Date", accessor: "joinDate" },
+      { header: "Join Date", accessor: "join_date" },
     ]
 
-    ExportService.printData(filteredEmployees, {
+    ExportService.printData(employees, {
       title: "Employees List",
       filename: "employees-list",
       columns,
@@ -365,15 +421,10 @@ export default function EmployeesContent() {
         { value: "inactive", label: "Inactive" },
       ],
     },
-    { name: "joinDate", label: "Join Date", type: "date" as const },
+    { name: "join_date", label: "Join Date", type: "date" as const },
   ]
 
-  // Pagination logic
-  const indexOfLastItem = currentPage * itemsPerPage
-  const indexOfFirstItem = indexOfLastItem - itemsPerPage
-  const currentItems = filteredEmployees.slice(indexOfFirstItem, indexOfLastItem)
-  const totalPages = Math.ceil(filteredEmployees.length / itemsPerPage)
-
+  // Handle page change
   const handlePageChange = (pageNumber: number) => {
     setCurrentPage(pageNumber)
   }
@@ -477,19 +528,22 @@ export default function EmployeesContent() {
                       </div>
                     </TableCell>
                   </TableRow>
-                ) : filteredEmployees.length === 0 ? (
+                ) : employees.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={6} className="h-24 text-center">
                       No employees found.
                     </TableCell>
                   </TableRow>
                 ) : (
-                  currentItems.map((employee) => (
+                  employees.map((employee) => (
                     <TableRow key={employee.id}>
                       <TableCell>
                         <div className="flex items-center gap-3">
                           <Avatar className="h-9 w-9">
-                            <AvatarImage src={`/placeholder.svg?height=36&width=36`} alt={employee.name} />
+                            <AvatarImage
+                              src={`/abstract-geometric-shapes.png?key=n1gxi&height=36&width=36&query=${encodeURIComponent(employee.name)}`}
+                              alt={employee.name}
+                            />
                             <AvatarFallback>{employee.name.substring(0, 2).toUpperCase()}</AvatarFallback>
                           </Avatar>
                           <div>
@@ -501,7 +555,7 @@ export default function EmployeesContent() {
                       <TableCell>{employee.department}</TableCell>
                       <TableCell>{employee.position}</TableCell>
                       <TableCell>{getStatusBadge(employee.status)}</TableCell>
-                      <TableCell>{new Date(employee.joinDate).toLocaleDateString()}</TableCell>
+                      <TableCell>{new Date(employee.join_date).toLocaleDateString()}</TableCell>
                       <TableCell className="text-right">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
@@ -547,9 +601,13 @@ export default function EmployeesContent() {
             </Table>
           </div>
 
-          {filteredEmployees.length > 0 && (
+          {paginationInfo.totalPages > 0 && (
             <div className="mt-4 flex items-center justify-end">
-              <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={handlePageChange} />
+              <Pagination
+                currentPage={paginationInfo.page}
+                totalPages={paginationInfo.totalPages}
+                onPageChange={handlePageChange}
+              />
             </div>
           )}
         </CardContent>

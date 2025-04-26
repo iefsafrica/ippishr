@@ -1,8 +1,66 @@
 import { NextResponse } from "next/server"
-import { db } from "@/lib/db"
+import { neon } from "@neondatabase/serverless"
+
+// Helper function to check if a table exists
+async function tableExists(tableName: string) {
+  try {
+    const sql = neon(process.env.DATABASE_URL!)
+    const result = await sql`
+      SELECT EXISTS (
+        SELECT FROM information_schema.tables 
+        WHERE table_schema = 'public'
+        AND table_name = ${tableName}
+      );
+    `
+    return result[0].exists
+  } catch (error) {
+    console.error(`Error checking if table ${tableName} exists:`, error)
+    return false
+  }
+}
+
+// Helper function to create the employees table if it doesn't exist
+async function ensureEmployeesTable() {
+  try {
+    const sql = neon(process.env.DATABASE_URL!)
+    const exists = await tableExists("employees")
+
+    if (!exists) {
+      await sql`
+        CREATE TABLE employees (
+          id VARCHAR(20) PRIMARY KEY,
+          name VARCHAR(255) NOT NULL,
+          email VARCHAR(255) UNIQUE NOT NULL,
+          department VARCHAR(100) NOT NULL,
+          position VARCHAR(100) NOT NULL,
+          status VARCHAR(20) NOT NULL DEFAULT 'active',
+          join_date DATE NOT NULL DEFAULT CURRENT_DATE,
+          created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+      `
+      console.log("Created employees table")
+    }
+    return true
+  } catch (error) {
+    console.error("Error ensuring employees table exists:", error)
+    return false
+  }
+}
 
 export async function GET(request: Request) {
   try {
+    // Ensure the employees table exists
+    const tableReady = await ensureEmployeesTable()
+    if (!tableReady) {
+      return NextResponse.json(
+        {
+          error: "Database not ready. Please try again later.",
+        },
+        { status: 500 },
+      )
+    }
+
     const { searchParams } = new URL(request.url)
     const search = searchParams.get("search") || ""
     const status = searchParams.get("status") || "all"
@@ -11,8 +69,41 @@ export async function GET(request: Request) {
     const limit = Number.parseInt(searchParams.get("limit") || "10")
     const offset = (page - 1) * limit
 
+    const sql = neon(process.env.DATABASE_URL!)
+
     // Build the query with filters
-    let query = `
+    const whereConditions = []
+    const params = []
+    let paramIndex = 1
+
+    // Base condition - exclude deleted employees
+    whereConditions.push(`status != 'deleted'`)
+
+    // Add search filter
+    if (search) {
+      whereConditions.push(`(name ILIKE $${paramIndex} OR email ILIKE $${paramIndex} OR id ILIKE $${paramIndex})`)
+      params.push(`%${search}%`)
+      paramIndex++
+    }
+
+    // Add status filter
+    if (status !== "all") {
+      whereConditions.push(`status = $${paramIndex}`)
+      params.push(status)
+      paramIndex++
+    }
+
+    // Add department filter
+    if (department !== "all") {
+      whereConditions.push(`department = $${paramIndex}`)
+      params.push(department)
+      paramIndex++
+    }
+
+    const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(" AND ")}` : ""
+
+    // Get employees with pagination
+    const employeesQuery = `
       SELECT 
         id, 
         name, 
@@ -22,58 +113,23 @@ export async function GET(request: Request) {
         status, 
         join_date
       FROM employees
-      WHERE status != 'deleted'
+      ${whereClause}
+      ORDER BY join_date DESC
+      LIMIT ${limit} OFFSET ${offset}
     `
-
-    // Add search filter
-    if (search) {
-      query += ` AND (
-        name ILIKE '%${search}%' OR 
-        email ILIKE '%${search}%' OR 
-        id ILIKE '%${search}%'
-      )`
-    }
-
-    // Add status filter
-    if (status !== "all") {
-      query += ` AND status = '${status}'`
-    }
-
-    // Add department filter
-    if (department !== "all") {
-      query += ` AND department = '${department}'`
-    }
-
-    // Add order by and pagination
-    query += ` ORDER BY join_date DESC LIMIT ${limit} OFFSET ${offset}`
 
     // Get total count for pagination
-    let countQuery = `
+    const countQuery = `
       SELECT COUNT(*) as total
       FROM employees
-      WHERE status != 'deleted'
+      ${whereClause}
     `
 
-    // Add search filter to count query
-    if (search) {
-      countQuery += ` AND (
-        name ILIKE '%${search}%' OR 
-        email ILIKE '%${search}%' OR 
-        id ILIKE '%${search}%'
-      )`
-    }
-
-    // Add status filter to count query
-    if (status !== "all") {
-      countQuery += ` AND status = '${status}'`
-    }
-
-    // Add department filter to count query
-    if (department !== "all") {
-      countQuery += ` AND department = '${department}'`
-    }
-
-    const [result, countResult] = await Promise.all([db.execute(query), db.execute(countQuery)])
+    // Execute both queries in parallel
+    const [employeesResult, countResult] = await Promise.all([
+      sql.query(employeesQuery, ...params),
+      sql.query(countQuery, ...params),
+    ])
 
     const total = Number.parseInt(countResult.rows[0].total)
     const totalPages = Math.ceil(total / limit)
@@ -81,7 +137,7 @@ export async function GET(request: Request) {
     return NextResponse.json({
       success: true,
       data: {
-        employees: result.rows,
+        employees: employeesResult.rows,
         pagination: {
           page,
           limit,
@@ -104,6 +160,17 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
+    // Ensure the employees table exists
+    const tableReady = await ensureEmployeesTable()
+    if (!tableReady) {
+      return NextResponse.json(
+        {
+          error: "Database not ready. Please try again later.",
+        },
+        { status: 500 },
+      )
+    }
+
     const data = await request.json()
     const { name, email, department, position, status = "active" } = data
 
@@ -120,8 +187,10 @@ export async function POST(request: Request) {
     // Generate employee ID
     const id = `EMP${Math.floor(10000 + Math.random() * 90000)}`
 
+    const sql = neon(process.env.DATABASE_URL!)
+
     // Insert new employee
-    await db.execute(`
+    const result = await sql`
       INSERT INTO employees (
         id, 
         name, 
@@ -132,18 +201,34 @@ export async function POST(request: Request) {
         join_date
       )
       VALUES (
-        '${id}', 
-        '${name}', 
-        '${email}', 
-        '${department}', 
-        '${position}', 
-        '${status}', 
+        ${id}, 
+        ${name}, 
+        ${email}, 
+        ${department}, 
+        ${position}, 
+        ${status}, 
         CURRENT_DATE
       )
-    `)
+      RETURNING id, name, email, department, position, status, join_date
+    `
+
+    // Create registration_history table if it doesn't exist
+    const historyTableExists = await tableExists("registration_history")
+    if (!historyTableExists) {
+      await sql`
+        CREATE TABLE registration_history (
+          id SERIAL PRIMARY KEY,
+          registration_id VARCHAR(20) NOT NULL,
+          action VARCHAR(50) NOT NULL,
+          details TEXT,
+          performed_by VARCHAR(100),
+          performed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+      `
+    }
 
     // Add to history
-    await db.execute(`
+    await sql`
       INSERT INTO registration_history (
         registration_id, 
         action, 
@@ -151,24 +236,16 @@ export async function POST(request: Request) {
         performed_by
       )
       VALUES (
-        '${id}', 
+        ${id}, 
         'added', 
         'Employee added manually', 
         'Admin'
       )
-    `)
+    `
 
     return NextResponse.json({
       success: true,
-      data: {
-        id,
-        name,
-        email,
-        department,
-        position,
-        status,
-        join_date: new Date().toISOString().split("T")[0],
-      },
+      data: result[0],
     })
   } catch (error) {
     console.error("Add employee error:", error)
