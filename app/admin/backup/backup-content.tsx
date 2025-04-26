@@ -46,6 +46,7 @@ export default function BackupContent() {
   const [isLoading, setIsLoading] = useState(true)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [backupToDelete, setBackupToDelete] = useState<string | null>(null)
+  const [downloadingBackups, setDownloadingBackups] = useState<Record<string, boolean>>({})
 
   const [backupOptions, setBackupOptions] = useState({
     type: "full",
@@ -314,12 +315,36 @@ export default function BackupContent() {
     setDeleteDialogOpen(true)
   }
 
-  const handleDownloadBackup = (backupId: string) => {
-    // In a real application, this would trigger a download of the backup file
-    toast({
-      title: "Download Started",
-      description: `Downloading backup ${backupId}`,
-    })
+  const handleDownloadBackup = async (backupId: string) => {
+    // Set downloading state for this backup
+    setDownloadingBackups((prev) => ({ ...prev, [backupId]: true }))
+
+    try {
+      // Create a hidden anchor element to trigger the download
+      const link = document.createElement("a")
+      link.href = `/api/admin/backup/${backupId}/download`
+      link.download = `backup-${backupId}.sql`
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+
+      toast({
+        title: "Download Started",
+        description: `Downloading backup ${backupId}`,
+      })
+    } catch (error) {
+      console.error("Error downloading backup:", error)
+      toast({
+        title: "Error",
+        description: "Failed to download backup",
+        variant: "destructive",
+      })
+    } finally {
+      // Reset downloading state after a short delay
+      setTimeout(() => {
+        setDownloadingBackups((prev) => ({ ...prev, [backupId]: false }))
+      }, 2000)
+    }
   }
 
   const handleRestoreFromHistory = (backupId: string) => {
@@ -380,8 +405,8 @@ export default function BackupContent() {
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="full">Full Backup</SelectItem>
-                      <SelectItem value="incremental">Incremental Backup</SelectItem>
-                      <SelectItem value="differential">Differential Backup</SelectItem>
+                      <SelectItem value="data-only">Data Only</SelectItem>
+                      <SelectItem value="schema-only">Schema Only</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -721,9 +746,14 @@ export default function BackupContent() {
                                 size="icon"
                                 className="h-8 w-8"
                                 onClick={() => handleDownloadBackup(backup.backupId)}
+                                disabled={downloadingBackups[backup.backupId]}
                                 title="Download backup"
                               >
-                                <Download className="h-4 w-4" />
+                                {downloadingBackups[backup.backupId] ? (
+                                  <RefreshCw className="h-4 w-4 animate-spin" />
+                                ) : (
+                                  <Download className="h-4 w-4" />
+                                )}
                                 <span className="sr-only">Download</span>
                               </Button>
                               <Button

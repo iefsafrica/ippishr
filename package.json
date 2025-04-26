@@ -103,7 +103,9 @@
     "csv-parse": "latest",
     "next-auth": "latest",
     "bcrypt-ts": "latest",
-    "uuid": "latest"
+    "uuid": "latest",
+    "child_process": "latest",
+    "util": "latest"
   },
   "devDependencies": {
     "@types/node": "^22",
