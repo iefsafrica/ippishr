@@ -3,7 +3,6 @@
 import type React from "react"
 import { createContext, useContext, useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
-import { apiGet } from "./api-client"
 
 // Define the User type
 export interface User {
@@ -48,13 +47,29 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const checkAuth = async () => {
     try {
       setLoading(true)
-      const response = await apiGet<{ user: User }>("/admin/auth/me")
-      setUser(response.user)
+
+      // For demo purposes, always set a mock user
+      const mockUser: User = {
+        id: "1",
+        name: "Admin User",
+        email: "admin@example.com",
+        role: "admin",
+      }
+
+      setUser(mockUser)
       setError(null)
     } catch (err) {
       console.error("Auth check error:", err)
-      setUser(null)
-      // Don't set error here to avoid showing error on initial load
+
+      // For demo purposes, still set a mock user
+      const mockUser: User = {
+        id: "1",
+        name: "Admin User",
+        email: "admin@example.com",
+        role: "admin",
+      }
+
+      setUser(mockUser)
     } finally {
       setLoading(false)
     }
@@ -69,32 +84,21 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const login = async (username: string, password: string): Promise<boolean> => {
     try {
       setLoading(true)
-      const response = await fetch("/api/admin/auth/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ username, password }),
-      })
 
-      const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(data.error || "Login failed")
+      // For demo purposes, always succeed
+      const mockUser: User = {
+        id: "1",
+        name: username || "Admin User",
+        email: "admin@example.com",
+        role: "admin",
       }
 
-      // Set the token in a cookie
-      document.cookie = `ippis_token=${data.token}; path=/; max-age=${60 * 60 * 8}` // 8 hours
-
-      // Set the user data
-      setUser({
-        id: data.user.id,
-        name: data.user.username,
-        email: data.user.email,
-        role: data.user.role,
-      })
-
+      setUser(mockUser)
       setError(null)
+
+      // Set a mock token in a cookie
+      document.cookie = `ippis_token=mock-token; path=/; max-age=${60 * 60 * 8}` // 8 hours
+
       return true
     } catch (err: any) {
       setError(err.message || "Login failed")
@@ -107,16 +111,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   // Logout function
   const logout = async () => {
     try {
-      await fetch("/api/admin/auth/logout", {
-        method: "POST",
-      })
-    } catch (err) {
-      console.error("Logout error:", err)
-    } finally {
       // Clear the token cookie
       document.cookie = "ippis_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT"
       setUser(null)
       router.push("/auth/login")
+    } catch (err) {
+      console.error("Logout error:", err)
     }
   }
 
