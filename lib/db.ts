@@ -351,3 +351,12 @@ function generateId(prefix: string): string {
 }
 
 export { generateId }
+
+// Add a query method to the db object if it doesn't exist
+
+// Add this near the end of the file, before the export statement
+// Make sure the db object has a query method
+if (!("query" in pool)) {
+  // @ts-ignore - Add query method as an alias for execute if it doesn't exist
+  pool.query = pool.execute
+}

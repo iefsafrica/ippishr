@@ -29,21 +29,29 @@ export default function DashboardContent() {
       setLoading(true)
       try {
         const response = await fetch("/api/admin/dashboard/stats")
-
-        if (!response.ok) {
-          throw new Error(`Failed to fetch dashboard stats: ${response.status}`)
-        }
-
         const data = await response.json()
 
         if (data.success && data.data) {
           setStats(data.data)
+          setError(null)
         } else {
           throw new Error(data.error || "Failed to fetch dashboard statistics")
         }
       } catch (err) {
         console.error("Error fetching dashboard stats:", err)
         setError(err instanceof Error ? err.message : "An unknown error occurred")
+        // Keep the previous stats if available
+        if (!stats) {
+          // If no previous stats, set default empty values
+          setStats({
+            totalEmployees: 0,
+            activeEmployees: 0,
+            pendingRegistrations: 0,
+            documentVerifications: 0,
+            employeesByStatus: [],
+            recentActivity: [],
+          })
+        }
       } finally {
         setLoading(false)
       }
