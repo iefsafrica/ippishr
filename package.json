@@ -86,14 +86,11 @@
     "@neondatabase/serverless": "latest",
     "@cloudflare/workers-types": "latest",
     "@op-engineering/op-sqlite": "latest",
-    "jspdf": "latest",
     "chart.js": "latest",
     "react-error-boundary": "latest",
     "drizzle-orm": "latest",
     "@vercel/blob": "latest",
     "crypto": "latest",
-    "jspdf-autotable": "latest",
-    "file-saver": "latest",
     "csv-parse": "latest",
     "node-fetch": "latest",
     "jsonwebtoken": "latest",
@@ -101,7 +98,8 @@
     "fs": "latest",
     "path": "latest",
     "js-cookie": "latest",
-    "nodemailer": "latest"
+    "nodemailer": "latest",
+    "file-saver": "latest"
   },
   "devDependencies": {
     "@types/node": "^22",
