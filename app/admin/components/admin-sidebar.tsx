@@ -53,6 +53,11 @@ export function AdminSidebar() {
       icon: Upload,
     },
     {
+      title: "Diagnostics",
+      href: "/admin/diagnostics",
+      icon: Database,
+    },
+    {
       title: "Documents",
       href: "/admin/documents",
       icon: FileText,

@@ -13,8 +13,10 @@ import { Separator } from "@/components/ui/separator"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { toast } from "@/components/ui/use-toast"
+import { useRouter } from "next/navigation"
 
 export function ImportContent() {
+  const router = useRouter()
   const [file, setFile] = useState<File | null>(null)
   const [uploading, setUploading] = useState(false)
   const [uploadProgress, setUploadProgress] = useState(0)
@@ -131,6 +133,12 @@ export function ImportContent() {
 
         setFile(null)
         setValidationResults(null)
+
+        // Navigate to pending employees page after successful import
+        setTimeout(() => {
+          router.push("/admin/pending")
+          router.refresh() // Force refresh the page data
+        }, 1500)
       }, 2000)
 
       return
@@ -173,6 +181,12 @@ export function ImportContent() {
         setImportComplete(true)
         setFile(null)
         setValidationResults(null)
+
+        // Navigate to pending employees page after successful import
+        setTimeout(() => {
+          router.push("/admin/pending")
+          router.refresh() // Force refresh the page data
+        }, 1500)
       } else {
         toast({
           title: "Import Failed",
@@ -193,6 +207,12 @@ export function ImportContent() {
       setImportComplete(true)
       setFile(null)
       setValidationResults(null)
+
+      // Navigate to pending employees page after successful import
+      setTimeout(() => {
+        router.push("/admin/pending")
+        router.refresh() // Force refresh the page data
+      }, 1500)
     } finally {
       setIsImporting(false)
     }
