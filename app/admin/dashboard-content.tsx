@@ -3,118 +3,74 @@
 import { useState, useEffect } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { ActivityFeed } from "./components/activity-feed"
 import { DashboardChart } from "./components/dashboard-chart"
 import { RecentEmployeesTable } from "./components/recent-employees-table"
-import { ActivityFeed } from "./components/activity-feed"
-import { NotificationsDropdown } from "./components/notifications-dropdown"
-import { Loader2 } from "lucide-react"
-
-interface DashboardStats {
-  totalEmployees: number
-  activeEmployees: number
-  pendingRegistrations: number
-  documentVerifications: number
-  employeesByStatus: { status: string; count: number }[]
-  recentActivity: { action: string; user: string; time: string; description: string }[]
-}
-
-interface ChartData {
-  labels: string[]
-  datasets: {
-    label: string
-    data: number[]
-  }[]
-}
+import { Loader2, AlertCircle, Users, Clock, FileCheck, FileX } from "lucide-react"
+import { Button } from "@/components/ui/button"
 
 export default function DashboardContent() {
-  const [stats, setStats] = useState<DashboardStats | null>(null)
-  const [chartData, setChartData] = useState<ChartData | null>(null)
+  const [stats, setStats] = useState<any>(null)
+  const [activities, setActivities] = useState<any[]>([])
+  const [recentEmployees, setRecentEmployees] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [refreshing, setRefreshing] = useState(false)
+
+  const fetchDashboardData = async () => {
+    try {
+      setRefreshing(true)
+
+      // Fetch dashboard stats
+      const statsResponse = await fetch("/api/admin/dashboard/stats")
+      if (!statsResponse.ok) {
+        throw new Error(`Failed to fetch dashboard stats: ${statsResponse.status}`)
+      }
+      const statsData = await statsResponse.json()
+
+      // Fetch activities
+      const activitiesResponse = await fetch("/api/admin/activities?limit=10")
+      if (!activitiesResponse.ok) {
+        throw new Error(`Failed to fetch activities: ${activitiesResponse.status}`)
+      }
+      const activitiesData = await activitiesResponse.json()
+
+      // Fetch recent employees
+      const recentResponse = await fetch("/api/admin/dashboard/recent")
+      if (!recentResponse.ok) {
+        throw new Error(`Failed to fetch recent employees: ${recentResponse.status}`)
+      }
+      const recentData = await recentResponse.json()
+
+      setStats(statsData.data)
+      setActivities(activitiesData.data || [])
+      setRecentEmployees(recentData.data || [])
+      setError(null)
+    } catch (err) {
+      console.error("Error fetching dashboard data:", err)
+      setError(err instanceof Error ? err.message : "An unknown error occurred")
+    } finally {
+      setLoading(false)
+      setRefreshing(false)
+    }
+  }
 
   useEffect(() => {
-    // Fetch dashboard stats from the API
-    const fetchStats = async () => {
-      setLoading(true)
-      try {
-        const response = await fetch("/api/admin/dashboard/stats")
-        const data = await response.json()
+    fetchDashboardData()
 
-        if (data.success && data.data) {
-          setStats(data.data)
-          setError(null)
-        } else {
-          throw new Error(data.error || "Failed to fetch dashboard statistics")
-        }
-      } catch (err) {
-        console.error("Error fetching dashboard stats:", err)
-        setError(err instanceof Error ? err.message : "An unknown error occurred")
-        // Keep the previous stats if available
-        if (!stats) {
-          // If no previous stats, set default empty values
-          setStats({
-            totalEmployees: 0,
-            activeEmployees: 0,
-            pendingRegistrations: 0,
-            documentVerifications: 0,
-            employeesByStatus: [],
-            recentActivity: [],
-          })
-        }
-      } finally {
-        setLoading(false)
-      }
-    }
+    // Set up auto-refresh every minute
+    const intervalId = setInterval(() => {
+      fetchDashboardData()
+    }, 60000)
 
-    // Fetch chart data
-    const fetchChartData = async () => {
-      try {
-        const response = await fetch("/api/admin/dashboard/chart")
-        const data = await response.json()
-
-        if (data.success && data.data) {
-          setChartData(data.data)
-        } else {
-          console.error("Failed to fetch chart data:", data.error)
-          // Set default chart data
-          setChartData({
-            labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun"],
-            datasets: [
-              {
-                label: "Registrations",
-                data: [0, 0, 0, 0, 0, 0],
-              },
-            ],
-          })
-        }
-      } catch (err) {
-        console.error("Error fetching chart data:", err)
-        // Set default chart data
-        setChartData({
-          labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun"],
-          datasets: [
-            {
-              label: "Registrations",
-              data: [0, 0, 0, 0, 0, 0],
-            },
-          ],
-        })
-      }
-    }
-
-    fetchStats()
-    fetchChartData()
-
-    // Set up a refresh interval
-    const refreshInterval = setInterval(() => {
-      fetchStats()
-      fetchChartData()
-    }, 60000) // Refresh every minute
-
-    return () => clearInterval(refreshInterval)
+    return () => clearInterval(intervalId)
   }, [])
 
-  if (loading && !stats) {
+  const handleRefresh = () => {
+    fetchDashboardData()
+  }
+
+  if (loading) {
     return (
       <div className="flex items-center justify-center h-[60vh]">
         <div className="flex flex-col items-center space-y-4">
@@ -125,193 +81,146 @@ export default function DashboardContent() {
     )
   }
 
-  if (error && !stats) {
+  if (error) {
     return (
       <div className="flex items-center justify-center h-[60vh]">
         <div className="bg-red-50 border border-red-200 rounded-md p-6 max-w-lg">
-          <h2 className="text-red-700 text-lg font-medium mb-2">Error Loading Dashboard</h2>
-          <p className="text-red-600">{error}</p>
-          <p className="mt-4 text-sm text-gray-600">
+          <div className="flex items-center space-x-2 mb-4">
+            <AlertCircle className="h-5 w-5 text-red-600" />
+            <h2 className="text-red-700 text-lg font-medium">Admin Dashboard Error</h2>
+          </div>
+          <p className="text-red-600 mb-4">
+            We apologize for the inconvenience. An error occurred while loading the admin dashboard.
+          </p>
+          <p className="text-sm text-red-700 mb-4">
+            <strong>Error details:</strong> {error}
+          </p>
+          <p className="text-sm text-gray-600 mb-6">
             Please check your network connection and API endpoints, or contact the system administrator.
           </p>
+          <Button onClick={handleRefresh} variant="outline" className="w-full">
+            Try Again
+          </Button>
         </div>
       </div>
     )
   }
 
+  // Default stats if not available
+  const defaultStats = {
+    totalEmployees: 0,
+    pendingApprovals: 0,
+    documentsVerified: 0,
+    documentsRejected: 0,
+  }
+
+  // Use stats if available, otherwise use defaults
+  const displayStats = stats || defaultStats
+
   return (
-    <div className="space-y-6">
+    <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
-        <NotificationsDropdown />
+        <h2 className="text-3xl font-bold tracking-tight">Dashboard</h2>
+        <Button variant="outline" size="sm" onClick={handleRefresh} disabled={refreshing} className="hidden sm:flex">
+          {refreshing ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              Refreshing...
+            </>
+          ) : (
+            "Refresh"
+          )}
+        </Button>
       </div>
 
-      <Tabs defaultValue="overview" className="space-y-6">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Employees</CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{displayStats.totalEmployees.toLocaleString()}</div>
+            <p className="text-xs text-muted-foreground">Registered employees in the system</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Pending Approvals</CardTitle>
+            <Clock className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{displayStats.pendingApprovals.toLocaleString()}</div>
+            <p className="text-xs text-muted-foreground">Awaiting review and approval</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Documents Verified</CardTitle>
+            <FileCheck className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{displayStats.documentsVerified.toLocaleString()}</div>
+            <p className="text-xs text-muted-foreground">Successfully verified documents</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Documents Rejected</CardTitle>
+            <FileX className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{displayStats.documentsRejected.toLocaleString()}</div>
+            <p className="text-xs text-muted-foreground">Documents requiring attention</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+        <Card className="col-span-4">
+          <CardHeader>
+            <CardTitle>Registration Overview</CardTitle>
+            <CardDescription>Monthly employee registration statistics</CardDescription>
+          </CardHeader>
+          <CardContent className="pl-2">
+            <DashboardChart />
+          </CardContent>
+        </Card>
+        <Card className="col-span-3">
+          <CardHeader>
+            <CardTitle>Recent Activity</CardTitle>
+            <CardDescription>Latest actions in the system</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ActivityFeed activities={activities} />
+          </CardContent>
+        </Card>
+      </div>
+
+      <Tabs defaultValue="recent" className="space-y-4">
         <TabsList>
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="analytics">Analytics</TabsTrigger>
-          <TabsTrigger value="reports">Reports</TabsTrigger>
+          <TabsTrigger value="recent">Recent Employees</TabsTrigger>
+          <TabsTrigger value="pending">Pending Approval</TabsTrigger>
         </TabsList>
-
-        <TabsContent value="overview" className="space-y-6">
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-                <CardTitle className="text-sm font-medium">Total Employees</CardTitle>
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  className="w-4 h-4 text-green-600"
-                >
-                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                  <circle cx="9" cy="7" r="4" />
-                  <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
-                </svg>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{stats?.totalEmployees?.toLocaleString() || 0}</div>
-                <p className="text-xs text-muted-foreground">Federal Government Employees</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-                <CardTitle className="text-sm font-medium">Pending Approvals</CardTitle>
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  className="w-4 h-4 text-yellow-600"
-                >
-                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                  <circle cx="9" cy="7" r="4" />
-                  <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
-                </svg>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{stats?.pendingRegistrations || 0}</div>
-                <p className="text-xs text-muted-foreground">Awaiting review and approval</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-                <CardTitle className="text-sm font-medium">Documents to Verify</CardTitle>
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  className="w-4 h-4 text-blue-600"
-                >
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                  <path d="M14 2v6h6" />
-                  <path d="M16 13H8" />
-                  <path d="M16 17H8" />
-                  <path d="M10 9H8" />
-                </svg>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{stats?.documentVerifications || 0}</div>
-                <p className="text-xs text-muted-foreground">Uploaded documents requiring verification</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-                <CardTitle className="text-sm font-medium">Active Employees</CardTitle>
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  className="w-4 h-4 text-green-600"
-                >
-                  <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-                </svg>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{stats?.activeEmployees || 0}</div>
-                <p className="text-xs text-muted-foreground">Currently active employees</p>
-              </CardContent>
-            </Card>
-          </div>
-
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-7">
-            <Card className="col-span-4">
-              <CardHeader>
-                <CardTitle>Employee Registration Trend</CardTitle>
-                <CardDescription>Monthly employee registration statistics for the current year</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <DashboardChart data={chartData || undefined} />
-              </CardContent>
-            </Card>
-            <Card className="col-span-3">
-              <CardHeader>
-                <CardTitle>Recent Activity</CardTitle>
-                <CardDescription>Latest system activities and updates</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ActivityFeed activities={stats?.recentActivity || []} />
-              </CardContent>
-            </Card>
-          </div>
-
-          <div className="grid gap-6 md:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle>Recent Employee Registrations</CardTitle>
-                <CardDescription>Active employees in the system</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <RecentEmployeesTable pending={false} />
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle>Pending Approvals</CardTitle>
-                <CardDescription>Employees awaiting approval</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <RecentEmployeesTable pending={true} />
-              </CardContent>
-            </Card>
-          </div>
-        </TabsContent>
-
-        <TabsContent value="analytics" className="space-y-6">
+        <TabsContent value="recent" className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>Analytics Dashboard</CardTitle>
-              <CardDescription>Detailed analytics will be displayed here</CardDescription>
+              <CardTitle>Recently Registered Employees</CardTitle>
+              <CardDescription>Employees who have recently registered in the system</CardDescription>
             </CardHeader>
-            <CardContent className="h-[400px] flex items-center justify-center">
-              <p className="text-muted-foreground">Analytics module coming soon</p>
+            <CardContent className="p-0">
+              <RecentEmployeesTable data={recentEmployees} />
             </CardContent>
           </Card>
         </TabsContent>
-
-        <TabsContent value="reports" className="space-y-6">
+        <TabsContent value="pending" className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>Reports Dashboard</CardTitle>
-              <CardDescription>Generated reports will be displayed here</CardDescription>
+              <CardTitle>Employees Pending Approval</CardTitle>
+              <CardDescription>Employees waiting for their registration to be approved</CardDescription>
             </CardHeader>
-            <CardContent className="h-[400px] flex items-center justify-center">
-              <p className="text-muted-foreground">Reports module coming soon</p>
+            <CardContent className="p-0">
+              <RecentEmployeesTable data={recentEmployees.filter((emp) => emp.status === "pending")} />
             </CardContent>
           </Card>
         </TabsContent>

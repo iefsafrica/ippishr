@@ -1,30 +1,30 @@
-import { NextResponse } from "next/server"
+import { type NextRequest, NextResponse } from "next/server"
+import { z } from "zod"
 import { EmailService } from "@/app/admin/services/email-service"
 
-export async function POST(request: Request) {
+// Define schema for email test validation
+const emailTestSchema = z.object({
+  email: z.string().email("Invalid email address"),
+})
+
+export async function POST(request: NextRequest) {
   try {
-    const { email } = await request.json()
+    const body = await request.json()
 
-    if (!email) {
-      return NextResponse.json(
-        {
-          error: "Email address is required",
-        },
-        { status: 400 },
-      )
-    }
+    // Validate email test data
+    const validatedData = emailTestSchema.parse(body)
 
-    // Initialize the email service if not already initialized
+    // Initialize the email service
     EmailService.initialize()
 
     // Send a test email
-    const result = await EmailService.testEmailConfiguration(email)
+    const result = await EmailService.testEmailConfiguration(validatedData.email)
 
     if (!result.success) {
       return NextResponse.json(
         {
-          error: "Failed to send test email",
-          details: result.error,
+          success: false,
+          error: result.error || "Failed to send test email",
         },
         { status: 500 },
       )
@@ -36,11 +36,23 @@ export async function POST(request: Request) {
       messageId: result.messageId,
     })
   } catch (error) {
-    console.error("Test email error:", error)
+    console.error("Error sending test email:", error)
+
+    if (error instanceof z.ZodError) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Invalid email address",
+          details: error.errors,
+        },
+        { status: 400 },
+      )
+    }
+
     return NextResponse.json(
       {
-        error: "Failed to send test email",
-        details: error instanceof Error ? error.message : String(error),
+        success: false,
+        error: error instanceof Error ? error.message : "Failed to send test email",
       },
       { status: 500 },
     )
