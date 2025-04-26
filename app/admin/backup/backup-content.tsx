@@ -625,7 +625,7 @@ export default function BackupContent() {
                         </SelectItem>
                       ))
                     ) : (
-                      <SelectItem value="" disabled>
+                      <SelectItem value="no-backups" disabled>
                         No backups available
                       </SelectItem>
                     )}
