@@ -20,7 +20,7 @@ export function DashboardChart({ className, data }: DashboardChartProps) {
   const chartInstanceRef = useRef<Chart | null>(null)
 
   useEffect(() => {
-    if (!chartRef.current || !data) return
+    if (!chartRef.current) return
 
     // Destroy previous chart instance if it exists
     if (chartInstanceRef.current) {
@@ -31,8 +31,13 @@ export function DashboardChart({ className, data }: DashboardChartProps) {
     if (!ctx) return
 
     // Create chart with safe defaults if data is missing
-    const labels = data.labels || []
-    const datasets = data.datasets || []
+    const labels = data?.labels || ["Jan", "Feb", "Mar", "Apr", "May", "Jun"]
+    const datasets = data?.datasets || [
+      {
+        label: "No Data",
+        data: [0, 0, 0, 0, 0, 0],
+      },
+    ]
 
     // Create the chart
     chartInstanceRef.current = new Chart(ctx, {
@@ -74,7 +79,7 @@ export function DashboardChart({ className, data }: DashboardChartProps) {
   if (!data) {
     return (
       <div className="h-[300px] flex items-center justify-center text-gray-500">
-        <p>No chart data available</p>
+        <p>Loading chart data...</p>
       </div>
     )
   }

@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server"
-import { db } from "@/lib/db"
+import { neon } from "@neondatabase/serverless"
 
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url)
     const type = searchParams.get("type") || "recent"
+    const limit = Number.parseInt(searchParams.get("limit") || "5")
 
+    const sql = neon(process.env.DATABASE_URL!)
     let query = ""
 
     if (type === "pending") {
@@ -23,13 +25,13 @@ export async function GET(request: Request) {
         LEFT JOIN employment_info e ON r.registration_id = e.registration_id
         WHERE r.status = 'pending_approval'
         ORDER BY r.submitted_at DESC
-        LIMIT 5
+        LIMIT $1
       `
     } else {
       // Get recent active employees
       query = `
         SELECT 
-          id,
+          employee_id as id,
           name,
           email,
           department,
@@ -38,22 +40,22 @@ export async function GET(request: Request) {
         FROM employees
         WHERE status = 'active'
         ORDER BY join_date DESC
-        LIMIT 5
+        LIMIT $1
       `
     }
 
-    const result = await db.execute(query)
+    const result = await sql.query(query, [limit])
 
     return NextResponse.json({
       success: true,
       data: result.rows,
     })
   } catch (error) {
-    console.error("Recent employees error:", error)
+    console.error("Error fetching recent employees:", error)
     return NextResponse.json(
       {
-        error: "Failed to fetch recent employees",
-        details: error instanceof Error ? error.message : String(error),
+        success: false,
+        error: error instanceof Error ? error.message : "Failed to fetch recent employees",
       },
       { status: 500 },
     )

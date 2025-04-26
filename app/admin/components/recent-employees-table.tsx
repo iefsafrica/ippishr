@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -23,27 +23,25 @@ interface Employee {
   department: string
   status: string
   date?: string
-  joinDate?: string
-  submissionDate?: string
 }
 
 interface RecentEmployeesTableProps {
-  pending?: boolean
+  data: Employee[]
 }
 
-export function RecentEmployeesTable({ pending = false }: RecentEmployeesTableProps) {
-  const [employees, setEmployees] = useState<Employee[]>([])
-  const [loading, setLoading] = useState(true)
+export function RecentEmployeesTable({ data }: RecentEmployeesTableProps) {
+  const [employees, setEmployees] = useState<Employee[]>(data || [])
+  const [loading, setLoading] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [showApproveDialog, setShowApproveDialog] = useState(false)
   const [showRejectDialog, setShowRejectDialog] = useState(false)
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null)
   const { toast } = useToast()
 
-  const loadEmployees = async () => {
+  const loadEmployees = async (type = "recent") => {
     setLoading(true)
     try {
-      const endpoint = `/api/admin/dashboard/recent?type=${pending ? "pending" : "recent"}`
+      const endpoint = `/api/admin/dashboard/recent?type=${type}&limit=10`
       const response = await fetch(endpoint)
 
       if (!response.ok) {
@@ -66,24 +64,15 @@ export function RecentEmployeesTable({ pending = false }: RecentEmployeesTablePr
       })
     } finally {
       setLoading(false)
+      setRefreshing(false)
     }
   }
-
-  useEffect(() => {
-    loadEmployees()
-
-    // Set up a refresh interval
-    const refreshInterval = setInterval(() => {
-      loadEmployees()
-    }, 30000) // Refresh every 30 seconds
-
-    return () => clearInterval(refreshInterval)
-  }, [pending])
 
   // Handle manual refresh
   const handleRefresh = async () => {
     setRefreshing(true)
-    await loadEmployees()
+    const type = employees.some((emp) => emp.status === "pending_approval") ? "pending" : "recent"
+    await loadEmployees(type)
     setRefreshing(false)
 
     toast({
@@ -123,7 +112,8 @@ export function RecentEmployeesTable({ pending = false }: RecentEmployeesTablePr
       }
 
       // Refresh the list
-      loadEmployees()
+      const type = employees.some((emp) => emp.status === "pending_approval") ? "pending" : "recent"
+      await loadEmployees(type)
 
       toast({
         title: "Success",
@@ -159,7 +149,8 @@ export function RecentEmployeesTable({ pending = false }: RecentEmployeesTablePr
       }
 
       // Refresh the list
-      loadEmployees()
+      const type = employees.some((emp) => emp.status === "pending_approval") ? "pending" : "recent"
+      await loadEmployees(type)
 
       toast({
         title: "Success",
@@ -247,16 +238,16 @@ export function RecentEmployeesTable({ pending = false }: RecentEmployeesTablePr
                   key={employee.id}
                   className={`border-b border-gray-100 hover:bg-gray-50 ${
                     // Highlight rows for employees submitted today
-                    new Date(employee.date || employee.submissionDate || employee.joinDate || "").toDateString() ===
-                    new Date().toDateString()
-                      ? "bg-green-50 animate-pulse"
-                      : ""
+                    new Date(employee.date || "").toDateString() === new Date().toDateString() ? "bg-green-50" : ""
                   }`}
                 >
                   <td className="py-3">
                     <div className="flex items-center">
                       <Avatar className="h-8 w-8 mr-3">
-                        <AvatarImage src={`/placeholder-32px.png?height=32&width=32`} alt={employee.name} />
+                        <AvatarImage
+                          src={`/abstract-geometric-shapes.png?height=32&width=32&query=${encodeURIComponent(employee.name)}`}
+                          alt={employee.name}
+                        />
                         <AvatarFallback>{employee.name.substring(0, 2).toUpperCase()}</AvatarFallback>
                       </Avatar>
                       <div>
@@ -268,7 +259,7 @@ export function RecentEmployeesTable({ pending = false }: RecentEmployeesTablePr
                   <td className="py-3">{employee.department}</td>
                   <td className="py-3">{getStatusBadge(employee.status)}</td>
                   <td className="py-3 text-right">
-                    {pending ? (
+                    {employee.status === "pending" || employee.status === "pending_approval" ? (
                       <div className="flex justify-end gap-1">
                         <Button
                           variant="ghost"

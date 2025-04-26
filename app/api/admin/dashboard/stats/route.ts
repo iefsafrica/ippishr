@@ -1,65 +1,86 @@
 import { NextResponse } from "next/server"
-import { db } from "@/lib/db"
+import { neon } from "@neondatabase/serverless"
 
 export async function GET() {
   try {
-    // Check if tables exist before querying
-    let totalEmployees = 0
-    let pendingApprovals = 0
-    let documentsVerified = 0
-    let documentsRejected = 0
+    const sql = neon(process.env.DATABASE_URL!)
 
-    try {
-      // Query for total employees - with error handling for each query
-      const totalEmployeesResult = await db.query(`
-        SELECT COUNT(*) as count FROM employees
-      `)
-      totalEmployees = Number.parseInt(totalEmployeesResult.rows[0]?.count || "0")
-    } catch (err) {
-      console.warn("Error counting employees:", err)
-      // Continue with default value
-    }
+    // Get total employees count
+    const totalEmployeesQuery = `
+      SELECT COUNT(*) as count 
+      FROM employees 
+      WHERE status != 'deleted'
+    `
 
-    try {
-      // Query for pending approvals
-      const pendingApprovalsResult = await db.query(`
-        SELECT COUNT(*) as count FROM registrations WHERE status = 'pending_approval'
-      `)
-      pendingApprovals = Number.parseInt(pendingApprovalsResult.rows[0]?.count || "0")
-    } catch (err) {
-      console.warn("Error counting pending approvals:", err)
-      // Continue with default value
-    }
+    // Get active employees count
+    const activeEmployeesQuery = `
+      SELECT COUNT(*) as count 
+      FROM employees 
+      WHERE status = 'active'
+    `
 
-    try {
-      // Query for verified documents
-      const documentsVerifiedResult = await db.query(`
-        SELECT COUNT(*) as count FROM document_uploads WHERE verification_status = 'verified'
-      `)
-      documentsVerified = Number.parseInt(documentsVerifiedResult.rows[0]?.count || "0")
-    } catch (err) {
-      console.warn("Error counting verified documents:", err)
-      // Continue with default value
-    }
+    // Get pending registrations count
+    const pendingRegistrationsQuery = `
+      SELECT COUNT(*) as count 
+      FROM registrations 
+      WHERE status = 'pending_approval'
+    `
 
-    try {
-      // Query for rejected documents
-      const documentsRejectedResult = await db.query(`
-        SELECT COUNT(*) as count FROM document_uploads WHERE verification_status = 'rejected'
-      `)
-      documentsRejected = Number.parseInt(documentsRejectedResult.rows[0]?.count || "0")
-    } catch (err) {
-      console.warn("Error counting rejected documents:", err)
-      // Continue with default value
-    }
+    // Get pending document verifications count
+    const pendingDocumentsQuery = `
+      SELECT COUNT(*) as count 
+      FROM document_uploads 
+      WHERE verification_status = 'pending'
+    `
+
+    // Get verified documents count
+    const verifiedDocumentsQuery = `
+      SELECT COUNT(*) as count 
+      FROM document_uploads 
+      WHERE verification_status = 'verified'
+    `
+
+    // Get rejected documents count
+    const rejectedDocumentsQuery = `
+      SELECT COUNT(*) as count 
+      FROM document_uploads 
+      WHERE verification_status = 'rejected'
+    `
+
+    // Execute all queries in parallel for better performance
+    const [
+      totalEmployeesResult,
+      activeEmployeesResult,
+      pendingRegistrationsResult,
+      pendingDocumentsResult,
+      verifiedDocumentsResult,
+      rejectedDocumentsResult,
+    ] = await Promise.all([
+      sql.query(totalEmployeesQuery),
+      sql.query(activeEmployeesQuery),
+      sql.query(pendingRegistrationsQuery),
+      sql.query(pendingDocumentsQuery),
+      sql.query(verifiedDocumentsQuery),
+      sql.query(rejectedDocumentsQuery),
+    ])
+
+    // Extract counts with safe fallbacks
+    const totalEmployees = Number.parseInt(totalEmployeesResult.rows[0]?.count || "0")
+    const activeEmployees = Number.parseInt(activeEmployeesResult.rows[0]?.count || "0")
+    const pendingRegistrations = Number.parseInt(pendingRegistrationsResult.rows[0]?.count || "0")
+    const pendingDocuments = Number.parseInt(pendingDocumentsResult.rows[0]?.count || "0")
+    const verifiedDocuments = Number.parseInt(verifiedDocumentsResult.rows[0]?.count || "0")
+    const rejectedDocuments = Number.parseInt(rejectedDocumentsResult.rows[0]?.count || "0")
 
     return NextResponse.json({
       success: true,
       data: {
         totalEmployees,
-        pendingApprovals,
-        documentsVerified,
-        documentsRejected,
+        activeEmployees,
+        pendingRegistrations,
+        pendingDocuments,
+        verifiedDocuments,
+        rejectedDocuments,
       },
     })
   } catch (error) {

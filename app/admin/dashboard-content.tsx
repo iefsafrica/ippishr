@@ -4,24 +4,51 @@ import { useState, useEffect } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { DashboardChart } from "./components/dashboard-chart"
-import { RecentEmployeesTable } from "./components/recent-employees-table"
 import { ActivityFeed } from "./components/activity-feed"
+import { RecentEmployeesTable } from "./components/recent-employees-table"
 import { Loader2, AlertCircle, Users, Clock, FileCheck, FileX } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/use-toast"
 
 interface DashboardStats {
   totalEmployees: number
-  pendingApprovals: number
-  documentsVerified: number
-  documentsRejected: number
+  activeEmployees: number
+  pendingRegistrations: number
+  pendingDocuments: number
+  verifiedDocuments: number
+  rejectedDocuments: number
+}
+
+interface Activity {
+  action: string
+  user: string
+  time: string
+  description: string
+}
+
+interface Employee {
+  id: string
+  name: string
+  email: string
+  department: string
+  status: string
+  date: string
+}
+
+interface ChartData {
+  labels: string[]
+  datasets: {
+    label: string
+    data: number[]
+  }[]
 }
 
 export default function DashboardContent() {
   const [stats, setStats] = useState<DashboardStats | null>(null)
-  const [chartData, setChartData] = useState<any>(null)
-  const [activities, setActivities] = useState<any[]>([])
-  const [recentEmployees, setRecentEmployees] = useState<any[]>([])
+  const [chartData, setChartData] = useState<ChartData | null>(null)
+  const [activities, setActivities] = useState<Activity[]>([])
+  const [recentEmployees, setRecentEmployees] = useState<Employee[]>([])
+  const [pendingEmployees, setPendingEmployees] = useState<Employee[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [refreshing, setRefreshing] = useState(false)
@@ -36,53 +63,76 @@ export default function DashboardContent() {
         throw new Error(`Failed to fetch dashboard stats: ${statsResponse.status}`)
       }
       const statsData = await statsResponse.json()
-
       if (!statsData.success) {
         throw new Error(statsData.error || "Failed to fetch dashboard stats")
       }
-
       setStats(statsData.data)
 
-      // Set default chart data if not available
-      setChartData({
-        labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun"],
-        datasets: [
-          {
-            label: "Registrations",
-            data: [12, 19, 3, 5, 2, 3],
-          },
-        ],
-      })
+      // Fetch chart data
+      const chartResponse = await fetch("/api/admin/dashboard/chart")
+      if (!chartResponse.ok) {
+        throw new Error(`Failed to fetch chart data: ${chartResponse.status}`)
+      }
+      const chartData = await chartResponse.json()
+      if (!chartData.success) {
+        throw new Error(chartData.error || "Failed to fetch chart data")
+      }
+      setChartData(chartData.data)
 
-      // Set default activities if not available
-      setActivities([
-        { action: "Registration", user: "System", time: "2 hours ago", description: "New employee registration" },
-        { action: "Approval", user: "Admin", time: "3 hours ago", description: "Employee registration approved" },
-      ])
+      // Fetch activities
+      const activitiesResponse = await fetch("/api/admin/activities?limit=10")
+      if (!activitiesResponse.ok) {
+        throw new Error(`Failed to fetch activities: ${activitiesResponse.status}`)
+      }
+      const activitiesData = await activitiesResponse.json()
+      if (!activitiesData.success) {
+        throw new Error(activitiesData.error || "Failed to fetch activities")
+      }
+      setActivities(activitiesData.data || [])
 
-      // Set default recent employees if not available
-      setRecentEmployees([
-        { id: 1, name: "John Doe", department: "IT", status: "active", date: "2023-04-15" },
-        { id: 2, name: "Jane Smith", department: "HR", status: "pending", date: "2023-04-14" },
-      ])
+      // Fetch recent employees
+      const recentResponse = await fetch("/api/admin/dashboard/recent?type=recent&limit=10")
+      if (!recentResponse.ok) {
+        throw new Error(`Failed to fetch recent employees: ${recentResponse.status}`)
+      }
+      const recentData = await recentResponse.json()
+      if (!recentData.success) {
+        throw new Error(recentData.error || "Failed to fetch recent employees")
+      }
+      setRecentEmployees(recentData.data || [])
+
+      // Fetch pending employees
+      const pendingResponse = await fetch("/api/admin/dashboard/recent?type=pending&limit=10")
+      if (!pendingResponse.ok) {
+        throw new Error(`Failed to fetch pending employees: ${pendingResponse.status}`)
+      }
+      const pendingData = await pendingResponse.json()
+      if (!pendingData.success) {
+        throw new Error(pendingData.error || "Failed to fetch pending employees")
+      }
+      setPendingEmployees(pendingData.data || [])
 
       setError(null)
 
-      toast({
-        title: "Dashboard Updated",
-        description: "The dashboard data has been refreshed.",
-        duration: 3000,
-      })
+      if (refreshing) {
+        toast({
+          title: "Dashboard Updated",
+          description: "The dashboard data has been refreshed.",
+          duration: 3000,
+        })
+      }
     } catch (err) {
       console.error("Error fetching dashboard data:", err)
       setError(err instanceof Error ? err.message : "An unknown error occurred")
 
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Failed to load dashboard data. Please try again.",
-        duration: 5000,
-      })
+      if (refreshing) {
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: "Failed to load dashboard data. Please try again.",
+          duration: 5000,
+        })
+      }
     } finally {
       setLoading(false)
       setRefreshing(false)
@@ -91,9 +141,20 @@ export default function DashboardContent() {
 
   useEffect(() => {
     fetchDashboardData()
+
+    // Set up auto-refresh every 5 minutes
+    const intervalId = setInterval(
+      () => {
+        fetchDashboardData()
+      },
+      5 * 60 * 1000,
+    )
+
+    return () => clearInterval(intervalId)
   }, [])
 
   const handleRefresh = () => {
+    setRefreshing(true)
     fetchDashboardData()
   }
 
@@ -136,9 +197,11 @@ export default function DashboardContent() {
   // Default stats if not available
   const defaultStats = {
     totalEmployees: 0,
-    pendingApprovals: 0,
-    documentsVerified: 0,
-    documentsRejected: 0,
+    activeEmployees: 0,
+    pendingRegistrations: 0,
+    pendingDocuments: 0,
+    verifiedDocuments: 0,
+    rejectedDocuments: 0,
   }
 
   // Use stats if available, otherwise use defaults
@@ -177,7 +240,7 @@ export default function DashboardContent() {
             <Clock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{displayStats.pendingApprovals.toLocaleString()}</div>
+            <div className="text-2xl font-bold">{displayStats.pendingRegistrations.toLocaleString()}</div>
             <p className="text-xs text-muted-foreground">Awaiting review and approval</p>
           </CardContent>
         </Card>
@@ -187,18 +250,18 @@ export default function DashboardContent() {
             <FileCheck className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{displayStats.documentsVerified.toLocaleString()}</div>
+            <div className="text-2xl font-bold">{displayStats.verifiedDocuments.toLocaleString()}</div>
             <p className="text-xs text-muted-foreground">Successfully verified documents</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Documents Rejected</CardTitle>
+            <CardTitle className="text-sm font-medium">Documents Pending</CardTitle>
             <FileX className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{displayStats.documentsRejected.toLocaleString()}</div>
-            <p className="text-xs text-muted-foreground">Documents requiring attention</p>
+            <div className="text-2xl font-bold">{displayStats.pendingDocuments.toLocaleString()}</div>
+            <p className="text-xs text-muted-foreground">Documents requiring verification</p>
           </CardContent>
         </Card>
       </div>
@@ -247,7 +310,7 @@ export default function DashboardContent() {
               <CardDescription>Employees waiting for their registration to be approved</CardDescription>
             </CardHeader>
             <CardContent className="p-0">
-              <RecentEmployeesTable data={recentEmployees.filter((emp) => emp.status === "pending")} />
+              <RecentEmployeesTable data={pendingEmployees} />
             </CardContent>
           </Card>
         </TabsContent>

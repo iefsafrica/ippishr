@@ -1,56 +1,75 @@
 import { NextResponse } from "next/server"
-import { db } from "@/lib/db"
+import { neon } from "@neondatabase/serverless"
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    // Get recent activities from the database
-    const activitiesResult = await db.execute(`
-      SELECT action, performed_by, performed_at, details
-      FROM registration_history
+    const { searchParams } = new URL(request.url)
+    const limit = Number.parseInt(searchParams.get("limit") || "10")
+
+    const sql = neon(process.env.DATABASE_URL!)
+
+    // Get recent activities
+    const query = `
+      SELECT 
+        action,
+        performed_by,
+        performed_at,
+        details as description
+      FROM activities
       ORDER BY performed_at DESC
-      LIMIT 10
-    `)
+      LIMIT $1
+    `
 
-    // Format the activities
-    const activities = activitiesResult.rows.map((row) => {
-      // Calculate relative time
-      const activityTime = new Date(row.performed_at).getTime()
-      const now = Date.now()
-      const diffInMinutes = Math.floor((now - activityTime) / (1000 * 60))
+    const result = await sql.query(query, [limit])
 
-      let timeString
-      if (diffInMinutes < 1) {
-        timeString = "just now"
-      } else if (diffInMinutes < 60) {
-        timeString = `${diffInMinutes} minute${diffInMinutes === 1 ? "" : "s"} ago`
-      } else if (diffInMinutes < 1440) {
-        const hours = Math.floor(diffInMinutes / 60)
-        timeString = `${hours} hour${hours === 1 ? "" : "s"} ago`
-      } else {
-        const days = Math.floor(diffInMinutes / 1440)
-        timeString = `${days} day${days === 1 ? "" : "s"} ago`
-      }
-
-      return {
-        action: row.action,
-        user: row.performed_by || "System",
-        time: timeString,
-        description: row.details,
-      }
-    })
+    // Format the activities with relative time
+    const activities = result.rows.map((row) => ({
+      action: row.action,
+      user: row.performed_by || "System",
+      time: formatRelativeTime(new Date(row.performed_at)),
+      description: row.description,
+    }))
 
     return NextResponse.json({
       success: true,
       data: activities,
     })
   } catch (error) {
-    console.error("Activities error:", error)
+    console.error("Error fetching activities:", error)
     return NextResponse.json(
       {
-        error: "Failed to fetch activities",
-        details: error instanceof Error ? error.message : String(error),
+        success: false,
+        error: error instanceof Error ? error.message : "Failed to fetch activities",
       },
       { status: 500 },
     )
   }
+}
+
+// Helper function to format relative time
+function formatRelativeTime(date: Date): string {
+  const now = new Date()
+  const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000)
+
+  if (diffInSeconds < 60) {
+    return `${diffInSeconds} seconds ago`
+  }
+
+  const diffInMinutes = Math.floor(diffInSeconds / 60)
+  if (diffInMinutes < 60) {
+    return `${diffInMinutes} minute${diffInMinutes !== 1 ? "s" : ""} ago`
+  }
+
+  const diffInHours = Math.floor(diffInMinutes / 60)
+  if (diffInHours < 24) {
+    return `${diffInHours} hour${diffInHours !== 1 ? "s" : ""} ago`
+  }
+
+  const diffInDays = Math.floor(diffInHours / 24)
+  if (diffInDays < 30) {
+    return `${diffInDays} day${diffInDays !== 1 ? "s" : ""} ago`
+  }
+
+  const diffInMonths = Math.floor(diffInDays / 30)
+  return `${diffInMonths} month${diffInMonths !== 1 ? "s" : ""} ago`
 }

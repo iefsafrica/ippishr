@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server"
-import { db } from "@/lib/db"
+import { neon } from "@neondatabase/serverless"
 
 export async function GET() {
   try {
+    const sql = neon(process.env.DATABASE_URL!)
+
     // Get monthly registrations for the past year
-    const registrationsResult = await db.execute(`
+    const registrationsQuery = `
       SELECT 
         DATE_TRUNC('month', created_at) as month,
         COUNT(*) as count
@@ -12,18 +14,25 @@ export async function GET() {
       WHERE created_at >= NOW() - INTERVAL '1 year'
       GROUP BY DATE_TRUNC('month', created_at)
       ORDER BY month
-    `)
+    `
 
     // Get monthly verifications for the past year
-    const verificationsResult = await db.execute(`
+    const verificationsQuery = `
       SELECT 
         DATE_TRUNC('month', verification_date) as month,
         COUNT(*) as count
-      FROM verification_data
-      WHERE verification_date >= NOW() - INTERVAL '1 year'
+      FROM document_uploads
+      WHERE verification_status = 'verified'
+        AND verification_date >= NOW() - INTERVAL '1 year'
       GROUP BY DATE_TRUNC('month', verification_date)
       ORDER BY month
-    `)
+    `
+
+    // Execute queries
+    const [registrationsResult, verificationsResult] = await Promise.all([
+      sql.query(registrationsQuery),
+      sql.query(verificationsQuery),
+    ])
 
     // Format the data for the chart
     const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -72,11 +81,11 @@ export async function GET() {
       },
     })
   } catch (error) {
-    console.error("Dashboard chart error:", error)
+    console.error("Error fetching chart data:", error)
     return NextResponse.json(
       {
-        error: "Failed to fetch chart data",
-        details: error instanceof Error ? error.message : String(error),
+        success: false,
+        error: error instanceof Error ? error.message : "Failed to fetch chart data",
       },
       { status: 500 },
     )
