@@ -90,7 +90,6 @@
     "drizzle-orm": "latest",
     "@vercel/blob": "latest",
     "crypto": "latest",
-    "csv-parse": "latest",
     "node-fetch": "latest",
     "jsonwebtoken": "latest",
     "bcryptjs": "latest",
@@ -99,7 +98,8 @@
     "js-cookie": "latest",
     "nodemailer": "latest",
     "file-saver": "latest",
-    "chart.js": "latest"
+    "chart.js": "latest",
+    "csv-parse": "latest"
   },
   "devDependencies": {
     "@types/node": "^22",

@@ -12,7 +12,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Separator } from "@/components/ui/separator"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
-import { ImportService } from "../services/mock-data-service"
 import { toast } from "@/components/ui/use-toast"
 
 export function ImportContent() {
@@ -57,40 +56,34 @@ export function ImportContent() {
     }, 200)
 
     try {
-      // Required fields for validation
-      const requiredFields = [
-        "BVN",
-        "NIN",
-        "Title",
-        "Surname",
-        "FirstName",
-        "PhoneNumber",
-        "Email",
-        "DateOfBirth",
-        "Sex",
-        "MaritalStatus",
-        "StateOfOrigin",
-        "LGA",
-        "EmploymentIdNo",
-        "ServiceNo",
-        "FileNo",
-        "RankPosition",
-        "Department",
-      ]
+      // Create a FormData object to send the file
+      const formData = new FormData()
+      formData.append("file", file)
+      formData.append("validate", "true") // Only validate, don't import yet
 
-      // Process the CSV file
-      const result = await ImportService.processCSVFile(file, requiredFields)
+      // Send the file to the API
+      const response = await fetch("/api/admin/import/validate", {
+        method: "POST",
+        body: formData,
+      })
 
       clearInterval(progressInterval)
       setUploadProgress(100)
 
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || "Failed to validate file")
+      }
+
+      const result = await response.json()
+
       // Set validation results
       setValidationResults({
         valid: result.success,
-        errors: result.success ? [] : [result.message],
-        warnings: result.invalidRecords > 0 ? [`${result.invalidRecords} records have validation issues`] : [],
-        totalRecords: result.totalRecords,
-        validRecords: result.validRecords,
+        errors: result.errors || [],
+        warnings: result.warnings || [],
+        totalRecords: result.totalRecords || 0,
+        validRecords: result.validRecords || 0,
       })
 
       setUploadStatus(result.success ? "success" : "error")
@@ -100,10 +93,16 @@ export function ImportContent() {
       setUploadStatus("error")
       setValidationResults({
         valid: false,
-        errors: ["An error occurred while processing the file"],
+        errors: [error instanceof Error ? error.message : "An error occurred while processing the file"],
         warnings: [],
         totalRecords: 0,
         validRecords: 0,
+      })
+
+      toast({
+        title: "Validation Failed",
+        description: error instanceof Error ? error.message : "An error occurred while validating the file",
+        variant: "destructive",
       })
     } finally {
       setUploading(false)
@@ -116,34 +115,28 @@ export function ImportContent() {
     setIsImporting(true)
 
     try {
-      // Required fields for import
-      const requiredFields = [
-        "BVN",
-        "NIN",
-        "Title",
-        "Surname",
-        "FirstName",
-        "PhoneNumber",
-        "Email",
-        "DateOfBirth",
-        "Sex",
-        "MaritalStatus",
-        "StateOfOrigin",
-        "LGA",
-        "EmploymentIdNo",
-        "ServiceNo",
-        "FileNo",
-        "RankPosition",
-        "Department",
-      ]
+      // Create a FormData object to send the file
+      const formData = new FormData()
+      formData.append("file", file)
+      formData.append("validate", "false") // Actually import, not just validate
 
-      // Process the CSV file for actual import
-      const result = await ImportService.processCSVFile(file, requiredFields)
+      // Send the file to the API
+      const response = await fetch("/api/admin/import", {
+        method: "POST",
+        body: formData,
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || "Failed to import file")
+      }
+
+      const result = await response.json()
 
       if (result.success) {
         toast({
           title: "Import Successful",
-          description: `Successfully imported ${result.validRecords} employees. ${result.emailsSent.length} notification emails sent.`,
+          description: `Successfully imported ${result.validRecords} employees. ${result.emailsSent?.length || 0} notification emails queued.`,
           variant: "default",
         })
 
@@ -153,14 +146,14 @@ export function ImportContent() {
       } else {
         toast({
           title: "Import Failed",
-          description: result.message,
+          description: result.message || "Failed to import employees",
           variant: "destructive",
         })
       }
     } catch (error) {
       toast({
         title: "Import Failed",
-        description: "An unexpected error occurred during import",
+        description: error instanceof Error ? error.message : "An unexpected error occurred during import",
         variant: "destructive",
       })
     } finally {
