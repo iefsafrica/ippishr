@@ -4,10 +4,12 @@ import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Loader2, CheckCircle, AlertCircle, Database } from "lucide-react"
+import { Loader2, CheckCircle, AlertCircle, Database, TableProperties } from "lucide-react"
+import { toast } from "@/components/ui/use-toast"
 
 export default function DiagnosticsPage() {
   const [loading, setLoading] = useState(false)
+  const [setupLoading, setSetupLoading] = useState(false)
   const [data, setData] = useState<any>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -32,6 +34,42 @@ export default function DiagnosticsPage() {
     }
   }
 
+  const setupTables = async () => {
+    setSetupLoading(true)
+
+    try {
+      const response = await fetch("/api/admin/setup-tables", {
+        method: "POST",
+      })
+
+      const result = await response.json()
+
+      if (result.success) {
+        toast({
+          title: "Success",
+          description: "Database tables created successfully",
+        })
+        // Refresh the table data
+        await checkTables()
+      } else {
+        toast({
+          title: "Error",
+          description: result.error || "Failed to create database tables",
+          variant: "destructive",
+        })
+      }
+    } catch (err) {
+      toast({
+        title: "Error",
+        description: "An error occurred while setting up the database",
+        variant: "destructive",
+      })
+      console.error(err)
+    } finally {
+      setSetupLoading(false)
+    }
+  }
+
   useEffect(() => {
     checkTables()
   }, [])
@@ -40,10 +78,15 @@ export default function DiagnosticsPage() {
     <div className="container mx-auto py-8">
       <h1 className="text-2xl font-bold mb-6">Database Diagnostics</h1>
 
-      <div className="mb-6">
+      <div className="mb-6 flex gap-4">
         <Button onClick={checkTables} disabled={loading} className="flex items-center gap-2">
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Database className="h-4 w-4" />}
           Refresh Database Info
+        </Button>
+
+        <Button onClick={setupTables} disabled={setupLoading} variant="outline" className="flex items-center gap-2">
+          {setupLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <TableProperties className="h-4 w-4" />}
+          Setup Required Tables
         </Button>
       </div>
 
