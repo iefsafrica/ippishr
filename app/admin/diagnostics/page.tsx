@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
-import { Loader2, Database, AlertCircle, CheckCircle, RefreshCw, UserPlus } from "lucide-react"
+import { Loader2, Database, AlertCircle, CheckCircle, RefreshCw, UserPlus, TableProperties } from "lucide-react"
 import { useToast } from "@/components/ui/use-toast"
 
 export default function DiagnosticsPage() {
@@ -16,6 +16,7 @@ export default function DiagnosticsPage() {
   const [pendingCount, setPendingCount] = useState(0)
   const [setupLoading, setSetupLoading] = useState(false)
   const [seedLoading, setSeedLoading] = useState(false)
+  const [setupPendingLoading, setSetupPendingLoading] = useState(false)
   const { toast } = useToast()
 
   const fetchDiagnostics = async () => {
@@ -80,6 +81,43 @@ export default function DiagnosticsPage() {
       })
     } finally {
       setSetupLoading(false)
+    }
+  }
+
+  const setupPendingTable = async () => {
+    setSetupPendingLoading(true)
+
+    try {
+      const response = await fetch("/api/admin/setup-pending-table", {
+        method: "POST",
+      })
+
+      if (!response.ok) {
+        throw new Error(`Error ${response.status}: ${response.statusText}`)
+      }
+
+      const data = await response.json()
+
+      if (data.success) {
+        toast({
+          title: "Success",
+          description: "Pending employees table created successfully",
+        })
+
+        // Refresh the diagnostics
+        await fetchDiagnostics()
+      } else {
+        throw new Error(data.error || "Unknown error")
+      }
+    } catch (err) {
+      console.error("Failed to setup pending employees table:", err)
+      toast({
+        title: "Error",
+        description: err instanceof Error ? err.message : String(err),
+        variant: "destructive",
+      })
+    } finally {
+      setSetupPendingLoading(false)
     }
   }
 
@@ -177,6 +215,16 @@ export default function DiagnosticsPage() {
                   <div className="space-y-2">
                     <div className="flex items-center">
                       <div className="w-6 h-6 mr-2">
+                        {tables.includes("pending_employees") ? (
+                          <CheckCircle className="h-5 w-5 text-green-500" />
+                        ) : (
+                          <AlertCircle className="h-5 w-5 text-amber-500" />
+                        )}
+                      </div>
+                      <span>pending_employees</span>
+                    </div>
+                    <div className="flex items-center">
+                      <div className="w-6 h-6 mr-2">
                         {tables.includes("registrations") ? (
                           <CheckCircle className="h-5 w-5 text-green-500" />
                         ) : (
@@ -210,11 +258,17 @@ export default function DiagnosticsPage() {
               </div>
             )}
           </CardContent>
-          <CardFooter>
+          <CardFooter className="flex flex-wrap gap-2">
             <Button onClick={setupTables} disabled={setupLoading}>
               {setupLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               <Database className="mr-2 h-4 w-4" />
               Setup Required Tables
+            </Button>
+
+            <Button onClick={setupPendingTable} disabled={setupPendingLoading} variant="secondary">
+              {setupPendingLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              <TableProperties className="mr-2 h-4 w-4" />
+              Setup Pending Table
             </Button>
           </CardFooter>
         </Card>

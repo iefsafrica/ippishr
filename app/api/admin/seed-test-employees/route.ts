@@ -1,179 +1,83 @@
 import { NextResponse } from "next/server"
-import { neon } from "@neondatabase/serverless"
-
-export const dynamic = "force-dynamic"
+import { sql } from "@neondatabase/serverless"
 
 export async function POST() {
   try {
-    const sql = neon(process.env.DATABASE_URL!)
+    // Generate random test data
+    const departments = ["Finance", "HR", "IT", "Operations", "Legal", "Marketing"]
+    const positions = {
+      Finance: ["Accountant", "Financial Analyst", "Auditor", "Payroll Specialist"],
+      HR: ["HR Manager", "Recruiter", "Benefits Coordinator", "Training Specialist"],
+      IT: ["Software Developer", "System Administrator", "Network Engineer", "IT Support"],
+      Operations: ["Operations Manager", "Project Coordinator", "Business Analyst", "Quality Assurance"],
+      Legal: ["Legal Counsel", "Compliance Officer", "Contract Specialist", "Paralegal"],
+      Marketing: ["Marketing Manager", "Content Specialist", "Digital Marketer", "Brand Strategist"],
+    }
+    const statuses = ["pending_approval", "document_verification", "data_incomplete"]
+    const sources = ["form", "import", "test"]
 
-    // Check if tables exist, create them if they don't
-    await sql`
-      CREATE TABLE IF NOT EXISTS registrations (
-        id SERIAL PRIMARY KEY,
-        registration_id TEXT NOT NULL UNIQUE,
-        status TEXT NOT NULL DEFAULT 'pending_approval',
-        sub_status TEXT DEFAULT 'pending_approval',
-        current_step TEXT NOT NULL DEFAULT 'submitted',
-        source TEXT NOT NULL DEFAULT 'form',
-        declaration BOOLEAN DEFAULT TRUE,
-        created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-        updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
-        submitted_at TIMESTAMP DEFAULT NOW()
-      );
+    // Generate 20 test employees
+    const testEmployees = []
+    for (let i = 1; i <= 20; i++) {
+      const department = departments[Math.floor(Math.random() * departments.length)]
+      const position = positions[department][Math.floor(Math.random() * positions[department].length)]
+      const status = statuses[Math.floor(Math.random() * statuses.length)]
+      const source = sources[Math.floor(Math.random() * sources.length)]
 
-      CREATE TABLE IF NOT EXISTS personal_info (
-        id SERIAL PRIMARY KEY,
-        registration_id TEXT NOT NULL REFERENCES registrations(registration_id),
-        title TEXT,
-        surname TEXT,
-        first_name TEXT,
-        other_names TEXT,
-        phone_number TEXT,
-        email TEXT,
-        date_of_birth DATE,
-        sex TEXT,
-        marital_status TEXT,
-        state_of_origin TEXT,
-        lga TEXT,
-        state_of_residence TEXT,
-        address_state_of_residence TEXT,
-        next_of_kin_name TEXT,
-        next_of_kin_relationship TEXT,
-        next_of_kin_phone_number TEXT,
-        next_of_kin_address TEXT,
-        created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-        updated_at TIMESTAMP NOT NULL DEFAULT NOW()
-      );
+      // Generate a random date within the last 30 days
+      const date = new Date()
+      date.setDate(date.getDate() - Math.floor(Math.random() * 30))
 
-      CREATE TABLE IF NOT EXISTS employment_info (
-        id SERIAL PRIMARY KEY,
-        registration_id TEXT NOT NULL REFERENCES registrations(registration_id),
-        employment_id_no TEXT,
-        service_no TEXT,
-        file_no TEXT,
-        rank_position TEXT,
-        department TEXT,
-        organization TEXT,
-        employment_type TEXT,
-        probation_period TEXT,
-        work_location TEXT,
-        date_of_first_appointment DATE,
-        gl TEXT,
-        step TEXT,
-        salary_structure TEXT,
-        cadre TEXT,
-        name_of_bank TEXT,
-        account_number TEXT,
-        pfa_name TEXT,
-        rsapin TEXT,
-        educational_background TEXT,
-        certifications TEXT,
-        created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-        updated_at TIMESTAMP NOT NULL DEFAULT NOW()
-      );
-    `
+      // Generate missing fields for data_incomplete status
+      const missingFields =
+        status === "data_incomplete"
+          ? JSON.stringify(["address", "phone_number", "date_of_birth"].slice(0, Math.floor(Math.random() * 3) + 1))
+          : null
 
-    // Generate 5 test employees
-    const testEmployees = [
-      {
-        id: "TEST001",
-        name: "John Doe",
-        email: "john.doe@example.com",
-        department: "IT",
-        position: "Developer",
-      },
-      {
-        id: "TEST002",
-        name: "Jane Smith",
-        email: "jane.smith@example.com",
-        department: "HR",
-        position: "Manager",
-      },
-      {
-        id: "TEST003",
-        name: "Michael Johnson",
-        email: "michael.johnson@example.com",
-        department: "Finance",
-        position: "Accountant",
-      },
-      {
-        id: "TEST004",
-        name: "Sarah Williams",
-        email: "sarah.williams@example.com",
-        department: "Marketing",
-        position: "Specialist",
-      },
-      {
-        id: "TEST005",
-        name: "Robert Brown",
-        email: "robert.brown@example.com",
-        department: "Operations",
-        position: "Coordinator",
-      },
-    ]
+      testEmployees.push({
+        name: `Test Employee ${i}`,
+        email: `test.employee${i}@example.com`,
+        department,
+        position,
+        status,
+        source,
+        submissionDate: date.toISOString(),
+        missingFields,
+      })
+    }
 
-    // Insert test employees
+    // Insert test employees into the database
     for (const employee of testEmployees) {
-      const nameParts = employee.name.split(" ")
-      const firstName = nameParts[0]
-      const surname = nameParts[1]
-
-      // Insert into registrations
-      await sql`
-        INSERT INTO registrations (
-          registration_id, 
+      await sql.query(
+        `
+        INSERT INTO pending_employees (
+          name, 
+          email, 
+          department, 
+          position, 
           status, 
-          sub_status, 
-          current_step, 
           source, 
-          submitted_at
-        ) VALUES (
-          ${employee.id}, 
-          'pending_approval', 
-          'pending_approval', 
-          'submitted', 
-          'test', 
-          NOW()
-        )
-        ON CONFLICT (registration_id) DO NOTHING
-      `
-
-      // Insert into personal_info
-      await sql`
-        INSERT INTO personal_info (
-          registration_id,
-          first_name,
-          surname,
-          email
-        ) VALUES (
-          ${employee.id},
-          ${firstName},
-          ${surname},
-          ${employee.email}
-        )
-        ON CONFLICT DO NOTHING
-      `
-
-      // Insert into employment_info
-      await sql`
-        INSERT INTO employment_info (
-          registration_id,
-          department,
-          rank_position
-        ) VALUES (
-          ${employee.id},
-          ${employee.department},
-          ${employee.position}
-        )
-        ON CONFLICT DO NOTHING
-      `
+          submission_date,
+          missing_fields
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        `,
+        [
+          employee.name,
+          employee.email,
+          employee.department,
+          employee.position,
+          employee.status,
+          employee.source,
+          employee.submissionDate,
+          employee.missingFields,
+        ],
+      )
     }
 
     return NextResponse.json({
       success: true,
-      message: "Successfully seeded 5 test pending employees",
-      employees: testEmployees,
+      message: "Test employees seeded successfully",
+      count: testEmployees.length,
     })
   } catch (error) {
     console.error("Error seeding test employees:", error)
@@ -181,7 +85,6 @@ export async function POST() {
       {
         success: false,
         error: "Failed to seed test employees",
-        details: error instanceof Error ? error.message : String(error),
       },
       { status: 500 },
     )

@@ -1,106 +1,105 @@
-import { NextResponse } from "next/server"
-import { neon } from "@neondatabase/serverless"
+import { type NextRequest, NextResponse } from "next/server"
+import { sql } from "@neondatabase/serverless"
+import { parse } from "csv-parse/sync"
 
+// Make this route dynamic to avoid caching
 export const dynamic = "force-dynamic"
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
-    const data = await request.json()
-    const { employees } = data
+    const formData = await request.formData()
+    const file = formData.get("file") as File
 
-    if (!employees || !Array.isArray(employees) || employees.length === 0) {
+    if (!file) {
+      return NextResponse.json({ success: false, error: "No file provided" }, { status: 400 })
+    }
+
+    // Check file type
+    if (!file.name.endsWith(".csv")) {
+      return NextResponse.json({ success: false, error: "Only CSV files are supported" }, { status: 400 })
+    }
+
+    // Read and parse the CSV file
+    const fileContent = await file.text()
+    const records = parse(fileContent, {
+      columns: true,
+      skip_empty_lines: true,
+      trim: true,
+    })
+
+    if (records.length === 0) {
+      return NextResponse.json({ success: false, error: "CSV file is empty" }, { status: 400 })
+    }
+
+    // Validate required fields
+    const requiredFields = ["name", "email"]
+    const missingFields = []
+
+    for (const field of requiredFields) {
+      if (!records[0][field]) {
+        missingFields.push(field)
+      }
+    }
+
+    if (missingFields.length > 0) {
       return NextResponse.json(
-        { success: false, error: "No employees data provided or invalid format" },
+        {
+          success: false,
+          error: `CSV file is missing required fields: ${missingFields.join(", ")}`,
+        },
         { status: 400 },
       )
     }
 
-    const sql = neon(process.env.DATABASE_URL!)
-
-    // Insert each employee into the database
-    const results = []
-
-    for (const employee of employees) {
-      try {
-        // Generate a unique registration ID
-        const registrationId = `REG-${Date.now()}-${Math.floor(Math.random() * 10000)}`
-
-        // Insert into registrations table
-        await sql.unsafe(`INSERT INTO registrations (registration_id, status) VALUES ($1, $2)`, [
-          registrationId,
-          "pending_approval",
-        ])
-
-        // Insert into personal_info table
-        await sql.unsafe(
-          `INSERT INTO personal_info (
-            registration_id, first_name, last_name, email, phone, 
-            date_of_birth, gender, address, state, lga
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-          [
-            registrationId,
-            employee.firstName || employee.first_name || "",
-            employee.lastName || employee.last_name || "",
-            employee.email || "",
-            employee.phone || "",
-            employee.dateOfBirth || employee.date_of_birth || null,
-            employee.gender || "",
-            employee.address || "",
-            employee.state || "",
-            employee.lga || "",
-          ],
-        )
-
-        // Insert into employment_info table
-        await sql.unsafe(
-          `INSERT INTO employment_info (
-            registration_id, employee_id, department, position, 
-            hire_date, salary, supervisor
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-          [
-            registrationId,
-            employee.employeeId || employee.employee_id || "",
-            employee.department || "",
-            employee.position || "",
-            employee.hireDate || employee.hire_date || null,
-            employee.salary || 0,
-            employee.supervisor || "",
-          ],
-        )
-
-        results.push({
-          success: true,
-          employee: {
-            ...employee,
-            registrationId,
-          },
-        })
-      } catch (employeeError) {
-        console.error("Error importing employee:", employeeError)
-        results.push({
-          success: false,
-          employee,
-          error: employeeError instanceof Error ? employeeError.message : String(employeeError),
-        })
-      }
-    }
-
-    const successCount = results.filter((r) => r.success).length
+    // Insert records into the pending_employees table
+    const insertedCount = await insertPendingEmployees(records)
 
     return NextResponse.json({
       success: true,
-      message: `Successfully imported ${successCount} out of ${employees.length} employees`,
-      results,
+      message: `Successfully imported ${insertedCount} employees`,
+      data: {
+        totalRecords: records.length,
+        importedRecords: insertedCount,
+      },
     })
   } catch (error) {
-    console.error("Import error:", error)
-    return NextResponse.json(
-      {
-        success: false,
-        error: "Failed to import employees",
-        details: error instanceof Error ? error.message : String(error),
-      },
-      { status: 500 },
-    )
+    console.error("Error importing employees:", error)
+    return NextResponse.json({ success: false, error: "Failed to import employees" }, { status: 500 })
   }
+}
+
+async function insertPendingEmployees(records: any[]) {
+  let insertedCount = 0
+
+  for (const record of records) {
+    try {
+      // Map CSV fields to database fields
+      const name = record.name || ""
+      const email = record.email || ""
+      const department = record.department || ""
+      const position = record.position || record.job_title || ""
+
+      // Insert into pending_employees table
+      await sql.query(
+        `
+        INSERT INTO pending_employees (
+          name, 
+          email, 
+          department, 
+          position, 
+          status, 
+          source
+        ) VALUES ($1, $2, $3, $4, $5, $6)
+        `,
+        [name, email, department, position, "pending_approval", "import"],
+      )
+
+      insertedCount++
+    } catch (error) {
+      console.error(`Error inserting record: ${JSON.stringify(record)}`, error)
+      // Continue with the next record
+    }
+  }
+
+  return insertedCount
 }

@@ -30,6 +30,7 @@ import {
   Loader2,
   FileWarning,
   Mail,
+  RefreshCw,
 } from "lucide-react"
 import { Pagination } from "../components/pagination"
 import { useToast } from "@/components/ui/use-toast"
@@ -78,6 +79,7 @@ export default function PendingContent() {
   const [rejectComment, setRejectComment] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [advancedSearchParams, setAdvancedSearchParams] = useState<Record<string, string>>({})
+  const [refreshKey, setRefreshKey] = useState(0)
 
   const { toast } = useToast()
 
@@ -144,7 +146,13 @@ export default function PendingContent() {
     itemsPerPage,
     advancedSearchParams,
     toast,
+    refreshKey,
   ])
+
+  // Refresh data
+  const refreshData = () => {
+    setRefreshKey((prev) => prev + 1)
+  }
 
   // Open approve dialog
   const openApproveDialog = (employee: PendingEmployee) => {
@@ -182,14 +190,7 @@ export default function PendingContent() {
       const result = await response.json()
 
       // Refresh the pending employees list
-      const refreshResponse = await fetch(`/api/admin/pending?page=${currentPage}&limit=${itemsPerPage}`)
-      const refreshResult = await refreshResponse.json()
-
-      if (refreshResult.success) {
-        setPendingEmployees(refreshResult.data.pendingEmployees)
-        setFilteredEmployees(refreshResult.data.pendingEmployees)
-        setTotalPages(refreshResult.data.pagination.totalPages)
-      }
+      refreshData()
 
       toast({
         title: "Success",
@@ -238,14 +239,7 @@ export default function PendingContent() {
       }
 
       // Refresh the pending employees list
-      const refreshResponse = await fetch(`/api/admin/pending?page=${currentPage}&limit=${itemsPerPage}`)
-      const refreshResult = await refreshResponse.json()
-
-      if (refreshResult.success) {
-        setPendingEmployees(refreshResult.data.pendingEmployees)
-        setFilteredEmployees(refreshResult.data.pendingEmployees)
-        setTotalPages(refreshResult.data.pagination.totalPages)
-      }
+      refreshData()
 
       toast({
         title: "Success",
@@ -381,6 +375,12 @@ export default function PendingContent() {
             CSV Import
           </Badge>
         )
+      case "test":
+        return (
+          <Badge variant="outline" className="bg-gray-50 text-gray-700 border-gray-200">
+            Test Data
+          </Badge>
+        )
       default:
         return null
     }
@@ -421,6 +421,7 @@ export default function PendingContent() {
       options: [
         { value: "form", label: "Form Submission" },
         { value: "import", label: "CSV Import" },
+        { value: "test", label: "Test Data" },
       ],
     },
     { name: "submissionDate", label: "Submission Date", type: "date" as const },
@@ -439,6 +440,10 @@ export default function PendingContent() {
           <p className="text-muted-foreground">Review and approve employee registration requests.</p>
         </div>
         <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={refreshData} className="flex items-center gap-2">
+            <RefreshCw className="h-4 w-4" />
+            Refresh
+          </Button>
           <DataExportMenu
             onExportPDF={handleExportPDF}
             onExportCSV={handleExportCSV}
@@ -512,6 +517,7 @@ export default function PendingContent() {
                     <SelectItem value="all">All Sources</SelectItem>
                     <SelectItem value="form">Form Submission</SelectItem>
                     <SelectItem value="import">CSV Import</SelectItem>
+                    <SelectItem value="test">Test Data</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

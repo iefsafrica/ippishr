@@ -1,129 +1,85 @@
 import { NextResponse } from "next/server"
 import { neon } from "@neondatabase/serverless"
-import { pool } from "@/lib/db-connection"
 
-// Make this route dynamic to avoid caching
 export const dynamic = "force-dynamic"
 
 export async function GET() {
   try {
-    // First try with the pool from db-connection
-    let tables
+    const sql = neon(process.env.DATABASE_URL!)
+
+    // Get all tables
+    const tablesResult = await sql`
+      SELECT table_name 
+      FROM information_schema.tables 
+      WHERE table_schema = 'public'
+      ORDER BY table_name;
+    `
+
+    const tables = tablesResult.map((row: any) => row.table_name)
+
+    // Get table structures for key tables
     const tableStructures: Record<string, any> = {}
-    let pendingCount = 0
 
-    try {
-      // Check if the tables exist using the pool
-      const tablesResult = await pool.query(`
-        SELECT table_name 
-        FROM information_schema.tables 
-        WHERE table_schema = 'public'
-        ORDER BY table_name;
-      `)
-
-      tables = tablesResult.rows
-
-      // Get structure of key tables if they exist
-      const keyTables = ["registrations", "personal_info", "employment_info"]
-
-      for (const table of keyTables) {
-        if (tables.some((t) => t.table_name === table)) {
-          const structureResult = await pool.query(
-            `
-            SELECT 
-              column_name, 
-              data_type,
-              is_nullable,
-              column_default
-            FROM 
-              information_schema.columns 
-            WHERE 
-              table_schema = 'public' AND 
-              table_name = $1
-            ORDER BY 
-              ordinal_position;
-          `,
-            [table],
-          )
-
-          tableStructures[table] = structureResult.rows
-        }
-      }
-
-      // Check if there are any pending employees in the database
-      if (tables.some((t) => t.table_name === "registrations")) {
-        const countResult = await pool.query(`
-          SELECT COUNT(*) as count
-          FROM registrations
-          WHERE status = 'pending_approval'
-        `)
-
-        pendingCount = Number.parseInt(countResult.rows[0].count)
-      }
-    } catch (poolError) {
-      console.error("Error using pool connection:", poolError)
-
-      // Fallback to neon direct connection
-      console.log("Falling back to neon direct connection")
-      const sql = neon(process.env.DATABASE_URL!)
-
-      // Check if the tables exist
-      const tablesQuery = `
-        SELECT table_name 
-        FROM information_schema.tables 
-        WHERE table_schema = 'public'
-        ORDER BY table_name;
+    // Check if pending_employees table exists
+    if (tables.includes("pending_employees")) {
+      const pendingEmployeesStructure = await sql`
+        SELECT column_name, data_type, is_nullable, column_default
+        FROM information_schema.columns
+        WHERE table_name = 'pending_employees'
+        ORDER BY ordinal_position;
       `
+      tableStructures["pending_employees"] = pendingEmployeesStructure
+    }
 
-      tables = await sql.unsafe(tablesQuery)
+    // Check if registrations table exists
+    if (tables.includes("registrations")) {
+      const registrationsStructure = await sql`
+        SELECT column_name, data_type, is_nullable, column_default
+        FROM information_schema.columns
+        WHERE table_name = 'registrations'
+        ORDER BY ordinal_position;
+      `
+      tableStructures["registrations"] = registrationsStructure
+    }
 
-      // Get structure of key tables if they exist
-      const keyTables = ["registrations", "personal_info", "employment_info"]
+    // Check if personal_info table exists
+    if (tables.includes("personal_info")) {
+      const personalInfoStructure = await sql`
+        SELECT column_name, data_type, is_nullable, column_default
+        FROM information_schema.columns
+        WHERE table_name = 'personal_info'
+        ORDER BY ordinal_position;
+      `
+      tableStructures["personal_info"] = personalInfoStructure
+    }
 
-      for (const table of keyTables) {
-        if (tables.some((t) => t.table_name === table)) {
-          const structureQuery = `
-            SELECT 
-              column_name, 
-              data_type,
-              is_nullable,
-              column_default
-            FROM 
-              information_schema.columns 
-            WHERE 
-              table_schema = 'public' AND 
-              table_name = $1
-            ORDER BY 
-              ordinal_position;
-          `
+    // Check if employment_info table exists
+    if (tables.includes("employment_info")) {
+      const employmentInfoStructure = await sql`
+        SELECT column_name, data_type, is_nullable, column_default
+        FROM information_schema.columns
+        WHERE table_name = 'employment_info'
+        ORDER BY ordinal_position;
+      `
+      tableStructures["employment_info"] = employmentInfoStructure
+    }
 
-          const structure = await sql.unsafe(structureQuery, [table])
-          tableStructures[table] = structure
-        }
-      }
+    // Count pending employees
+    let pendingEmployeesCount = 0
 
-      // Check if there are any pending employees in the database
-      if (tables.some((t) => t.table_name === "registrations")) {
-        const countQuery = `
-          SELECT COUNT(*) as count
-          FROM registrations
-          WHERE status = 'pending_approval'
-        `
-
-        const countResult = await sql.unsafe(countQuery)
-        pendingCount = Number.parseInt(countResult[0].count)
-      }
+    if (tables.includes("pending_employees")) {
+      const countResult = await sql`SELECT COUNT(*) FROM pending_employees`
+      pendingEmployeesCount = Number.parseInt(countResult[0].count)
     }
 
     return NextResponse.json({
       success: true,
-      tables: tables.map((t) => t.table_name),
+      tables,
       tableStructures,
-      pendingEmployeesCount: pendingCount,
-      message: "Database tables retrieved successfully",
+      pendingEmployeesCount,
     })
   } catch (error) {
-    console.error("Database diagnostics error:", error)
+    console.error("Error fetching database tables:", error)
     return NextResponse.json(
       {
         success: false,
