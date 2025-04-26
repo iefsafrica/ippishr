@@ -11,6 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/components/ui/use-toast"
 import { Loader2, Save, CheckCircle, AlertCircle, RefreshCw } from "lucide-react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+// Import the HelpCleanupButton component
+import { HelpCleanupButton } from "./help-cleanup-button"
 
 interface SettingsProps {
   initialSettings?: any
@@ -447,6 +449,13 @@ export function SettingsContent({ initialSettings = {} }: SettingsProps) {
                     <SelectItem value="hh:mm A">12-hour (hh:mm AM/PM)</SelectItem>
                   </SelectContent>
                 </Select>
+              </div>
+              <div className="border-t pt-4 mt-4">
+                <h3 className="text-lg font-medium mb-2">Database Cleanup</h3>
+                <p className="text-sm text-muted-foreground mb-4">
+                  Remove deprecated or unused database tables from the system.
+                </p>
+                <HelpCleanupButton />
               </div>
             </CardContent>
             <CardFooter>
