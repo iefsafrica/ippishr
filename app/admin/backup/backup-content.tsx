@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -11,99 +11,268 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Database, Download, CheckCircle, AlertTriangle, RefreshCw, HardDrive, Save } from "lucide-react"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { useToast } from "@/components/ui/use-toast"
+
+interface Backup {
+  id: number
+  backupId: string
+  name: string
+  type: string
+  status: string
+  size: string
+  location: string
+  createdBy: string
+  createdAt: string
+  metadata: any
+}
 
 export default function BackupContent() {
+  const { toast } = useToast()
   const [backupInProgress, setBackupInProgress] = useState(false)
   const [backupProgress, setBackupProgress] = useState(0)
   const [restoreInProgress, setRestoreInProgress] = useState(false)
   const [restoreProgress, setRestoreProgress] = useState(0)
+  const [backupHistory, setBackupHistory] = useState<Backup[]>([])
+  const [backupSuccess, setBackupSuccess] = useState(false)
+  const [restoreSuccess, setRestoreSuccess] = useState(false)
+  const [backupOptions, setBackupOptions] = useState({
+    type: "full",
+    location: "local",
+    compression: "medium",
+    encryption: "aes256",
+    name: "",
+  })
+  const [restoreOptions, setRestoreOptions] = useState({
+    backupId: "",
+    source: "local",
+    restoreType: "complete",
+  })
+  const [scheduleOptions, setScheduleOptions] = useState({
+    frequency: "daily",
+    time: "02:00",
+    retentionPeriod: "30",
+    maxBackups: "10",
+  })
 
-  const handleBackup = () => {
+  // Fetch backup history on component mount
+  useEffect(() => {
+    fetchBackupHistory()
+  }, [])
+
+  const fetchBackupHistory = async () => {
+    try {
+      const response = await fetch("/api/admin/backup")
+      const result = await response.json()
+
+      if (result.success) {
+        setBackupHistory(result.data)
+      } else {
+        toast({
+          title: "Error",
+          description: result.error || "Failed to fetch backup history",
+          variant: "destructive",
+        })
+      }
+    } catch (error) {
+      console.error("Error fetching backup history:", error)
+      toast({
+        title: "Error",
+        description: "Failed to fetch backup history",
+        variant: "destructive",
+      })
+    }
+  }
+
+  const handleBackup = async () => {
     setBackupInProgress(true)
     setBackupProgress(0)
+    setBackupSuccess(false)
 
-    // Simulate backup progress
-    const interval = setInterval(() => {
+    // Simulate progress
+    const progressInterval = setInterval(() => {
       setBackupProgress((prev) => {
-        if (prev >= 100) {
-          clearInterval(interval)
-          setBackupInProgress(false)
-          return 100
+        if (prev >= 95) {
+          clearInterval(progressInterval)
+          return 95
         }
         return prev + 5
       })
     }, 300)
+
+    try {
+      const response = await fetch("/api/admin/backup", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          ...backupOptions,
+          performedBy: "admin", // In a real app, this would be the current user
+        }),
+      })
+
+      const result = await response.json()
+
+      clearInterval(progressInterval)
+
+      if (result.success) {
+        setBackupProgress(100)
+        setBackupSuccess(true)
+        fetchBackupHistory() // Refresh the backup history
+        toast({
+          title: "Success",
+          description: "Database backup created successfully",
+        })
+      } else {
+        setBackupProgress(0)
+        toast({
+          title: "Error",
+          description: result.error || "Failed to create backup",
+          variant: "destructive",
+        })
+      }
+    } catch (error) {
+      clearInterval(progressInterval)
+      setBackupProgress(0)
+      console.error("Error creating backup:", error)
+      toast({
+        title: "Error",
+        description: "Failed to create backup",
+        variant: "destructive",
+      })
+    } finally {
+      setBackupInProgress(false)
+    }
   }
 
-  const handleRestore = () => {
+  const handleRestore = async () => {
+    if (!restoreOptions.backupId) {
+      toast({
+        title: "Error",
+        description: "Please select a backup to restore",
+        variant: "destructive",
+      })
+      return
+    }
+
     setRestoreInProgress(true)
     setRestoreProgress(0)
+    setRestoreSuccess(false)
 
-    // Simulate restore progress
-    const interval = setInterval(() => {
+    // Simulate progress
+    const progressInterval = setInterval(() => {
       setRestoreProgress((prev) => {
-        if (prev >= 100) {
-          clearInterval(interval)
-          setRestoreInProgress(false)
-          return 100
+        if (prev >= 95) {
+          clearInterval(progressInterval)
+          return 95
         }
         return prev + 2
       })
     }, 200)
+
+    try {
+      const response = await fetch(`/api/admin/backup/${restoreOptions.backupId}/restore`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          restoreType: restoreOptions.restoreType,
+          performedBy: "admin", // In a real app, this would be the current user
+        }),
+      })
+
+      const result = await response.json()
+
+      clearInterval(progressInterval)
+
+      if (result.success) {
+        setRestoreProgress(100)
+        setRestoreSuccess(true)
+        toast({
+          title: "Success",
+          description: "Database restored successfully",
+        })
+      } else {
+        setRestoreProgress(0)
+        toast({
+          title: "Error",
+          description: result.error || "Failed to restore database",
+          variant: "destructive",
+        })
+      }
+    } catch (error) {
+      clearInterval(progressInterval)
+      setRestoreProgress(0)
+      console.error("Error restoring database:", error)
+      toast({
+        title: "Error",
+        description: "Failed to restore database",
+        variant: "destructive",
+      })
+    } finally {
+      setRestoreInProgress(false)
+    }
   }
 
-  // Mock data for backup history
-  const backupHistory = [
-    {
-      id: "BKP12345",
-      date: "2023-11-20T08:30:00",
-      size: "256 MB",
-      type: "Automatic",
-      status: "Completed",
-    },
-    {
-      id: "BKP12344",
-      date: "2023-11-19T08:30:00",
-      size: "255 MB",
-      type: "Automatic",
-      status: "Completed",
-    },
-    {
-      id: "BKP12343",
-      date: "2023-11-18T14:15:00",
-      size: "254 MB",
-      type: "Manual",
-      status: "Completed",
-    },
-    {
-      id: "BKP12342",
-      date: "2023-11-17T08:30:00",
-      size: "253 MB",
-      type: "Automatic",
-      status: "Completed",
-    },
-    {
-      id: "BKP12341",
-      date: "2023-11-16T08:30:00",
-      size: "252 MB",
-      type: "Automatic",
-      status: "Completed",
-    },
-    {
-      id: "BKP12340",
-      date: "2023-11-15T08:30:00",
-      size: "251 MB",
-      type: "Automatic",
-      status: "Failed",
-    },
-    {
-      id: "BKP12339",
-      date: "2023-11-14T08:30:00",
-      size: "250 MB",
-      type: "Automatic",
-      status: "Completed",
-    },
-  ]
+  const handleSaveSchedule = async () => {
+    try {
+      const response = await fetch("/api/admin/backup/schedule", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          ...scheduleOptions,
+          type: backupOptions.type,
+          location: backupOptions.location,
+          compression: backupOptions.compression,
+          encryption: backupOptions.encryption,
+          performedBy: "admin", // In a real app, this would be the current user
+        }),
+      })
+
+      const result = await response.json()
+
+      if (result.success) {
+        toast({
+          title: "Success",
+          description: "Backup schedule saved successfully",
+        })
+      } else {
+        toast({
+          title: "Error",
+          description: result.error || "Failed to save backup schedule",
+          variant: "destructive",
+        })
+      }
+    } catch (error) {
+      console.error("Error saving backup schedule:", error)
+      toast({
+        title: "Error",
+        description: "Failed to save backup schedule",
+        variant: "destructive",
+      })
+    }
+  }
+
+  const handleDownloadBackup = (backupId: string) => {
+    // In a real application, this would trigger a download of the backup file
+    toast({
+      title: "Download Started",
+      description: `Downloading backup ${backupId}`,
+    })
+  }
+
+  const handleRestoreFromHistory = (backupId: string) => {
+    setRestoreOptions({
+      ...restoreOptions,
+      backupId,
+    })
+
+    // Switch to restore tab
+    document.getElementById("restore-tab")?.click()
+  }
 
   return (
     <div className="space-y-6">
@@ -115,7 +284,9 @@ export default function BackupContent() {
       <Tabs defaultValue="backup" className="space-y-6">
         <TabsList className="grid grid-cols-3 w-full max-w-md">
           <TabsTrigger value="backup">Backup</TabsTrigger>
-          <TabsTrigger value="restore">Restore</TabsTrigger>
+          <TabsTrigger id="restore-tab" value="restore">
+            Restore
+          </TabsTrigger>
           <TabsTrigger value="history">History</TabsTrigger>
         </TabsList>
 
@@ -129,7 +300,10 @@ export default function BackupContent() {
               <div className="grid gap-6 md:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="backup-type">Backup Type</Label>
-                  <Select defaultValue="full">
+                  <Select
+                    value={backupOptions.type}
+                    onValueChange={(value) => setBackupOptions({ ...backupOptions, type: value })}
+                  >
                     <SelectTrigger id="backup-type">
                       <SelectValue placeholder="Select backup type" />
                     </SelectTrigger>
@@ -143,7 +317,10 @@ export default function BackupContent() {
 
                 <div className="space-y-2">
                   <Label htmlFor="backup-location">Backup Location</Label>
-                  <Select defaultValue="local">
+                  <Select
+                    value={backupOptions.location}
+                    onValueChange={(value) => setBackupOptions({ ...backupOptions, location: value })}
+                  >
                     <SelectTrigger id="backup-location">
                       <SelectValue placeholder="Select backup location" />
                     </SelectTrigger>
@@ -157,7 +334,10 @@ export default function BackupContent() {
 
                 <div className="space-y-2">
                   <Label htmlFor="compression">Compression Level</Label>
-                  <Select defaultValue="medium">
+                  <Select
+                    value={backupOptions.compression}
+                    onValueChange={(value) => setBackupOptions({ ...backupOptions, compression: value })}
+                  >
                     <SelectTrigger id="compression">
                       <SelectValue placeholder="Select compression level" />
                     </SelectTrigger>
@@ -172,7 +352,10 @@ export default function BackupContent() {
 
                 <div className="space-y-2">
                   <Label htmlFor="encryption">Encryption</Label>
-                  <Select defaultValue="aes256">
+                  <Select
+                    value={backupOptions.encryption}
+                    onValueChange={(value) => setBackupOptions({ ...backupOptions, encryption: value })}
+                  >
                     <SelectTrigger id="encryption">
                       <SelectValue placeholder="Select encryption method" />
                     </SelectTrigger>
@@ -187,7 +370,12 @@ export default function BackupContent() {
 
               <div className="space-y-2">
                 <Label htmlFor="backup-name">Backup Name (Optional)</Label>
-                <Input id="backup-name" placeholder="Enter a name for this backup" />
+                <Input
+                  id="backup-name"
+                  placeholder="Enter a name for this backup"
+                  value={backupOptions.name}
+                  onChange={(e) => setBackupOptions({ ...backupOptions, name: e.target.value })}
+                />
               </div>
 
               {backupInProgress && (
@@ -200,7 +388,7 @@ export default function BackupContent() {
                 </div>
               )}
 
-              {backupProgress === 100 && !backupInProgress && (
+              {backupSuccess && !backupInProgress && (
                 <Alert className="bg-green-50 border-green-200">
                   <CheckCircle className="h-4 w-4 text-green-600" />
                   <AlertTitle className="text-green-600">Backup Completed</AlertTitle>
@@ -236,7 +424,10 @@ export default function BackupContent() {
               <div className="grid gap-6 md:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="schedule-frequency">Backup Frequency</Label>
-                  <Select defaultValue="daily">
+                  <Select
+                    value={scheduleOptions.frequency}
+                    onValueChange={(value) => setScheduleOptions({ ...scheduleOptions, frequency: value })}
+                  >
                     <SelectTrigger id="schedule-frequency">
                       <SelectValue placeholder="Select frequency" />
                     </SelectTrigger>
@@ -251,22 +442,37 @@ export default function BackupContent() {
 
                 <div className="space-y-2">
                   <Label htmlFor="schedule-time">Backup Time</Label>
-                  <Input id="schedule-time" type="time" defaultValue="02:00" />
+                  <Input
+                    id="schedule-time"
+                    type="time"
+                    value={scheduleOptions.time}
+                    onChange={(e) => setScheduleOptions({ ...scheduleOptions, time: e.target.value })}
+                  />
                 </div>
 
                 <div className="space-y-2">
                   <Label htmlFor="retention-period">Retention Period (days)</Label>
-                  <Input id="retention-period" type="number" defaultValue="30" />
+                  <Input
+                    id="retention-period"
+                    type="number"
+                    value={scheduleOptions.retentionPeriod}
+                    onChange={(e) => setScheduleOptions({ ...scheduleOptions, retentionPeriod: e.target.value })}
+                  />
                 </div>
 
                 <div className="space-y-2">
                   <Label htmlFor="max-backups">Maximum Backups to Keep</Label>
-                  <Input id="max-backups" type="number" defaultValue="10" />
+                  <Input
+                    id="max-backups"
+                    type="number"
+                    value={scheduleOptions.maxBackups}
+                    onChange={(e) => setScheduleOptions({ ...scheduleOptions, maxBackups: e.target.value })}
+                  />
                 </div>
               </div>
             </CardContent>
             <CardFooter className="flex justify-end">
-              <Button className="bg-green-700 hover:bg-green-800">
+              <Button onClick={handleSaveSchedule} className="bg-green-700 hover:bg-green-800">
                 <Save className="h-4 w-4 mr-2" />
                 Save Schedule
               </Button>
@@ -291,7 +497,10 @@ export default function BackupContent() {
 
               <div className="space-y-2">
                 <Label htmlFor="restore-source">Restore Source</Label>
-                <Select defaultValue="local">
+                <Select
+                  value={restoreOptions.source}
+                  onValueChange={(value) => setRestoreOptions({ ...restoreOptions, source: value })}
+                >
                   <SelectTrigger id="restore-source">
                     <SelectValue placeholder="Select restore source" />
                   </SelectTrigger>
@@ -305,14 +514,17 @@ export default function BackupContent() {
 
               <div className="space-y-2">
                 <Label htmlFor="backup-file">Select Backup</Label>
-                <Select defaultValue="BKP12345">
+                <Select
+                  value={restoreOptions.backupId}
+                  onValueChange={(value) => setRestoreOptions({ ...restoreOptions, backupId: value })}
+                >
                   <SelectTrigger id="backup-file">
                     <SelectValue placeholder="Select backup file" />
                   </SelectTrigger>
                   <SelectContent>
                     {backupHistory.map((backup) => (
-                      <SelectItem key={backup.id} value={backup.id}>
-                        {backup.id} - {new Date(backup.date).toLocaleString()} ({backup.size})
+                      <SelectItem key={backup.backupId} value={backup.backupId}>
+                        {backup.backupId} - {new Date(backup.createdAt).toLocaleString()} ({backup.size})
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -321,7 +533,10 @@ export default function BackupContent() {
 
               <div className="space-y-2">
                 <Label htmlFor="restore-options">Restore Options</Label>
-                <Select defaultValue="complete">
+                <Select
+                  value={restoreOptions.restoreType}
+                  onValueChange={(value) => setRestoreOptions({ ...restoreOptions, restoreType: value })}
+                >
                   <SelectTrigger id="restore-options">
                     <SelectValue placeholder="Select restore options" />
                   </SelectTrigger>
@@ -343,7 +558,7 @@ export default function BackupContent() {
                 </div>
               )}
 
-              {restoreProgress === 100 && !restoreInProgress && (
+              {restoreSuccess && !restoreInProgress && (
                 <Alert className="bg-green-50 border-green-200">
                   <CheckCircle className="h-4 w-4 text-green-600" />
                   <AlertTitle className="text-green-600">Restore Completed</AlertTitle>
@@ -391,37 +606,55 @@ export default function BackupContent() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {backupHistory.map((backup) => (
-                      <TableRow key={backup.id}>
-                        <TableCell className="font-medium">{backup.id}</TableCell>
-                        <TableCell>{new Date(backup.date).toLocaleString()}</TableCell>
-                        <TableCell>{backup.size}</TableCell>
-                        <TableCell>{backup.type}</TableCell>
-                        <TableCell>
-                          {backup.status === "Completed" ? (
-                            <span className="flex items-center text-green-600 text-sm">
-                              <CheckCircle className="h-3 w-3 mr-1" /> {backup.status}
-                            </span>
-                          ) : (
-                            <span className="flex items-center text-red-600 text-sm">
-                              <AlertTriangle className="h-3 w-3 mr-1" /> {backup.status}
-                            </span>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex justify-end gap-1">
-                            <Button variant="ghost" size="icon" className="h-8 w-8">
-                              <Download className="h-4 w-4" />
-                              <span className="sr-only">Download</span>
-                            </Button>
-                            <Button variant="ghost" size="icon" className="h-8 w-8">
-                              <HardDrive className="h-4 w-4" />
-                              <span className="sr-only">Restore</span>
-                            </Button>
-                          </div>
+                    {backupHistory.length > 0 ? (
+                      backupHistory.map((backup) => (
+                        <TableRow key={backup.backupId}>
+                          <TableCell className="font-medium">{backup.backupId}</TableCell>
+                          <TableCell>{new Date(backup.createdAt).toLocaleString()}</TableCell>
+                          <TableCell>{backup.size}</TableCell>
+                          <TableCell>{backup.type}</TableCell>
+                          <TableCell>
+                            {backup.status === "completed" ? (
+                              <span className="flex items-center text-green-600 text-sm">
+                                <CheckCircle className="h-3 w-3 mr-1" /> Completed
+                              </span>
+                            ) : (
+                              <span className="flex items-center text-red-600 text-sm">
+                                <AlertTriangle className="h-3 w-3 mr-1" /> Failed
+                              </span>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <div className="flex justify-end gap-1">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8"
+                                onClick={() => handleDownloadBackup(backup.backupId)}
+                              >
+                                <Download className="h-4 w-4" />
+                                <span className="sr-only">Download</span>
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8"
+                                onClick={() => handleRestoreFromHistory(backup.backupId)}
+                              >
+                                <HardDrive className="h-4 w-4" />
+                                <span className="sr-only">Restore</span>
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    ) : (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center py-4 text-muted-foreground">
+                          No backup history found
                         </TableCell>
                       </TableRow>
-                    ))}
+                    )}
                   </TableBody>
                 </Table>
               </div>

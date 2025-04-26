@@ -1,19 +1,13 @@
 import { NextResponse } from "next/server"
-import { db } from "@/lib/db"
-import { backups, activities } from "@/lib/schema"
-import { desc } from "drizzle-orm"
+import { backupService } from "@/app/admin/services/real-backup-service"
 
 export async function GET() {
-  try {
-    const backupsList = await db.select().from(backups).orderBy(desc(backups.createdAt))
+  const result = await backupService.getBackups()
 
-    return NextResponse.json({
-      success: true,
-      data: backupsList,
-    })
-  } catch (error) {
-    console.error("Failed to fetch backups:", error)
-    return NextResponse.json({ success: false, error: "Failed to fetch backups" }, { status: 500 })
+  if (result.success) {
+    return NextResponse.json(result)
+  } else {
+    return NextResponse.json(result, { status: 500 })
   }
 }
 
@@ -21,45 +15,27 @@ export async function POST(request: Request) {
   try {
     const body = await request.json()
 
-    if (!body.type || !body.createdBy) {
+    if (!body.type || !body.location || !body.performedBy) {
       return NextResponse.json({ success: false, error: "Missing required fields" }, { status: 400 })
     }
 
-    // Generate backup ID
-    const backupId = `BKP${Date.now().toString().slice(-6)}${Math.floor(Math.random() * 1000)}`
+    const result = await backupService.createBackup({
+      type: body.type,
+      location: body.location,
+      compression: body.compression || "medium",
+      encryption: body.encryption || "none",
+      name: body.name,
+      performedBy: body.performedBy,
+    })
 
-    // In a real application, this would trigger a database backup process
-    // For this demo, we'll simulate a successful backup
-
-    // Insert backup record
-    const result = await db
-      .insert(backups)
-      .values({
-        backupId,
-        name: body.name || `Backup ${new Date().toISOString().split("T")[0]}`,
-        type: body.type,
-        status: "completed",
-        size: "250 MB", // Simulated size
-        location: body.location || "local",
-        createdBy: body.createdBy,
-        metadata: body.metadata || {},
+    if (result.success) {
+      return NextResponse.json({
+        ...result,
+        message: "Database backup created successfully",
       })
-      .returning()
-
-    // Log activity
-    await db.insert(activities).values({
-      action: "backup",
-      entityType: "database",
-      entityId: backupId,
-      description: `Created database backup: ${result[0].name}`,
-      performedBy: body.createdBy,
-    })
-
-    return NextResponse.json({
-      success: true,
-      data: result[0],
-      message: "Database backup created successfully",
-    })
+    } else {
+      return NextResponse.json(result, { status: 500 })
+    }
   } catch (error) {
     console.error("Failed to create backup:", error)
     return NextResponse.json({ success: false, error: "Failed to create backup" }, { status: 500 })
