@@ -1,93 +1,87 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
-import { Loader2 } from "lucide-react"
+import { useEffect, useRef } from "react"
+import { cn } from "@/lib/utils"
+import { Chart } from "chart.js/auto"
 
-interface ChartData {
-  labels: string[]
-  datasets: {
-    label: string
-    data: number[]
-  }[]
+interface DashboardChartProps {
+  className?: string
+  data?: {
+    labels: string[]
+    datasets: {
+      label: string
+      data: number[]
+    }[]
+  }
 }
 
-export function DashboardChart() {
-  const [chartData, setChartData] = useState<ChartData | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+export function DashboardChart({ className, data }: DashboardChartProps) {
+  const chartRef = useRef<HTMLCanvasElement>(null)
+  const chartInstanceRef = useRef<Chart | null>(null)
 
   useEffect(() => {
-    const fetchChartData = async () => {
-      setLoading(true)
-      try {
-        const response = await fetch("/api/admin/dashboard/chart")
+    if (!chartRef.current || !data) return
 
-        if (!response.ok) {
-          throw new Error(`Failed to fetch chart data: ${response.status}`)
-        }
-
-        const data = await response.json()
-
-        if (data.success && data.data) {
-          setChartData(data.data)
-        } else {
-          throw new Error(data.error || "Failed to fetch chart data")
-        }
-      } catch (err) {
-        console.error("Error fetching chart data:", err)
-        setError(err instanceof Error ? err.message : "An unknown error occurred")
-      } finally {
-        setLoading(false)
-      }
+    // Destroy previous chart instance if it exists
+    if (chartInstanceRef.current) {
+      chartInstanceRef.current.destroy()
     }
 
-    fetchChartData()
-  }, [])
+    const ctx = chartRef.current.getContext("2d")
+    if (!ctx) return
 
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center h-[300px]">
-        <Loader2 className="h-6 w-6 text-gray-500 animate-spin mr-2" />
-        <span>Loading chart data...</span>
-      </div>
-    )
-  }
+    // Create chart with safe defaults if data is missing
+    const labels = data.labels || []
+    const datasets = data.datasets || []
 
-  if (error || !chartData) {
-    return (
-      <div className="flex justify-center items-center h-[300px] text-red-500">
-        <p>Failed to load chart data. {error}</p>
-      </div>
-    )
-  }
-
-  // Transform the data for recharts
-  const formattedData = chartData.labels.map((label, index) => {
-    const dataPoint: Record<string, any> = { name: label }
-
-    chartData.datasets.forEach((dataset) => {
-      dataPoint[dataset.label] = dataset.data[index]
+    // Create the chart
+    chartInstanceRef.current = new Chart(ctx, {
+      type: "bar",
+      data: {
+        labels,
+        datasets: datasets.map((dataset, index) => ({
+          label: dataset.label,
+          data: dataset.data,
+          backgroundColor: index === 0 ? "rgba(34, 197, 94, 0.7)" : "rgba(59, 130, 246, 0.7)",
+          borderColor: index === 0 ? "rgb(34, 197, 94)" : "rgb(59, 130, 246)",
+          borderWidth: 1,
+        })),
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: {
+            beginAtZero: true,
+          },
+        },
+        plugins: {
+          legend: {
+            position: "top",
+          },
+        },
+      },
     })
 
-    return dataPoint
-  })
+    // Cleanup function
+    return () => {
+      if (chartInstanceRef.current) {
+        chartInstanceRef.current.destroy()
+      }
+    }
+  }, [data])
+
+  if (!data) {
+    return (
+      <div className="h-[300px] flex items-center justify-center text-gray-500">
+        <p>No chart data available</p>
+      </div>
+    )
+  }
 
   return (
-    <ResponsiveContainer width="100%" height={350}>
-      <BarChart data={formattedData}>
-        <XAxis dataKey="name" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
-        <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `${value}`} />
-        <Tooltip />
-        {chartData.datasets.map((dataset, index) => (
-          <Bar
-            key={dataset.label}
-            dataKey={dataset.label}
-            fill={index === 0 ? "#4f46e5" : "#22c55e"}
-            radius={[4, 4, 0, 0]}
-          />
-        ))}
-      </BarChart>
-    </ResponsiveContainer>
+    <div className={cn("h-[300px] w-full", className)}>
+      <canvas ref={chartRef} />
+    </div>
   )
 }

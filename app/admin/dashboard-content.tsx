@@ -18,8 +18,17 @@ interface DashboardStats {
   recentActivity: { action: string; user: string; time: string; description: string }[]
 }
 
+interface ChartData {
+  labels: string[]
+  datasets: {
+    label: string
+    data: number[]
+  }[]
+}
+
 export default function DashboardContent() {
   const [stats, setStats] = useState<DashboardStats | null>(null)
+  const [chartData, setChartData] = useState<ChartData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -57,11 +66,49 @@ export default function DashboardContent() {
       }
     }
 
+    // Fetch chart data
+    const fetchChartData = async () => {
+      try {
+        const response = await fetch("/api/admin/dashboard/chart")
+        const data = await response.json()
+
+        if (data.success && data.data) {
+          setChartData(data.data)
+        } else {
+          console.error("Failed to fetch chart data:", data.error)
+          // Set default chart data
+          setChartData({
+            labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun"],
+            datasets: [
+              {
+                label: "Registrations",
+                data: [0, 0, 0, 0, 0, 0],
+              },
+            ],
+          })
+        }
+      } catch (err) {
+        console.error("Error fetching chart data:", err)
+        // Set default chart data
+        setChartData({
+          labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun"],
+          datasets: [
+            {
+              label: "Registrations",
+              data: [0, 0, 0, 0, 0, 0],
+            },
+          ],
+        })
+      }
+    }
+
     fetchStats()
+    fetchChartData()
 
     // Set up a refresh interval
     const refreshInterval = setInterval(() => {
       fetchStats()
+      fetchChartData()
     }, 60000) // Refresh every minute
 
     return () => clearInterval(refreshInterval)
@@ -209,7 +256,7 @@ export default function DashboardContent() {
                 <CardDescription>Monthly employee registration statistics for the current year</CardDescription>
               </CardHeader>
               <CardContent>
-                <DashboardChart />
+                <DashboardChart data={chartData || undefined} />
               </CardContent>
             </Card>
             <Card className="col-span-3">
