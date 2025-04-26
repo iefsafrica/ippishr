@@ -31,6 +31,7 @@ import {
   FileWarning,
   Mail,
   RefreshCw,
+  Bug,
 } from "lucide-react"
 import { Pagination } from "../components/pagination"
 import { useToast } from "@/components/ui/use-toast"
@@ -45,6 +46,7 @@ import {
 import { DataExportMenu } from "../components/data-export-menu"
 import { AdvancedSearch } from "../components/advanced-search"
 import ExportService from "../services/export-service"
+import { DebugPanel } from "./debug-panel"
 
 // Define types for pending employees
 interface PendingEmployee {
@@ -80,6 +82,8 @@ export default function PendingContent() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [advancedSearchParams, setAdvancedSearchParams] = useState<Record<string, string>>({})
   const [refreshKey, setRefreshKey] = useState(0)
+  const [showDebug, setShowDebug] = useState(false)
+  const [apiError, setApiError] = useState<string | null>(null)
 
   const { toast } = useToast()
 
@@ -87,6 +91,7 @@ export default function PendingContent() {
   useEffect(() => {
     const loadPendingEmployees = async () => {
       setLoading(true)
+      setApiError(null)
       try {
         // Build query parameters
         const params = new URLSearchParams()
@@ -103,6 +108,9 @@ export default function PendingContent() {
           if (value) params.append(key, value)
         })
 
+        // Add cache-busting parameter
+        params.append("_t", Date.now().toString())
+
         const response = await fetch(`/api/admin/pending?${params.toString()}`)
 
         if (!response.ok) {
@@ -110,6 +118,7 @@ export default function PendingContent() {
         }
 
         const result = await response.json()
+        console.log("API Response:", result)
 
         if (result.success) {
           setPendingEmployees(result.data.pendingEmployees)
@@ -120,6 +129,7 @@ export default function PendingContent() {
         }
       } catch (error) {
         console.error("Failed to load pending employees:", error)
+        setApiError(error instanceof Error ? error.message : "Unknown error occurred")
         toast({
           title: "Error",
           description: error instanceof Error ? error.message : "Failed to load pending employees. Please try again.",
@@ -152,6 +162,11 @@ export default function PendingContent() {
   // Refresh data
   const refreshData = () => {
     setRefreshKey((prev) => prev + 1)
+  }
+
+  // Toggle debug panel
+  const toggleDebug = () => {
+    setShowDebug(!showDebug)
   }
 
   // Open approve dialog
@@ -251,7 +266,7 @@ export default function PendingContent() {
       console.error("Failed to reject employee:", error)
       toast({
         title: "Error",
-        description: error instanceof Error ? error.message : "Failed to reject employee. Please try again.",
+        description: error instanceof Error ? error.message : "Failed to approve employee. Please try again.",
         variant: "destructive",
       })
     } finally {
@@ -444,6 +459,10 @@ export default function PendingContent() {
             <RefreshCw className="h-4 w-4" />
             Refresh
           </Button>
+          <Button variant="outline" onClick={toggleDebug} className="flex items-center gap-2">
+            <Bug className="h-4 w-4" />
+            {showDebug ? "Hide Debug" : "Debug"}
+          </Button>
           <DataExportMenu
             onExportPDF={handleExportPDF}
             onExportCSV={handleExportCSV}
@@ -452,6 +471,22 @@ export default function PendingContent() {
           />
         </div>
       </div>
+
+      {apiError && (
+        <div className="bg-red-50 border border-red-200 rounded-md p-4 mb-4">
+          <div className="flex">
+            <div className="flex-shrink-0">
+              <AlertCircle className="h-5 w-5 text-red-400" />
+            </div>
+            <div className="ml-3">
+              <h3 className="text-sm font-medium text-red-800">API Error</h3>
+              <div className="mt-2 text-sm text-red-700">
+                <p>{apiError}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <Card>
         <CardHeader className="pb-3">
@@ -669,6 +704,8 @@ export default function PendingContent() {
           )}
         </CardContent>
       </Card>
+
+      {showDebug && <DebugPanel />}
 
       {/* Missing Fields Dialog */}
       <Dialog open={showMissingFieldsDialog} onOpenChange={setShowMissingFieldsDialog}>

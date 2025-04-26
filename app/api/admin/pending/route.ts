@@ -1,9 +1,14 @@
-import { type NextRequest, NextResponse } from "next/server"
-import { sql } from "@neondatabase/serverless"
+import { NextResponse } from "next/server"
+import { neon } from "@neondatabase/serverless"
 
-export async function GET(request: NextRequest) {
+// Make this route dynamic to avoid caching
+export const dynamic = "force-dynamic"
+
+export async function GET(request: Request) {
+  const sql = neon(process.env.DATABASE_URL!)
+
   try {
-    const searchParams = request.nextUrl.searchParams
+    const { searchParams } = new URL(request.url)
     const search = searchParams.get("search") || ""
     const date = searchParams.get("date") || "all"
     const department = searchParams.get("department") || "all"
@@ -13,112 +18,103 @@ export async function GET(request: NextRequest) {
     const limit = Number.parseInt(searchParams.get("limit") || "10")
     const offset = (page - 1) * limit
 
-    // Build the query conditions
-    const conditions = []
-    const params: any[] = []
-    let paramIndex = 1
+    // Build the query with filters
+    const queryParams: any[] = []
+    const whereConditions: string[] = []
 
+    // Add search filter
     if (search) {
-      conditions.push(
-        `(name ILIKE $${paramIndex} OR email ILIKE $${paramIndex} OR department ILIKE $${paramIndex} OR position ILIKE $${paramIndex})`,
-      )
-      params.push(`%${search}%`)
-      paramIndex++
+      whereConditions.push(`(
+        name ILIKE $${queryParams.length + 1} OR 
+        email ILIKE $${queryParams.length + 1} OR 
+        registration_id ILIKE $${queryParams.length + 1}
+      )`)
+      queryParams.push(`%${search}%`)
     }
 
+    // Add date filter
     if (date !== "all") {
-      const now = new Date()
-      let dateFilter: Date
-
-      switch (date) {
-        case "today":
-          dateFilter = new Date(now.setHours(0, 0, 0, 0))
-          break
-        case "week":
-          const day = now.getDay()
-          const diff = now.getDate() - day + (day === 0 ? -6 : 1) // Adjust when day is Sunday
-          dateFilter = new Date(now.setDate(diff))
-          dateFilter.setHours(0, 0, 0, 0)
-          break
-        case "month":
-          dateFilter = new Date(now.getFullYear(), now.getMonth(), 1)
-          break
-        default:
-          dateFilter = new Date(0) // Default to epoch
+      if (date === "today") {
+        whereConditions.push(`DATE(submission_date) = CURRENT_DATE`)
+      } else if (date === "week") {
+        whereConditions.push(`submission_date >= CURRENT_DATE - INTERVAL '7 days'`)
+      } else if (date === "month") {
+        whereConditions.push(`submission_date >= CURRENT_DATE - INTERVAL '30 days'`)
       }
-
-      conditions.push(`submission_date >= $${paramIndex}`)
-      params.push(dateFilter.toISOString())
-      paramIndex++
     }
 
+    // Add department filter
     if (department !== "all") {
-      conditions.push(`department = $${paramIndex}`)
-      params.push(department)
-      paramIndex++
+      whereConditions.push(`department = $${queryParams.length + 1}`)
+      queryParams.push(department)
     }
 
+    // Add source filter
     if (source !== "all") {
-      conditions.push(`source = $${paramIndex}`)
-      params.push(source)
-      paramIndex++
+      whereConditions.push(`source = $${queryParams.length + 1}`)
+      queryParams.push(source)
     }
 
+    // Add status filter
     if (status !== "all") {
-      conditions.push(`status = $${paramIndex}`)
-      params.push(status)
-      paramIndex++
+      whereConditions.push(`status = $${queryParams.length + 1}`)
+      queryParams.push(status)
     }
 
-    // Add any additional search parameters from advanced search
-    for (const [key, value] of searchParams.entries()) {
-      if (!["search", "date", "department", "source", "status", "page", "limit"].includes(key) && value) {
-        conditions.push(`${key} ILIKE $${paramIndex}`)
-        params.push(`%${value}%`)
-        paramIndex++
-      }
-    }
+    // Combine where conditions
+    const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(" AND ")}` : ""
 
-    const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : ""
-
-    // Count total records for pagination
+    // Get total count for pagination
     const countQuery = `
       SELECT COUNT(*) as total
       FROM pending_employees
       ${whereClause}
     `
 
-    const countResult = await sql.query(countQuery, params)
-    const total = Number.parseInt(countResult.rows[0].total)
+    const countResult = await sql.unsafe(countQuery, ...queryParams)
+    const total = Number.parseInt(countResult[0].total)
     const totalPages = Math.ceil(total / limit)
 
-    // Query for the pending employees
+    // Main query with pagination
     const query = `
       SELECT 
-        id, 
-        name, 
-        email, 
-        department, 
-        position, 
-        status, 
-        source, 
+        id,
+        name,
+        email,
+        department,
+        position,
+        status,
+        source,
         submission_date as "submissionDate",
         missing_fields as "missingFields"
       FROM pending_employees
       ${whereClause}
       ORDER BY submission_date DESC
-      LIMIT $${paramIndex} OFFSET $${paramIndex + 1}
+      LIMIT ${limit} OFFSET ${offset}
     `
 
-    const result = await sql.query(query, [...params, limit, offset])
+    const result = await sql.unsafe(query, ...queryParams)
 
-    // Format the response
-    const pendingEmployees = result.rows.map((row) => {
-      return {
-        ...row,
-        submissionDate: row.submissionDate.toISOString(),
-        missingFields: row.missingFields ? row.missingFields : [],
-      }
+    // Format dates and handle missing fields
+    const pendingEmployees = result.map((employee) => ({
+      ...employee,
+      submissionDate: employee.submissionDate
+        ? new Date(employee.submissionDate).toISOString()
+        : new Date().toISOString(),
+      missingFields: employee.missingFields || [],
+    }))
+
+    console.log("API Response:", {
+      success: true,
+      data: {
+        pendingEmployees,
+        pagination: {
+          page,
+          limit,
+          total,
+          totalPages,
+        },
+      },
     })
 
     return NextResponse.json({
@@ -126,19 +122,20 @@ export async function GET(request: NextRequest) {
       data: {
         pendingEmployees,
         pagination: {
+          page,
+          limit,
           total,
           totalPages,
-          currentPage: page,
-          limit,
         },
       },
     })
   } catch (error) {
-    console.error("Error fetching pending employees:", error)
+    console.error("Pending employees error:", error)
     return NextResponse.json(
       {
         success: false,
         error: "Failed to fetch pending employees",
+        details: error instanceof Error ? error.message : String(error),
       },
       { status: 500 },
     )
