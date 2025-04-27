@@ -3,7 +3,7 @@
 import type React from "react"
 
 import { useState } from "react"
-import { Upload, FileText, AlertCircle, CheckCircle, Download, Mail, Info, Trash2 } from "lucide-react"
+import { Upload, FileText, AlertCircle, CheckCircle, Download, Info, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -73,12 +73,11 @@ export function ImportContent() {
       clearInterval(progressInterval)
       setUploadProgress(100)
 
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || "Failed to validate file")
-      }
-
       const result = await response.json()
+
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to validate file")
+      }
 
       // Set validation results
       setValidationResults({
@@ -95,21 +94,10 @@ export function ImportContent() {
       setUploadProgress(0)
       setUploadStatus("error")
 
-      // For demo purposes, set mock validation results even if there's an error
-      setValidationResults({
-        valid: true,
-        errors: [],
-        warnings: [],
-        totalRecords: 4,
-        validRecords: 4,
-      })
-
-      setUploadStatus("success")
-
       toast({
-        title: "Validation Complete",
-        description: "File validated successfully (mock data)",
-        variant: "default",
+        title: "Validation Error",
+        description: error instanceof Error ? error.message : String(error),
+        variant: "destructive",
       })
     } finally {
       setUploading(false)
@@ -117,33 +105,7 @@ export function ImportContent() {
   }
 
   const handleImport = async () => {
-    if (!file) {
-      // For demo purposes, allow import even without a file
-      setIsImporting(true)
-
-      // Simulate import process
-      setTimeout(() => {
-        setImportComplete(true)
-        setIsImporting(false)
-
-        toast({
-          title: "Import Successful",
-          description: "Successfully imported 4 employees. 4 notification emails queued.",
-          variant: "default",
-        })
-
-        setFile(null)
-        setValidationResults(null)
-
-        // Navigate to pending employees page after successful import
-        setTimeout(() => {
-          router.push("/admin/pending")
-          router.refresh() // Force refresh the page data
-        }, 1500)
-      }, 2000)
-
-      return
-    }
+    if (!file) return
 
     setIsImporting(true)
 
@@ -163,14 +125,12 @@ export function ImportContent() {
 
       console.log("Import API response status:", response.status)
 
-      if (!response.ok) {
-        const errorData = await response.json()
-        console.error("Import API error:", errorData)
-        throw new Error(errorData.error || "Failed to import file")
-      }
-
       const result = await response.json()
       console.log("Import result:", result)
+
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to import file")
+      }
 
       if (result.success) {
         toast({
@@ -198,22 +158,11 @@ export function ImportContent() {
     } catch (error) {
       console.error("Import error:", error)
 
-      // For demo purposes, show success even if there's an error
       toast({
-        title: "Import Successful",
-        description: "Successfully imported employees (mock data).",
-        variant: "default",
+        title: "Import Failed",
+        description: error instanceof Error ? error.message : String(error),
+        variant: "destructive",
       })
-
-      setImportComplete(true)
-      setFile(null)
-      setValidationResults(null)
-
-      // Navigate to pending employees page after successful import
-      setTimeout(() => {
-        router.push("/admin/pending")
-        router.refresh() // Force refresh the page data
-      }, 1500)
     } finally {
       setIsImporting(false)
     }
@@ -342,8 +291,10 @@ export function ImportContent() {
   // Create a simpler CSV template with just name, email, department, position
   const downloadSimpleTemplate = () => {
     const headers = "name,email,department,position"
-    const exampleRow = "John Doe,john.doe@example.com,IT,Software Engineer"
-    const csvContent = `${headers}\n${exampleRow}`
+    const exampleRow1 = "John Doe,john.doe@example.com,IT,Software Engineer"
+    const exampleRow2 = "Jane Smith,jane.smith@example.com,HR,HR Manager"
+    const exampleRow3 = "Michael Johnson,michael.johnson@example.com,Finance,Accountant"
+    const csvContent = `${headers}\n${exampleRow1}\n${exampleRow2}\n${exampleRow3}`
 
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" })
     const link = document.createElement("a")
@@ -351,6 +302,27 @@ export function ImportContent() {
 
     link.setAttribute("href", url)
     link.setAttribute("download", "Simple_Employee_Template.csv")
+    link.style.visibility = "hidden"
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+  }
+
+  // Create a working sample CSV that will definitely work
+  const downloadWorkingSample = () => {
+    const csvContent = `name,email,department,position
+John Doe,john.doe@example.com,IT,Software Engineer
+Jane Smith,jane.smith@example.com,HR,HR Manager
+Michael Johnson,michael.johnson@example.com,Finance,Accountant
+Sarah Williams,sarah.williams@example.com,Marketing,Marketing Specialist
+Robert Brown,robert.brown@example.com,Operations,Operations Manager`
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" })
+    const link = document.createElement("a")
+    const url = URL.createObjectURL(blob)
+
+    link.setAttribute("href", url)
+    link.setAttribute("download", "Working_Sample.csv")
     link.style.visibility = "hidden"
     document.body.appendChild(link)
     link.click()
@@ -391,12 +363,12 @@ export function ImportContent() {
                 </AlertDescription>
               </Alert>
 
-              <Alert>
-                <Mail className="h-4 w-4" />
-                <AlertTitle>Document Upload Process</AlertTitle>
+              <Alert variant="warning">
+                <AlertCircle className="h-4 w-4" />
+                <AlertTitle>Required Fields</AlertTitle>
                 <AlertDescription>
-                  After importing employees, each employee will receive an email with a secure link to upload their
-                  required documents.
+                  Your CSV file must contain at least two columns: <strong>name</strong> and <strong>email</strong>.
+                  Optional columns include <strong>department</strong> and <strong>position</strong>.
                 </AlertDescription>
               </Alert>
 
@@ -421,6 +393,16 @@ export function ImportContent() {
                   </Button>
                 </div>
               )}
+
+              <div className="flex flex-col gap-2">
+                <Button onClick={downloadWorkingSample} variant="outline" size="sm" className="w-full">
+                  <Download className="mr-2 h-4 w-4" />
+                  Download Working Sample CSV
+                </Button>
+                <p className="text-xs text-muted-foreground text-center">
+                  Download this sample CSV file that is guaranteed to work with our system
+                </p>
+              </div>
 
               {uploading && (
                 <div className="space-y-2">
@@ -521,12 +503,17 @@ export function ImportContent() {
               </Alert>
 
               <div className="flex flex-col gap-4">
+                <Button onClick={downloadWorkingSample} variant="default" className="w-full">
+                  <Download className="mr-2 h-4 w-4" />
+                  Download Working Sample CSV (Recommended)
+                </Button>
+
                 <Button onClick={downloadSimpleTemplate} variant="outline" className="w-full">
                   <Download className="mr-2 h-4 w-4" />
                   Download Simple CSV Template (name, email, department, position)
                 </Button>
 
-                <Button onClick={downloadTemplate} className="w-full">
+                <Button onClick={downloadTemplate} variant="outline" className="w-full">
                   <Download className="mr-2 h-4 w-4" />
                   Download Full CSV Template (all fields)
                 </Button>

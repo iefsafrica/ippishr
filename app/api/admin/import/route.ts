@@ -22,31 +22,47 @@ export async function POST(request: NextRequest) {
 
     // Read and parse the CSV file
     const fileContent = await file.text()
-    const records = parse(fileContent, {
-      columns: true,
-      skip_empty_lines: true,
-      trim: true,
-    })
+    let records
+    try {
+      records = parse(fileContent, {
+        columns: true,
+        skip_empty_lines: true,
+        trim: true,
+      })
+    } catch (parseError) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Failed to parse CSV file. Please check the format.",
+          details: parseError instanceof Error ? parseError.message : String(parseError),
+        },
+        { status: 400 },
+      )
+    }
 
     if (records.length === 0) {
       return NextResponse.json({ success: false, error: "CSV file is empty" }, { status: 400 })
     }
 
-    // Validate required fields
-    const requiredFields = ["name", "email"]
-    const missingFields = []
+    // Get the column headers from the first record
+    const headers = Object.keys(records[0]).map((h) => h.toLowerCase())
+    console.log("CSV headers:", headers)
 
-    for (const field of requiredFields) {
-      if (!records[0][field]) {
-        missingFields.push(field)
-      }
-    }
+    // Check for required fields with flexible naming
+    const nameField = headers.find(
+      (h) => h === "name" || h === "fullname" || h === "employee name" || h === "employeename",
+    )
+    const emailField = headers.find((h) => h === "email" || h === "email address" || h === "emailaddress")
 
-    if (missingFields.length > 0) {
+    if (!nameField || !emailField) {
+      const missing = []
+      if (!nameField) missing.push("name")
+      if (!emailField) missing.push("email")
+
       return NextResponse.json(
         {
           success: false,
-          error: `CSV file is missing required fields: ${missingFields.join(", ")}`,
+          error: `CSV file is missing required fields: ${missing.join(", ")}. Found columns: ${headers.join(", ")}`,
         },
         { status: 400 },
       )
@@ -63,7 +79,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Insert records into the pending_employees table
-    const insertedCount = await insertPendingEmployees(records)
+    const insertedCount = await insertPendingEmployees(records, nameField, emailField)
 
     return NextResponse.json({
       success: true,
@@ -86,16 +102,31 @@ export async function POST(request: NextRequest) {
   }
 }
 
-async function insertPendingEmployees(records: any[]) {
+async function insertPendingEmployees(records: any[], nameField: string, emailField: string) {
   let insertedCount = 0
 
   for (const record of records) {
     try {
-      // Map CSV fields to database fields
-      const name = record.name || ""
-      const email = record.email || ""
-      const department = record.department || ""
-      const position = record.position || record.job_title || ""
+      // Map CSV fields to database fields with flexible naming
+      const name = record[nameField] || ""
+      const email = record[emailField] || ""
+
+      // Look for department field with flexible naming
+      const departmentField = Object.keys(record).find(
+        (k) => k.toLowerCase() === "department" || k.toLowerCase() === "dept",
+      )
+      const department = departmentField ? record[departmentField] : ""
+
+      // Look for position field with flexible naming
+      const positionField = Object.keys(record).find(
+        (k) =>
+          k.toLowerCase() === "position" ||
+          k.toLowerCase() === "job title" ||
+          k.toLowerCase() === "jobtitle" ||
+          k.toLowerCase() === "title" ||
+          k.toLowerCase() === "role",
+      )
+      const position = positionField ? record[positionField] : ""
 
       // Insert into pending_employees table
       await sql`
@@ -111,7 +142,7 @@ async function insertPendingEmployees(records: any[]) {
 
       insertedCount++
     } catch (error) {
-      console.error(`Error inserting record: ${JSON.stringify(record)}`, error)
+      console.error(`Error inserting record:`, error)
       // Continue with the next record
     }
   }
