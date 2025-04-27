@@ -30,8 +30,9 @@ interface PendingEmployee {
   position: string
   status: string
   submissionDate: string
-  createdAt: string
-  updatedAt: string
+  createdAt?: string
+  updatedAt?: string
+  missingFields?: string[]
 }
 
 interface PaginationInfo {
@@ -120,7 +121,7 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
       console.error("Failed to approve employee:", error)
       toast({
         title: "Error",
-        description: "Failed to approve employee. Please try again.",
+        description: error instanceof Error ? error.message : String(error),
         variant: "destructive",
       })
       throw error // Re-throw to be caught by the CommentDialog
@@ -156,7 +157,7 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
       console.error("Failed to reject employee:", error)
       toast({
         title: "Error",
-        description: "Failed to reject employee. Please try again.",
+        description: error instanceof Error ? error.message : String(error),
         variant: "destructive",
       })
       throw error // Re-throw to be caught by the CommentDialog
