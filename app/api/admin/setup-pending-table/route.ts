@@ -1,50 +1,52 @@
 import { NextResponse } from "next/server"
-import { getSqlClient } from "@/lib/db-connection"
+import { pool } from "@/lib/db-connection"
 
-export async function POST() {
+export async function POST(request: Request) {
   try {
-    const sql = getSqlClient()
+    console.log("Creating pending_employees table if it doesn't exist")
 
-    // Check if table exists first
-    const tableExists = await sql`
+    // Check if the table exists
+    const tableExistsResult = await pool.query(`
       SELECT EXISTS (
         SELECT FROM information_schema.tables 
         WHERE table_schema = 'public'
         AND table_name = 'pending_employees'
       );
-    `
+    `)
 
-    if (tableExists[0].exists) {
+    const tableExists = tableExistsResult.rows[0].exists
+
+    if (tableExists) {
+      console.log("Table pending_employees already exists")
       return NextResponse.json({
         success: true,
-        message: "Table already exists",
-        alreadyExists: true,
+        message: "Table pending_employees already exists",
+        created: false,
       })
     }
 
-    // Create the pending_employees table
-    await sql`
+    // Create the table
+    await pool.query(`
       CREATE TABLE pending_employees (
         id SERIAL PRIMARY KEY,
-        registration_id TEXT NOT NULL UNIQUE,
-        surname TEXT NOT NULL,
-        firstname TEXT NOT NULL,
-        email TEXT NOT NULL,
-        department TEXT,
-        position TEXT,
-        status TEXT NOT NULL DEFAULT 'pending_approval',
-        source TEXT NOT NULL DEFAULT 'form',
-        submission_date TIMESTAMP NOT NULL DEFAULT NOW(),
-        created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-        updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
-        missing_fields JSONB,
-        metadata JSONB
+        firstname VARCHAR(255),
+        surname VARCHAR(255),
+        email VARCHAR(255),
+        phone VARCHAR(50),
+        department VARCHAR(255),
+        position VARCHAR(255),
+        status VARCHAR(50) DEFAULT 'pending',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
-    `
+    `)
+
+    console.log("Table pending_employees created successfully")
 
     return NextResponse.json({
       success: true,
-      message: "Pending employees table created successfully",
+      message: "Table pending_employees created successfully",
+      created: true,
     })
   } catch (error) {
     console.error("Error creating pending_employees table:", error)
