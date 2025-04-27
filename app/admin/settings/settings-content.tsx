@@ -13,6 +13,7 @@ import { Loader2, Save, CheckCircle, AlertCircle, RefreshCw } from "lucide-react
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 // Import the HelpCleanupButton component
 import { HelpCleanupButton } from "./help-cleanup-button"
+import { MigratePendingTableButton } from "./migrate-pending-table-button"
 
 interface SettingsProps {
   initialSettings?: any
@@ -450,6 +451,12 @@ export function SettingsContent({ initialSettings = {} }: SettingsProps) {
                   </SelectContent>
                 </Select>
               </div>
+              <div className="border-t pt-4 mt-4">
+                <h3 className="text-lg font-medium mb-2">Database Migrations</h3>
+                <p className="text-sm text-muted-foreground mb-4">Update database tables to support new features.</p>
+                <MigratePendingTableButton />
+              </div>
+
               <div className="border-t pt-4 mt-4">
                 <h3 className="text-lg font-medium mb-2">Database Cleanup</h3>
                 <p className="text-sm text-muted-foreground mb-4">

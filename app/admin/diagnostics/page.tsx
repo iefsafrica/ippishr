@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge"
 import { Loader2, Database, AlertCircle, CheckCircle, RefreshCw, TableProperties } from "lucide-react"
 import { useToast } from "@/components/ui/use-toast"
 import { SeedPendingButton } from "./seed-pending-button"
+import { CheckPendingTableButton } from "./check-pending-table-button"
 
 export default function DiagnosticsPage() {
   const [loading, setLoading] = useState(true)
@@ -285,6 +286,11 @@ export default function DiagnosticsPage() {
             <SeedPendingButton />
           </CardContent>
         </Card>
+      </div>
+
+      <div className="space-y-4">
+        <h2 className="text-xl font-semibold">Database Structure</h2>
+        <CheckPendingTableButton />
       </div>
 
       {Object.keys(tableStructures).length > 0 && (

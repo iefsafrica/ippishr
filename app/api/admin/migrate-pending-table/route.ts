@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server"
 import { neon } from "@neondatabase/serverless"
 
-export async function POST() {
+// Handler for both GET and POST requests
+async function handleMigration() {
   try {
     if (!process.env.DATABASE_URL) {
       return NextResponse.json(
@@ -26,6 +27,7 @@ export async function POST() {
       return NextResponse.json({
         success: true,
         message: "Columns already exist",
+        status: "existing",
       })
     }
 
@@ -58,6 +60,7 @@ export async function POST() {
     return NextResponse.json({
       success: true,
       message: "Table updated with surname and firstname columns and existing data migrated",
+      status: "migrated",
     })
   } catch (error) {
     console.error("Error migrating pending_employees table:", error)
@@ -70,4 +73,14 @@ export async function POST() {
       { status: 500 },
     )
   }
+}
+
+// Handle GET requests
+export async function GET() {
+  return handleMigration()
+}
+
+// Handle POST requests
+export async function POST() {
+  return handleMigration()
 }
