@@ -1,12 +1,15 @@
 "use client"
 
+import { CardFooter } from "@/components/ui/card"
+
 import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
-import { Loader2, Database, AlertCircle, CheckCircle, RefreshCw, UserPlus, TableProperties } from "lucide-react"
+import { Loader2, Database, AlertCircle, CheckCircle, RefreshCw, TableProperties } from "lucide-react"
 import { useToast } from "@/components/ui/use-toast"
+import { SeedPendingButton } from "./seed-pending-button"
 
 export default function DiagnosticsPage() {
   const [loading, setLoading] = useState(true)
@@ -276,33 +279,11 @@ export default function DiagnosticsPage() {
         <Card>
           <CardHeader>
             <CardTitle>Pending Employees</CardTitle>
-            <CardDescription>Check pending employees in the database</CardDescription>
+            <CardDescription>Seed test data for pending employees to test the approval workflow.</CardDescription>
           </CardHeader>
           <CardContent>
-            {loading ? (
-              <div className="flex items-center justify-center py-8">
-                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-              </div>
-            ) : (
-              <div className="space-y-4">
-                <Alert variant={pendingCount > 0 ? "default" : "warning"}>
-                  <AlertTitle>Found {pendingCount} pending employees in the database</AlertTitle>
-                  <AlertDescription>
-                    {pendingCount > 0
-                      ? "These employees should appear in the Pending Employees page."
-                      : "No pending employees were found in the database. Try importing employees first."}
-                  </AlertDescription>
-                </Alert>
-              </div>
-            )}
+            <SeedPendingButton />
           </CardContent>
-          <CardFooter>
-            <Button onClick={seedTestEmployees} disabled={seedLoading}>
-              {seedLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              <UserPlus className="mr-2 h-4 w-4" />
-              Seed Test Employees
-            </Button>
-          </CardFooter>
         </Card>
       </div>
 
