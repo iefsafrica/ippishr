@@ -19,6 +19,8 @@ export const employees = pgTable("employees", {
 export const pendingEmployees = pgTable("pending_employees", {
   id: serial("id").primaryKey(),
   registrationId: text("registration_id").notNull().unique(),
+  surname: text("surname"),
+  firstname: text("firstname"),
   name: text("name").notNull(),
   email: text("email").notNull(),
   department: text("department").notNull(),

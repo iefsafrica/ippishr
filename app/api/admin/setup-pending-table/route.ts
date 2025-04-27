@@ -12,11 +12,53 @@ export async function POST() {
 
     const sql = neon(process.env.DATABASE_URL)
 
-    // Create the pending_employees table with a metadata JSON column
+    // Check if table exists
+    const tableExists = await sql`
+      SELECT EXISTS (
+        SELECT FROM information_schema.tables 
+        WHERE table_schema = 'public'
+        AND table_name = 'pending_employees'
+      );
+    `
+
+    if (tableExists[0].exists) {
+      // Table exists, check if we need to add the new columns
+      const surnameColumnExists = await sql`
+        SELECT EXISTS (
+          SELECT FROM information_schema.columns
+          WHERE table_schema = 'public'
+          AND table_name = 'pending_employees'
+          AND column_name = 'surname'
+        );
+      `
+
+      if (!surnameColumnExists[0].exists) {
+        // Add the new columns
+        await sql`
+          ALTER TABLE pending_employees 
+          ADD COLUMN surname TEXT,
+          ADD COLUMN firstname TEXT
+        `
+
+        return NextResponse.json({
+          success: true,
+          message: "Table updated with surname and firstname columns",
+        })
+      }
+
+      return NextResponse.json({
+        success: true,
+        message: "Table already has required columns",
+      })
+    }
+
+    // Create the pending_employees table with separate surname and firstname columns
     await sql`
       CREATE TABLE IF NOT EXISTS pending_employees (
         id SERIAL PRIMARY KEY,
         registration_id TEXT UNIQUE DEFAULT gen_random_uuid()::text,
+        surname TEXT,
+        firstname TEXT,
         name TEXT NOT NULL,
         email TEXT NOT NULL,
         department TEXT,
@@ -33,14 +75,14 @@ export async function POST() {
 
     return NextResponse.json({
       success: true,
-      message: "Pending employees table created successfully",
+      message: "Pending employees table created successfully with surname and firstname columns",
     })
   } catch (error) {
-    console.error("Error creating pending_employees table:", error)
+    console.error("Error creating/updating pending_employees table:", error)
     return NextResponse.json(
       {
         success: false,
-        error: "Failed to create pending_employees table",
+        error: "Failed to create/update pending_employees table",
         details: error instanceof Error ? error.message : String(error),
       },
       { status: 500 },

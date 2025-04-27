@@ -1,102 +1,85 @@
-import { type NextRequest, NextResponse } from "next/server"
-import { sql } from "@neondatabase/serverless"
+import { NextResponse } from "next/server"
+import { neon } from "@neondatabase/serverless"
 import { parse } from "csv-parse/sync"
 
-// Make this route dynamic to avoid caching
-export const dynamic = "force-dynamic"
-
-export async function POST(request: NextRequest) {
+export async function POST(request: Request) {
   try {
     const formData = await request.formData()
-    const file = formData.get("file") as File
-    const validateOnly = formData.get("validate") === "true"
+    const file = formData.get("file") as File | null
 
     if (!file) {
       return NextResponse.json({ success: false, error: "No file provided" }, { status: 400 })
     }
 
-    // Check file type
-    if (!file.name.endsWith(".csv")) {
-      return NextResponse.json({ success: false, error: "Only CSV files are supported" }, { status: 400 })
-    }
-
-    // Read and parse the CSV file
     const fileContent = await file.text()
-    let records
-    try {
-      records = parse(fileContent, {
-        columns: true,
-        skip_empty_lines: true,
-        trim: true,
-      })
-    } catch (parseError) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Failed to parse CSV file. Please check the format.",
-          details: parseError instanceof Error ? parseError.message : String(parseError),
-        },
-        { status: 400 },
-      )
-    }
+    const records = parse(fileContent, {
+      columns: true,
+      skip_empty_lines: true,
+      trim: true,
+    })
 
     if (records.length === 0) {
       return NextResponse.json({ success: false, error: "CSV file is empty" }, { status: 400 })
     }
 
-    // Get the column headers from the first record
-    const headers = Object.keys(records[0]).map((h) => h.toLowerCase())
-    console.log("CSV headers:", headers)
+    // Validate required fields
+    const missingRequiredFields = []
 
-    // Check for required fields with flexible naming
-    const surnameField = headers.find((h) => h === "surname" || h === "lastname" || h === "familyname")
-    const firstNameField = headers.find(
-      (h) => h === "firstname" || h === "givenname" || h === "first name" || h === "first_name",
+    // Check for surname field (could be named surname, lastName, or familyName)
+    const hasSurname = records.every(
+      (record) =>
+        record.surname !== undefined ||
+        record.Surname !== undefined ||
+        record.lastName !== undefined ||
+        record.LastName !== undefined ||
+        record.familyName !== undefined ||
+        record.FamilyName !== undefined,
     )
-    const emailField = headers.find((h) => h === "email" || h === "email address" || h === "emailaddress")
 
-    if (!surnameField || !firstNameField || !emailField) {
-      const missing = []
-      if (!surnameField) missing.push("Surname")
-      if (!firstNameField) missing.push("FirstName")
-      if (!emailField) missing.push("Email")
+    if (!hasSurname) missingRequiredFields.push("Surname")
 
+    // Check for firstname field (could be named firstname, firstName, or givenName)
+    const hasFirstname = records.every(
+      (record) =>
+        record.firstname !== undefined ||
+        record.Firstname !== undefined ||
+        record.firstName !== undefined ||
+        record.FirstName !== undefined ||
+        record.givenName !== undefined ||
+        record.GivenName !== undefined,
+    )
+
+    if (!hasFirstname) missingRequiredFields.push("FirstName")
+
+    // Check for email field
+    const hasEmail = records.every((record) => record.email !== undefined || record.Email !== undefined)
+
+    if (!hasEmail) missingRequiredFields.push("Email")
+
+    if (missingRequiredFields.length > 0) {
       return NextResponse.json(
         {
           success: false,
-          error: `CSV file is missing required fields: ${missing.join(", ")}. Found columns: ${headers.join(", ")}`,
+          error: `Missing required fields: ${missingRequiredFields.join(", ")}`,
         },
         { status: 400 },
       )
     }
 
-    // If this is just validation, return success
-    if (validateOnly) {
-      return NextResponse.json({
-        success: true,
-        message: "CSV file is valid",
-        totalRecords: records.length,
-        validRecords: records.length,
-      })
-    }
-
-    // Insert records into the pending_employees table
-    const insertedCount = await insertPendingEmployees(records, surnameField, firstNameField, emailField)
+    // Process and insert records
+    const sql = neon(process.env.DATABASE_URL!)
+    const insertedCount = await insertRecords(sql, records)
 
     return NextResponse.json({
       success: true,
-      message: `Successfully imported ${insertedCount} employees`,
-      data: {
-        totalRecords: records.length,
-        importedRecords: insertedCount,
-      },
+      message: `Successfully imported ${insertedCount} records`,
     })
   } catch (error) {
-    console.error("Error importing employees:", error)
+    console.error("Error importing CSV:", error)
     return NextResponse.json(
       {
         success: false,
-        error: "Failed to import employees",
+        error: "Failed to import CSV",
         details: error instanceof Error ? error.message : String(error),
       },
       { status: 500 },
@@ -104,78 +87,55 @@ export async function POST(request: NextRequest) {
   }
 }
 
-async function insertPendingEmployees(
-  records: any[],
-  surnameField: string,
-  firstNameField: string,
-  emailField: string,
-) {
+async function insertRecords(sql, records) {
   let insertedCount = 0
 
   for (const record of records) {
     try {
-      // Map CSV fields to database fields with flexible naming
-      const surname = record[surnameField] || ""
-      const firstName = record[firstNameField] || ""
-      const email = record[emailField] || ""
-
-      // Combine surname and firstname for the name field
-      const name = `${surname}, ${firstName}`
-
-      // Look for department field with flexible naming
-      const departmentField = Object.keys(record).find(
-        (k) => k.toLowerCase() === "department" || k.toLowerCase() === "dept",
-      )
-      const department = departmentField ? record[departmentField] : ""
-
-      // Look for position field with flexible naming
-      const positionField = Object.keys(record).find(
-        (k) =>
-          k.toLowerCase() === "position" ||
-          k.toLowerCase() === "job title" ||
-          k.toLowerCase() === "jobtitle" ||
-          k.toLowerCase() === "title" ||
-          k.toLowerCase() === "role" ||
-          k.toLowerCase() === "rankposition",
-      )
-      const position = positionField ? record[positionField] : ""
-
-      // Extract additional fields from the full CSV template
-      const metadata: Record<string, any> = {}
-
-      // Add surname and firstname to metadata explicitly
-      metadata["Surname"] = surname
-      metadata["FirstName"] = firstName
-
-      // Process all fields in the record
-      for (const [key, value] of Object.entries(record)) {
-        if (
-          key !== surnameField &&
-          key !== firstNameField &&
-          key !== emailField &&
-          key !== departmentField &&
-          key !== positionField
-        ) {
-          metadata[key] = value
+      // Extract fields with case-insensitive matching
+      const getField = (possibleNames) => {
+        for (const name of possibleNames) {
+          for (const key of Object.keys(record)) {
+            if (key.toLowerCase() === name.toLowerCase()) {
+              return record[key]
+            }
+          }
         }
+        return null
       }
 
-      // Insert into pending_employees table
+      const surname = getField(["surname", "lastname", "familyname"])
+      const firstname = getField(["firstname", "firstName", "givenname"])
+      const email = getField(["email"])
+      const department = getField(["department"])
+      const position = getField(["position"])
+
+      // Combine surname and firstname for the name field
+      const name = `${surname || ""} ${firstname || ""}`.trim()
+
+      // Create metadata from all fields except the ones we're explicitly using
+      const metadata = { ...record }
+
+      // Insert into database with the new columns
       await sql`
         INSERT INTO pending_employees (
-          name, 
-          email, 
-          department, 
-          position, 
-          status, 
+          surname,
+          firstname,
+          name,
+          email,
+          department,
+          position,
+          status,
           source,
           metadata
         ) VALUES (
-          ${name}, 
-          ${email}, 
-          ${department}, 
-          ${position}, 
-          'pending_approval', 
+          ${surname || null},
+          ${firstname || null},
+          ${name},
+          ${email},
+          ${department || null},
+          ${position || null},
+          'pending_approval',
           'import',
           ${JSON.stringify(metadata)}
         )
@@ -183,8 +143,8 @@ async function insertPendingEmployees(
 
       insertedCount++
     } catch (error) {
-      console.error(`Error inserting record:`, error)
-      // Continue with the next record
+      console.error(`Error inserting record:`, error, record)
+      // Continue with next record
     }
   }
 
