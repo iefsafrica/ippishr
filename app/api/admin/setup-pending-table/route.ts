@@ -1,18 +1,11 @@
 import { NextResponse } from "next/server"
-import { neon } from "@neondatabase/serverless"
+import { getSqlClient } from "@/lib/db-connection"
 
 export async function POST() {
   try {
-    if (!process.env.DATABASE_URL) {
-      return NextResponse.json(
-        { success: false, error: "DATABASE_URL environment variable is not defined" },
-        { status: 500 },
-      )
-    }
+    const sql = getSqlClient()
 
-    const sql = neon(process.env.DATABASE_URL)
-
-    // Check if table exists
+    // Check if table exists first
     const tableExists = await sql`
       SELECT EXISTS (
         SELECT FROM information_schema.tables 
@@ -25,14 +18,15 @@ export async function POST() {
       return NextResponse.json({
         success: true,
         message: "Table already exists",
+        alreadyExists: true,
       })
     }
 
-    // Create the pending_employees table with surname and firstname columns (no name column)
+    // Create the pending_employees table
     await sql`
-      CREATE TABLE IF NOT EXISTS pending_employees (
+      CREATE TABLE pending_employees (
         id SERIAL PRIMARY KEY,
-        registration_id TEXT UNIQUE DEFAULT gen_random_uuid()::text,
+        registration_id TEXT NOT NULL UNIQUE,
         surname TEXT NOT NULL,
         firstname TEXT NOT NULL,
         email TEXT NOT NULL,
@@ -40,24 +34,24 @@ export async function POST() {
         position TEXT,
         status TEXT NOT NULL DEFAULT 'pending_approval',
         source TEXT NOT NULL DEFAULT 'form',
-        submission_date TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+        submission_date TIMESTAMP NOT NULL DEFAULT NOW(),
+        created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
         missing_fields JSONB,
         metadata JSONB
-      )
+      );
     `
 
     return NextResponse.json({
       success: true,
-      message: "Pending employees table created successfully with surname and firstname columns",
+      message: "Pending employees table created successfully",
     })
   } catch (error) {
-    console.error("Error creating/updating pending_employees table:", error)
+    console.error("Error creating pending_employees table:", error)
     return NextResponse.json(
       {
         success: false,
-        error: "Failed to create/update pending_employees table",
+        error: "Failed to create pending_employees table",
         details: error instanceof Error ? error.message : String(error),
       },
       { status: 500 },

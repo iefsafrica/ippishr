@@ -1,22 +1,22 @@
 /**
  * Database connection and utility functions
- *
- * This is a simplified example. In a real application, you would use:
- * - A proper ORM like Prisma or TypeORM
- * - Connection pooling
- * - Proper error handling and transactions
  */
 
+import { neon } from "@neondatabase/serverless"
 import { Pool } from "pg"
 
 // Database connection configuration
 const connectionString = process.env.DATABASE_URL
 
 if (!connectionString) {
-  throw new Error("DATABASE_URL environment variable is not set")
+  console.error("DATABASE_URL environment variable is not set")
 }
 
-// Create a connection pool
+// Create a Neon SQL client
+const sql = neon(connectionString!)
+
+// Create a connection pool for backward compatibility
+// This ensures existing code that uses pool.query() continues to work
 const pool = new Pool({
   connectionString,
   ssl: process.env.NODE_ENV === "production" ? { rejectUnauthorized: false } : false,
@@ -31,11 +31,34 @@ pool.query("SELECT NOW()", (err, res) => {
   }
 })
 
+// Helper function to run migrations
 async function runMigrations() {
   console.log("Running database migrations (not implemented in this demo)")
   // In a real application, this function would run database migrations
   // using a tool like umzug or similar.
 }
 
-// Export the pool for direct queries
-export { pool, runMigrations }
+// Helper function to test the database connection
+async function testConnection(): Promise<{ success: boolean; message: string; timestamp: string }> {
+  try {
+    await sql`SELECT 1`
+    return {
+      success: true,
+      message: "Database connection successful",
+      timestamp: new Date().toISOString(),
+    }
+  } catch (error) {
+    console.error("Database connection test failed:", error)
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : "Unknown error",
+      timestamp: new Date().toISOString(),
+    }
+  }
+}
+
+// Export both the pool for backward compatibility and the sql client for new code
+export { pool, sql, runMigrations, testConnection }
+
+// Export the sql client as getSqlClient
+export const getSqlClient = () => sql

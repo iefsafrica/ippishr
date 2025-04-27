@@ -4,24 +4,6 @@ import { neon } from "@neondatabase/serverless"
 // Make this route dynamic to avoid caching
 export const dynamic = "force-dynamic"
 
-// Helper function to check if a table exists
-async function tableExists(tableName: string) {
-  try {
-    const sql = neon(process.env.DATABASE_URL!)
-    const result = await sql`
-      SELECT EXISTS (
-        SELECT FROM information_schema.tables 
-        WHERE table_schema = 'public'
-        AND table_name = ${tableName}
-      );
-    `
-    return result[0].exists
-  } catch (error) {
-    console.error(`Error checking if table ${tableName} exists:`, error)
-    return false
-  }
-}
-
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url)
@@ -40,19 +22,6 @@ export async function GET(request: Request) {
     // Initialize Neon SQL client
     const sql = neon(process.env.DATABASE_URL)
 
-    // Check if the table exists
-    const tableExistsResult = await tableExists("pending_employees")
-    if (!tableExistsResult) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "The pending_employees table does not exist in the database",
-          errorCode: "TABLE_NOT_FOUND",
-        },
-        { status: 404 },
-      )
-    }
-
     // Build the query with filters
     let queryText = `
       SELECT * FROM pending_employees 
@@ -63,8 +32,6 @@ export async function GET(request: Request) {
 
     if (search) {
       queryText += ` AND (
-        surname ILIKE $${params.length + 1} OR 
-        firstname ILIKE $${params.length + 1} OR 
         email ILIKE $${params.length + 1} OR
         department ILIKE $${params.length + 1}
       )`
@@ -85,7 +52,7 @@ export async function GET(request: Request) {
 
     console.log("Executing query:", queryText, "with params:", params)
 
-    // Execute the query using neon's tagged template literal
+    // Execute the query using neon's query method
     const result = await sql.query(queryText, params)
 
     console.log("Query result:", result.rows.length, "rows returned")
@@ -100,8 +67,6 @@ export async function GET(request: Request) {
 
     if (search) {
       countQueryText += ` AND (
-        surname ILIKE $${countParams.length + 1} OR 
-        firstname ILIKE $${countParams.length + 1} OR 
         email ILIKE $${countParams.length + 1} OR
         department ILIKE $${countParams.length + 1}
       )`

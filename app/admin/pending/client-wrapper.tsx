@@ -27,7 +27,6 @@ export default function ClientWrapper() {
   })
   const [dbConnectionStatus, setDbConnectionStatus] = useState<"unknown" | "success" | "error">("unknown")
   const [debugInfo, setDebugInfo] = useState<any>(null)
-  const [usingMockData, setUsingMockData] = useState(false)
   const [retryCount, setRetryCount] = useState(0)
   const router = useRouter()
   const { toast } = useToast()
@@ -36,7 +35,14 @@ export default function ClientWrapper() {
   const runDiagnostics = async () => {
     try {
       setLoading(true)
-      const response = await fetch("/api/admin/debug/pending")
+      const response = await fetch("/api/admin/debug/pending", {
+        cache: "no-store",
+        headers: {
+          "Cache-Control": "no-cache, no-store, must-revalidate",
+          Pragma: "no-cache",
+          Expires: "0",
+        },
+      })
       const data = await response.json()
 
       setDebugInfo(data)
@@ -70,7 +76,7 @@ export default function ClientWrapper() {
     setError(null)
     setErrorDetails(null)
     setErrorCode(null)
-    setRetryCount(0)
+    setRetryCount((prev) => prev + 1)
 
     try {
       // Build query parameters
@@ -86,6 +92,7 @@ export default function ClientWrapper() {
       console.log(`Fetching pending employees: /api/admin/pending?${params.toString()}`)
       const response = await fetch(`/api/admin/pending?${params.toString()}`, {
         // Add cache control headers
+        cache: "no-store",
         headers: {
           "Cache-Control": "no-cache, no-store, must-revalidate",
           Pragma: "no-cache",
@@ -106,7 +113,7 @@ export default function ClientWrapper() {
 
       if (data.success) {
         // Check if data.data.pendingEmployees exists, otherwise use data.data directly
-        if (data.data.pendingEmployees) {
+        if (data.data && data.data.pendingEmployees) {
           setPendingEmployees(data.data.pendingEmployees)
           setPagination(data.data.pagination)
         } else if (Array.isArray(data.data)) {
@@ -116,7 +123,7 @@ export default function ClientWrapper() {
           console.warn("Unexpected data format:", data)
           setPendingEmployees([])
         }
-        setUsingMockData(false)
+        setDbConnectionStatus("success")
       } else {
         setErrorCode(data.errorCode || null)
         throw new Error(data.error || "Failed to fetch pending employees")
@@ -125,6 +132,7 @@ export default function ClientWrapper() {
       console.error("Failed to load pending employees:", error)
       setError(error instanceof Error ? error.message : String(error))
       setErrorDetails(error instanceof Error && error.stack ? error.stack : null)
+      setDbConnectionStatus("error")
 
       // Show error toast
       toast({
@@ -149,6 +157,12 @@ export default function ClientWrapper() {
       setLoading(true)
       const response = await fetch("/api/admin/setup-pending-table", {
         method: "POST",
+        cache: "no-store",
+        headers: {
+          "Cache-Control": "no-cache, no-store, must-revalidate",
+          Pragma: "no-cache",
+          Expires: "0",
+        },
       })
 
       const data = await response.json()
@@ -181,6 +195,12 @@ export default function ClientWrapper() {
       setLoading(true)
       const response = await fetch("/api/admin/seed-pending-employees", {
         method: "POST",
+        cache: "no-store",
+        headers: {
+          "Cache-Control": "no-cache, no-store, must-revalidate",
+          Pragma: "no-cache",
+          Expires: "0",
+        },
       })
 
       const data = await response.json()
