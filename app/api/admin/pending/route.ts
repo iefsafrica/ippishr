@@ -26,6 +26,19 @@ export async function GET(request: Request) {
   console.log("GET /api/admin/pending - Starting request")
 
   try {
+    // Check if DATABASE_URL is defined
+    if (!process.env.DATABASE_URL) {
+      console.error("DATABASE_URL environment variable is not defined")
+      return NextResponse.json(
+        {
+          success: false,
+          error: "DATABASE_URL environment variable is not defined",
+          errorCode: "DB_URL_MISSING",
+        },
+        { status: 500 },
+      )
+    }
+
     // Log database URL (partially masked for security)
     const dbUrlMasked = process.env.DATABASE_URL
       ? `${process.env.DATABASE_URL.split("@")[0].substring(0, 15)}...`
@@ -34,7 +47,35 @@ export async function GET(request: Request) {
 
     // Initialize database connection
     console.log("Initializing database connection")
-    const sql = neon(process.env.DATABASE_URL!)
+    const sql = neon(process.env.DATABASE_URL)
+
+    // Test connection with a simple query
+    console.log("Testing database connection...")
+    try {
+      const connectionTest = await sql`SELECT 1 as connection_test`
+      if (!connectionTest || !connectionTest[0] || connectionTest[0].connection_test !== 1) {
+        console.error("Database connection test failed")
+        return NextResponse.json(
+          {
+            success: false,
+            error: "Database connection test failed",
+            errorCode: "DB_CONNECTION_FAILED",
+          },
+          { status: 500 },
+        )
+      }
+    } catch (connError) {
+      console.error("Database connection error:", connError)
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Failed to connect to database",
+          details: connError instanceof Error ? connError.message : String(connError),
+          errorCode: "DB_CONNECTION_ERROR",
+        },
+        { status: 500 },
+      )
+    }
 
     // Check if the pending_employees table exists
     console.log("Checking if pending_employees table exists")
@@ -57,62 +98,34 @@ export async function GET(request: Request) {
     // Parse query parameters
     const { searchParams } = new URL(request.url)
     const search = searchParams.get("search") || ""
-    const date = searchParams.get("date") || "all"
-    const department = searchParams.get("department") || "all"
-    const source = searchParams.get("source") || "all"
     const status = searchParams.get("status") || "all"
     const page = Number.parseInt(searchParams.get("page") || "1")
     const limit = Number.parseInt(searchParams.get("limit") || "10")
     const offset = (page - 1) * limit
 
-    console.log(
-      `Query params: search=${search}, date=${date}, department=${department}, source=${source}, status=${status}, page=${page}, limit=${limit}`,
-    )
+    console.log(`Query params: search=${search}, status=${status}, page=${page}, limit=${limit}`)
 
     // Build the query with filters
-    const queryParams: any[] = []
-    const whereConditions: string[] = []
+    const whereConditions = []
+    const params = []
+    let paramIndex = 1
 
     // Add search filter
     if (search) {
-      whereConditions.push(`(
-        name ILIKE $${queryParams.length + 1} OR 
-        email ILIKE $${queryParams.length + 1} OR 
-        registration_id ILIKE $${queryParams.length + 1}
-      )`)
-      queryParams.push(`%${search}%`)
-    }
-
-    // Add date filter
-    if (date !== "all") {
-      if (date === "today") {
-        whereConditions.push(`DATE(submission_date) = CURRENT_DATE`)
-      } else if (date === "week") {
-        whereConditions.push(`submission_date >= CURRENT_DATE - INTERVAL '7 days'`)
-      } else if (date === "month") {
-        whereConditions.push(`submission_date >= CURRENT_DATE - INTERVAL '30 days'`)
-      }
-    }
-
-    // Add department filter
-    if (department !== "all") {
-      whereConditions.push(`department = $${queryParams.length + 1}`)
-      queryParams.push(department)
-    }
-
-    // Add source filter
-    if (source !== "all") {
-      whereConditions.push(`source = $${queryParams.length + 1}`)
-      queryParams.push(source)
+      whereConditions.push(
+        `(name ILIKE $${paramIndex} OR email ILIKE $${paramIndex} OR registration_id ILIKE $${paramIndex})`,
+      )
+      params.push(`%${search}%`)
+      paramIndex++
     }
 
     // Add status filter
     if (status !== "all") {
-      whereConditions.push(`status = $${queryParams.length + 1}`)
-      queryParams.push(status)
+      whereConditions.push(`status = $${paramIndex}`)
+      params.push(status)
+      paramIndex++
     }
 
-    // Combine where conditions
     const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(" AND ")}` : ""
 
     // Get total count for pagination
@@ -123,8 +136,23 @@ export async function GET(request: Request) {
       ${whereClause}
     `
 
-    const countResult = await sql.unsafe(countQuery, ...queryParams)
-    const total = Number.parseInt(countResult[0].total)
+    let countResult
+    try {
+      countResult = await sql.query(countQuery, ...params)
+    } catch (countError) {
+      console.error("Error executing count query:", countError)
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Failed to count pending employees",
+          details: countError instanceof Error ? countError.message : String(countError),
+          errorCode: "COUNT_QUERY_FAILED",
+        },
+        { status: 500 },
+      )
+    }
+
+    const total = Number.parseInt(countResult.rows[0].total)
     const totalPages = Math.ceil(total / limit)
 
     console.log(`Found ${total} total records, ${totalPages} pages`)
@@ -133,40 +161,44 @@ export async function GET(request: Request) {
     console.log("Executing main query")
     const query = `
       SELECT 
-        id,
-        registration_id as "registrationId",
-        name,
-        email,
-        department,
-        position,
-        status,
-        source,
+        id, 
+        registration_id as "registrationId", 
+        name, 
+        email, 
+        department, 
+        position, 
+        status, 
         submission_date as "submissionDate",
-        missing_fields as "missingFields"
+        created_at as "createdAt",
+        updated_at as "updatedAt"
       FROM pending_employees
       ${whereClause}
       ORDER BY submission_date DESC
       LIMIT ${limit} OFFSET ${offset}
     `
 
-    const result = await sql.unsafe(query, ...queryParams)
-    console.log(`Retrieved ${result.length} records`)
+    let result
+    try {
+      result = await sql.query(query, ...params)
+    } catch (queryError) {
+      console.error("Error executing main query:", queryError)
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Failed to query pending employees",
+          details: queryError instanceof Error ? queryError.message : String(queryError),
+          errorCode: "MAIN_QUERY_FAILED",
+        },
+        { status: 500 },
+      )
+    }
 
-    // Format dates and handle missing fields
-    const pendingEmployees = result.map((employee) => ({
-      ...employee,
-      submissionDate: employee.submissionDate
-        ? new Date(employee.submissionDate).toISOString()
-        : new Date().toISOString(),
-      missingFields: employee.missingFields || [],
-    }))
-
-    console.log("Successfully processed pending employees data")
+    console.log(`Retrieved ${result.rows.length} records`)
 
     return NextResponse.json({
       success: true,
       data: {
-        pendingEmployees,
+        pendingEmployees: result.rows,
         pagination: {
           page,
           limit,
@@ -182,6 +214,7 @@ export async function GET(request: Request) {
         success: false,
         error: "Failed to fetch pending employees",
         details: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
         timestamp: new Date().toISOString(),
       },
       { status: 500 },

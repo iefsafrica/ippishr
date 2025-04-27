@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server"
 import { neon } from "@neondatabase/serverless"
 
+export const dynamic = "force-dynamic"
+
 // Helper function to check if a table exists
 async function tableExists(tableName: string) {
   try {
@@ -19,151 +21,98 @@ async function tableExists(tableName: string) {
   }
 }
 
-// Helper function to create the pending_employees table if it doesn't exist
-async function ensurePendingEmployeesTable() {
+export async function POST() {
   try {
     const sql = neon(process.env.DATABASE_URL!)
+
+    // Check if the table exists
     const exists = await tableExists("pending_employees")
-
     if (!exists) {
-      await sql`
-        CREATE TABLE pending_employees (
-          id SERIAL PRIMARY KEY,
-          registration_id VARCHAR(20) NOT NULL UNIQUE,
-          name VARCHAR(255) NOT NULL,
-          email VARCHAR(255) NOT NULL,
-          department VARCHAR(100) NOT NULL,
-          position VARCHAR(100) NOT NULL,
-          status VARCHAR(50) NOT NULL DEFAULT 'pending_approval',
-          source VARCHAR(20) NOT NULL DEFAULT 'form',
-          submission_date TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-          created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-          updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-          missing_fields JSONB,
-          metadata JSONB
-        );
-      `
-      console.log("Created pending_employees table")
-    }
-    return true
-  } catch (error) {
-    console.error("Error ensuring pending_employees table exists:", error)
-    return false
-  }
-}
-
-export async function POST(request: Request) {
-  try {
-    // Ensure the pending_employees table exists
-    const tableReady = await ensurePendingEmployeesTable()
-    if (!tableReady) {
       return NextResponse.json(
         {
-          error: "Failed to create pending_employees table.",
+          success: false,
+          error: "Table pending_employees does not exist. Please create it first.",
         },
-        { status: 500 },
+        { status: 404 },
       )
     }
 
-    const sql = neon(process.env.DATABASE_URL!)
-
-    // Check if there are already records in the table
-    const countResult = await sql`SELECT COUNT(*) as count FROM pending_employees`
-    const count = Number.parseInt(countResult[0].count)
-
-    if (count > 0) {
-      return NextResponse.json({
-        success: true,
-        message: `Table already has ${count} records. No need to seed.`,
-        count,
-      })
-    }
-
-    // Sample data for seeding
-    const sampleData = [
+    // Generate test data
+    const testData = [
       {
-        registration_id: `REG${Math.floor(10000 + Math.random() * 90000)}`,
+        registration_id: `REG-${Math.floor(Math.random() * 10000)}`,
         name: "John Doe",
         email: "john.doe@example.com",
-        department: "Finance",
-        position: "Accountant",
+        department: "Human Resources",
+        position: "HR Manager",
         status: "pending_approval",
         source: "form",
       },
       {
-        registration_id: `REG${Math.floor(10000 + Math.random() * 90000)}`,
+        registration_id: `REG-${Math.floor(Math.random() * 10000)}`,
         name: "Jane Smith",
         email: "jane.smith@example.com",
-        department: "HR",
-        position: "HR Manager",
+        department: "Finance",
+        position: "Accountant",
         status: "document_verification",
-        source: "form",
+        source: "import",
       },
       {
-        registration_id: `REG${Math.floor(10000 + Math.random() * 90000)}`,
+        registration_id: `REG-${Math.floor(Math.random() * 10000)}`,
         name: "Michael Johnson",
         email: "michael.johnson@example.com",
         department: "IT",
-        position: "Systems Administrator",
-        status: "pending_approval",
-        source: "form",
-      },
-      {
-        registration_id: `REG${Math.floor(10000 + Math.random() * 90000)}`,
-        name: "Sarah Williams",
-        email: "sarah.williams@example.com",
-        department: "Operations",
-        position: "Operations Manager",
+        position: "System Administrator",
         status: "data_incomplete",
         source: "form",
-        missing_fields: { fields: ["identification", "address_proof"] },
       },
       {
-        registration_id: `REG${Math.floor(10000 + Math.random() * 90000)}`,
+        registration_id: `REG-${Math.floor(Math.random() * 10000)}`,
+        name: "Sarah Williams",
+        email: "sarah.williams@example.com",
+        department: "Marketing",
+        position: "Marketing Specialist",
+        status: "pending_approval",
+        source: "import",
+      },
+      {
+        registration_id: `REG-${Math.floor(Math.random() * 10000)}`,
         name: "Robert Brown",
         email: "robert.brown@example.com",
-        department: "Legal",
-        position: "Legal Advisor",
+        department: "Operations",
+        position: "Operations Manager",
         status: "pending_approval",
         source: "form",
       },
     ]
 
-    // Insert sample data
-    for (const employee of sampleData) {
+    // Insert test data
+    for (const employee of testData) {
       await sql`
         INSERT INTO pending_employees (
-          registration_id, 
-          name, 
-          email, 
-          department, 
-          position, 
-          status, 
-          source,
-          missing_fields
-        )
-        VALUES (
-          ${employee.registration_id}, 
-          ${employee.name}, 
-          ${employee.email}, 
-          ${employee.department}, 
-          ${employee.position}, 
-          ${employee.status}, 
+          registration_id, name, email, department, position, status, source, submission_date
+        ) VALUES (
+          ${employee.registration_id},
+          ${employee.name},
+          ${employee.email},
+          ${employee.department},
+          ${employee.position},
+          ${employee.status},
           ${employee.source},
-          ${employee.missing_fields ? JSON.stringify(employee.missing_fields) : null}
+          NOW() - (random() * interval '10 days')
         )
       `
     }
 
     return NextResponse.json({
       success: true,
-      message: `Successfully seeded ${sampleData.length} pending employees.`,
-      count: sampleData.length,
+      message: `Successfully seeded ${testData.length} pending employees`,
     })
   } catch (error) {
-    console.error("Seed pending employees error:", error)
+    console.error("Error seeding pending employees:", error)
     return NextResponse.json(
       {
+        success: false,
         error: "Failed to seed pending employees",
         details: error instanceof Error ? error.message : String(error),
       },
