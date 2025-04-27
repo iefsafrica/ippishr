@@ -97,12 +97,14 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
       success: true,
-      data: result.rows,
-      pagination: {
-        total,
-        page,
-        limit,
-        totalPages: Math.ceil(total / limit),
+      data: {
+        pendingEmployees: result.rows,
+        pagination: {
+          total,
+          page,
+          limit,
+          totalPages: Math.ceil(total / limit),
+        },
       },
     })
   } catch (error) {

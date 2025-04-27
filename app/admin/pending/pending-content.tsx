@@ -354,8 +354,8 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
                               alt={getFullName(employee)}
                             />
                             <AvatarFallback>
-                              {employee.surname.substring(0, 1)}
-                              {employee.firstname.substring(0, 1)}
+                              {employee.surname ? employee.surname.substring(0, 1) : ""}
+                              {employee.firstname ? employee.firstname.substring(0, 1) : ""}
                             </AvatarFallback>
                           </Avatar>
                           <div>

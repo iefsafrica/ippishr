@@ -146,8 +146,17 @@ export default function ClientWrapper() {
       console.log("Response data:", data)
 
       if (data.success) {
-        setPendingEmployees(data.data.pendingEmployees)
-        setPagination(data.data.pagination)
+        // Check if data.data.pendingEmployees exists, otherwise use data.data directly
+        if (data.data.pendingEmployees) {
+          setPendingEmployees(data.data.pendingEmployees)
+          setPagination(data.data.pagination)
+        } else if (Array.isArray(data.data)) {
+          setPendingEmployees(data.data)
+          setPagination(pagination) // Keep existing pagination
+        } else {
+          console.warn("Unexpected data format:", data)
+          setPendingEmployees([])
+        }
         setUsingMockData(false)
       } else {
         setErrorCode(data.errorCode || null)
