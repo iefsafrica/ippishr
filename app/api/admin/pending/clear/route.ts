@@ -1,0 +1,27 @@
+import { NextResponse } from "next/server"
+import { sql } from "@neondatabase/serverless"
+
+// Make this route dynamic to avoid caching
+export const dynamic = "force-dynamic"
+
+export async function POST() {
+  try {
+    // Delete all records from the pending_employees table
+    await sql`TRUNCATE TABLE pending_employees`
+
+    return NextResponse.json({
+      success: true,
+      message: "All pending employees have been cleared",
+    })
+  } catch (error) {
+    console.error("Error clearing pending employees:", error)
+    return NextResponse.json(
+      {
+        success: false,
+        error: "Failed to clear pending employees",
+        details: error instanceof Error ? error.message : String(error),
+      },
+      { status: 500 },
+    )
+  }
+}

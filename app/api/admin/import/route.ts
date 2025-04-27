@@ -9,6 +9,7 @@ export async function POST(request: NextRequest) {
   try {
     const formData = await request.formData()
     const file = formData.get("file") as File
+    const validateOnly = formData.get("validate") === "true"
 
     if (!file) {
       return NextResponse.json({ success: false, error: "No file provided" }, { status: 400 })
@@ -51,6 +52,16 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // If this is just validation, return success
+    if (validateOnly) {
+      return NextResponse.json({
+        success: true,
+        message: "CSV file is valid",
+        totalRecords: records.length,
+        validRecords: records.length,
+      })
+    }
+
     // Insert records into the pending_employees table
     const insertedCount = await insertPendingEmployees(records)
 
@@ -64,7 +75,14 @@ export async function POST(request: NextRequest) {
     })
   } catch (error) {
     console.error("Error importing employees:", error)
-    return NextResponse.json({ success: false, error: "Failed to import employees" }, { status: 500 })
+    return NextResponse.json(
+      {
+        success: false,
+        error: "Failed to import employees",
+        details: error instanceof Error ? error.message : String(error),
+      },
+      { status: 500 },
+    )
   }
 }
 
@@ -80,8 +98,7 @@ async function insertPendingEmployees(records: any[]) {
       const position = record.position || record.job_title || ""
 
       // Insert into pending_employees table
-      await sql.query(
-        `
+      await sql`
         INSERT INTO pending_employees (
           name, 
           email, 
@@ -89,10 +106,8 @@ async function insertPendingEmployees(records: any[]) {
           position, 
           status, 
           source
-        ) VALUES ($1, $2, $3, $4, $5, $6)
-        `,
-        [name, email, department, position, "pending_approval", "import"],
-      )
+        ) VALUES (${name}, ${email}, ${department}, ${position}, 'pending_approval', 'import')
+      `
 
       insertedCount++
     } catch (error) {

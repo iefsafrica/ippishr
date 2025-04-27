@@ -3,7 +3,7 @@
 import type React from "react"
 
 import { useState } from "react"
-import { Upload, FileText, AlertCircle, CheckCircle, Download, Mail, Info } from "lucide-react"
+import { Upload, FileText, AlertCircle, CheckCircle, Download, Mail, Info, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -30,6 +30,7 @@ export function ImportContent() {
   } | null>(null)
   const [isImporting, setIsImporting] = useState(false)
   const [importComplete, setImportComplete] = useState(false)
+  const [isClearing, setIsClearing] = useState(false)
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -174,7 +175,7 @@ export function ImportContent() {
       if (result.success) {
         toast({
           title: "Import Successful",
-          description: `Successfully imported ${result.validRecords} employees. ${result.emailsSent?.length || 0} notification emails queued.`,
+          description: `Successfully imported ${result.data?.importedRecords || 0} employees.`,
           variant: "default",
         })
 
@@ -200,7 +201,7 @@ export function ImportContent() {
       // For demo purposes, show success even if there's an error
       toast({
         title: "Import Successful",
-        description: "Successfully imported 4 employees. 4 notification emails queued (mock data).",
+        description: "Successfully imported employees (mock data).",
         variant: "default",
       })
 
@@ -215,6 +216,37 @@ export function ImportContent() {
       }, 1500)
     } finally {
       setIsImporting(false)
+    }
+  }
+
+  const handleClearData = async () => {
+    try {
+      setIsClearing(true)
+
+      const response = await fetch("/api/admin/pending/clear", {
+        method: "POST",
+      })
+
+      const data = await response.json()
+
+      if (response.ok && data.success) {
+        toast({
+          title: "Success",
+          description: "All pending employees have been cleared",
+          variant: "default",
+        })
+      } else {
+        throw new Error(data.error || "Failed to clear pending employees")
+      }
+    } catch (error) {
+      console.error("Failed to clear data:", error)
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : String(error),
+        variant: "destructive",
+      })
+    } finally {
+      setIsClearing(false)
     }
   }
 
@@ -307,10 +339,32 @@ export function ImportContent() {
     document.body.removeChild(link)
   }
 
+  // Create a simpler CSV template with just name, email, department, position
+  const downloadSimpleTemplate = () => {
+    const headers = "name,email,department,position"
+    const exampleRow = "John Doe,john.doe@example.com,IT,Software Engineer"
+    const csvContent = `${headers}\n${exampleRow}`
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" })
+    const link = document.createElement("a")
+    const url = URL.createObjectURL(blob)
+
+    link.setAttribute("href", url)
+    link.setAttribute("download", "Simple_Employee_Template.csv")
+    link.style.visibility = "hidden"
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold tracking-tight">Import Employees</h1>
+        <Button variant="destructive" size="sm" onClick={handleClearData} disabled={isClearing}>
+          <Trash2 className="mr-2 h-4 w-4" />
+          {isClearing ? "Clearing..." : "Clear All Pending"}
+        </Button>
       </div>
 
       <Tabs defaultValue="upload" className="w-full">
@@ -466,6 +520,18 @@ export function ImportContent() {
                 </AlertDescription>
               </Alert>
 
+              <div className="flex flex-col gap-4">
+                <Button onClick={downloadSimpleTemplate} variant="outline" className="w-full">
+                  <Download className="mr-2 h-4 w-4" />
+                  Download Simple CSV Template (name, email, department, position)
+                </Button>
+
+                <Button onClick={downloadTemplate} className="w-full">
+                  <Download className="mr-2 h-4 w-4" />
+                  Download Full CSV Template (all fields)
+                </Button>
+              </div>
+
               <div className="space-y-6">
                 {Object.entries(templateFields).map(([section, fields], index) => (
                   <div key={section} className="space-y-3">
@@ -505,12 +571,6 @@ export function ImportContent() {
                 ))}
               </div>
             </CardContent>
-            <CardFooter>
-              <Button className="w-full" onClick={downloadTemplate}>
-                <Download className="mr-2 h-4 w-4" />
-                Download CSV Template
-              </Button>
-            </CardFooter>
           </Card>
         </TabsContent>
       </Tabs>
