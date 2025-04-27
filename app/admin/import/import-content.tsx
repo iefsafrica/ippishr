@@ -329,8 +329,9 @@ Brown,Robert,robert.brown@example.com,Operations,Operations Manager`
                 <Info className="h-4 w-4" />
                 <AlertTitle>Import Process</AlertTitle>
                 <AlertDescription>
-                  Imported employees will be added to the existing Pending Employees list in ascending order. Existing
-                  records will not be overwritten.
+                  Imported employees will be added to the existing Pending Employees list in descending order (newest
+                  first). Records with duplicate email addresses will be skipped to prevent overwriting existing
+                  records.
                 </AlertDescription>
               </Alert>
 

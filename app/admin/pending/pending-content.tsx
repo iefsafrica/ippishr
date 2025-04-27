@@ -276,7 +276,9 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Pending Employees</h1>
-          <p className="text-muted-foreground">Review and approve pending employee registrations.</p>
+          <p className="text-sm text-muted-foreground mt-1">
+            Showing newest records first. Imported employees are automatically added to this list.
+          </p>
         </div>
       </div>
 

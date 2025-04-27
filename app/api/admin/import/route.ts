@@ -80,6 +80,9 @@ export async function POST(request: Request) {
   }
 }
 
+// Update the insertRecords function to ensure records are added in descending order
+// and don't override existing records
+
 async function insertRecords(sql, records) {
   let insertedCount = 0
 
@@ -103,6 +106,17 @@ async function insertRecords(sql, records) {
       const department = getField(["department"])
       const position = getField(["position", "rankposition"])
 
+      // Check if email already exists in pending_employees
+      const existingRecord = await sql`
+        SELECT email FROM pending_employees WHERE email = ${email}
+      `
+
+      // Skip if email already exists
+      if (existingRecord.length > 0) {
+        console.log(`Skipping duplicate email: ${email}`)
+        continue
+      }
+
       // Generate a unique registration ID
       const registrationId = `REG-${Date.now()}-${Math.floor(Math.random() * 1000)}`
 
@@ -125,7 +139,8 @@ async function insertRecords(sql, records) {
           position,
           status,
           source,
-          metadata
+          metadata,
+          created_at
         ) VALUES (
           ${registrationId},
           ${surname || "Unknown"},
@@ -135,7 +150,8 @@ async function insertRecords(sql, records) {
           ${position || null},
           'pending_approval',
           'import',
-          ${JSON.stringify(metadata)}
+          ${JSON.stringify(metadata)},
+          NOW()
         )
       `
 
