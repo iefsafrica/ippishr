@@ -14,6 +14,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 // Import the HelpCleanupButton component
 import { HelpCleanupButton } from "./help-cleanup-button"
 import { MigratePendingTableButton } from "./migrate-pending-table-button"
+import { RemoveNameColumnButton } from "./remove-name-column-button"
 
 interface SettingsProps {
   initialSettings?: any
@@ -455,6 +456,10 @@ export function SettingsContent({ initialSettings = {} }: SettingsProps) {
                 <h3 className="text-lg font-medium mb-2">Database Migrations</h3>
                 <p className="text-sm text-muted-foreground mb-4">Update database tables to support new features.</p>
                 <MigratePendingTableButton />
+
+                <div className="mt-4 pt-4 border-t">
+                  <RemoveNameColumnButton />
+                </div>
               </div>
 
               <div className="border-t pt-4 mt-4">
