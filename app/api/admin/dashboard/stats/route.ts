@@ -25,7 +25,7 @@ export async function GET() {
           SELECT
             (SELECT COUNT(*) FROM employees WHERE status != 'deleted') as total_employees,
             (SELECT COUNT(*) FROM employees WHERE status = 'active') as active_employees,
-            (SELECT COUNT(*) FROM registrations WHERE status = 'pending_approval') as pending_registrations,
+            (SELECT COUNT(*) FROM pending_employees WHERE status = 'pending_approval') as pending_registrations,
             (SELECT COUNT(*) FROM document_uploads WHERE verification_status = 'pending') as pending_documents,
             (SELECT COUNT(*) FROM document_uploads WHERE verification_status = 'verified') as verified_documents,
             (SELECT COUNT(*) FROM document_uploads WHERE verification_status = 'rejected') as rejected_documents
@@ -84,6 +84,10 @@ async function checkTablesExist(sql: any) {
       ) as employees_exist,
       EXISTS (
         SELECT FROM information_schema.tables 
+        WHERE table_name = 'pending_employees'
+      ) as pending_employees_exist,
+      EXISTS (
+        SELECT FROM information_schema.tables 
         WHERE table_name = 'registrations'
       ) as registrations_exist,
       EXISTS (
@@ -96,9 +100,10 @@ async function checkTablesExist(sql: any) {
 
     if (result.rows.length === 0) return false
 
-    const { employees_exist, registrations_exist, documents_exist } = result.rows[0]
+    const { employees_exist, pending_employees_exist, registrations_exist, documents_exist } = result.rows[0]
 
-    return employees_exist && registrations_exist && documents_exist
+    // We need at least employees and pending_employees tables to exist
+    return employees_exist && pending_employees_exist
   } catch (error) {
     console.error("Error checking tables:", error)
     return false

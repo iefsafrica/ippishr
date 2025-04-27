@@ -9,6 +9,7 @@ import { RecentEmployeesTable } from "./components/recent-employees-table"
 import { Loader2, AlertCircle, Users, Clock, FileCheck, FileX } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/use-toast"
+import { SetupDashboardTablesButton } from "./components/setup-dashboard-tables-button"
 
 interface DashboardStats {
   totalEmployees: number
@@ -62,14 +63,22 @@ export default function DashboardContent() {
         const statsResponse = await fetch("/api/admin/dashboard/stats")
         if (!statsResponse.ok) {
           console.warn(`Stats API returned ${statsResponse.status}`)
+          throw new Error(`Stats API returned ${statsResponse.status}`)
         }
         const statsData = await statsResponse.json()
         if (statsData.success) {
           setStats(statsData.data)
+        } else {
+          throw new Error("Stats API returned unsuccessful response")
         }
       } catch (statsError) {
         console.error("Error fetching stats:", statsError)
-        // Don't set error state, continue with other data
+        toast({
+          variant: "destructive",
+          title: "Stats Error",
+          description: "Failed to load dashboard statistics.",
+          duration: 5000,
+        })
       }
 
       // Fetch chart data with error handling
@@ -219,16 +228,19 @@ export default function DashboardContent() {
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
       <div className="flex items-center justify-between">
         <h2 className="text-3xl font-bold tracking-tight">Dashboard</h2>
-        <Button variant="outline" size="sm" onClick={handleRefresh} disabled={refreshing}>
-          {refreshing ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Refreshing...
-            </>
-          ) : (
-            "Refresh"
-          )}
-        </Button>
+        <div className="flex space-x-2">
+          <SetupDashboardTablesButton />
+          <Button variant="outline" size="sm" onClick={handleRefresh} disabled={refreshing}>
+            {refreshing ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Refreshing...
+              </>
+            ) : (
+              "Refresh"
+            )}
+          </Button>
+        </div>
       </div>
 
       {error && (
