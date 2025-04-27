@@ -22,8 +22,6 @@ async function tableExists(tableName: string) {
   }
 }
 
-// Update the GET handler to return records in descending order by created_at
-
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url)
@@ -34,10 +32,29 @@ export async function GET(request: Request) {
 
     const offset = (page - 1) * limit
 
-    const sql = neon(process.env.DATABASE_URL!)
+    // Check if DATABASE_URL is configured
+    if (!process.env.DATABASE_URL) {
+      throw new Error("DATABASE_URL environment variable is not configured")
+    }
+
+    // Initialize Neon SQL client
+    const sql = neon(process.env.DATABASE_URL)
+
+    // Check if the table exists
+    const tableExistsResult = await tableExists("pending_employees")
+    if (!tableExistsResult) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "The pending_employees table does not exist in the database",
+          errorCode: "TABLE_NOT_FOUND",
+        },
+        { status: 404 },
+      )
+    }
 
     // Build the query with filters
-    let query = `
+    let queryText = `
       SELECT * FROM pending_employees 
       WHERE 1=1
     `
@@ -45,7 +62,7 @@ export async function GET(request: Request) {
     const params: any[] = []
 
     if (search) {
-      query += ` AND (
+      queryText += ` AND (
         surname ILIKE $${params.length + 1} OR 
         firstname ILIKE $${params.length + 1} OR 
         email ILIKE $${params.length + 1} OR
@@ -54,23 +71,27 @@ export async function GET(request: Request) {
       params.push(`%${search}%`)
     }
 
-    if (status) {
-      query += ` AND status = $${params.length + 1}`
+    if (status && status !== "all") {
+      queryText += ` AND status = $${params.length + 1}`
       params.push(status)
     }
 
     // Add ORDER BY to sort in descending order by created_at
-    query += ` ORDER BY created_at DESC`
+    queryText += ` ORDER BY created_at DESC`
 
     // Add pagination
-    query += ` LIMIT $${params.length + 1} OFFSET $${params.length + 2}`
+    queryText += ` LIMIT $${params.length + 1} OFFSET $${params.length + 2}`
     params.push(limit, offset)
 
-    // Execute the query
-    const result = await sql.query(query, params)
+    console.log("Executing query:", queryText, "with params:", params)
+
+    // Execute the query using neon's tagged template literal
+    const result = await sql.query(queryText, params)
+
+    console.log("Query result:", result.rows.length, "rows returned")
 
     // Get total count for pagination
-    let countQuery = `
+    let countQueryText = `
       SELECT COUNT(*) as total FROM pending_employees 
       WHERE 1=1
     `
@@ -78,7 +99,7 @@ export async function GET(request: Request) {
     const countParams: any[] = []
 
     if (search) {
-      countQuery += ` AND (
+      countQueryText += ` AND (
         surname ILIKE $${countParams.length + 1} OR 
         firstname ILIKE $${countParams.length + 1} OR 
         email ILIKE $${countParams.length + 1} OR
@@ -87,12 +108,12 @@ export async function GET(request: Request) {
       countParams.push(`%${search}%`)
     }
 
-    if (status) {
-      countQuery += ` AND status = $${countParams.length + 1}`
+    if (status && status !== "all") {
+      countQueryText += ` AND status = $${countParams.length + 1}`
       countParams.push(status)
     }
 
-    const countResult = await sql.query(countQuery, countParams)
+    const countResult = await sql.query(countQueryText, countParams)
     const total = Number.parseInt(countResult.rows[0].total)
 
     return NextResponse.json({
@@ -112,7 +133,7 @@ export async function GET(request: Request) {
     return NextResponse.json(
       {
         success: false,
-        error: "Failed to fetch pending employees",
+        error: "Failed to fetch pending employees from database",
         details: error instanceof Error ? error.message : String(error),
       },
       { status: 500 },

@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
-import { Trash2, Loader2 } from "lucide-react"
+import { Trash2 } from "lucide-react"
 import { useToast } from "@/components/ui/use-toast"
 import {
   AlertDialog,
@@ -14,88 +14,80 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { useRouter } from "next/navigation"
 
 export function ClearPendingEmployeesButton() {
+  const [isOpen, setIsOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
-  const [isDialogOpen, setIsDialogOpen] = useState(false)
   const { toast } = useToast()
+  const router = useRouter()
 
   const handleClearData = async () => {
-    setIsLoading(true)
     try {
-      toast({
-        title: "Processing",
-        description: "Clearing pending employees data...",
-      })
+      setIsLoading(true)
 
       const response = await fetch("/api/admin/clear-pending-employees", {
         method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
       })
 
       const data = await response.json()
 
-      if (data.success) {
+      if (response.ok && data.success) {
         toast({
           title: "Success",
-          description: data.message,
-          duration: 5000,
+          description: "All pending employees data has been cleared",
         })
 
-        // Reload the page after a short delay to refresh all data
-        setTimeout(() => {
-          window.location.reload()
-        }, 2000)
+        // Close the dialog
+        setIsOpen(false)
+
+        // Refresh the page to show the cleared data
+        router.refresh()
       } else {
-        throw new Error(data.error || data.details || "Failed to clear pending employees data")
+        throw new Error(data.error || "Failed to clear data")
       }
     } catch (error) {
-      console.error("Error clearing pending employees data:", error)
+      console.error("Error clearing data:", error)
       toast({
         title: "Error",
-        description: error instanceof Error ? error.message : "An unknown error occurred",
+        description: error instanceof Error ? error.message : "Failed to clear data",
         variant: "destructive",
-        duration: 5000,
       })
     } finally {
       setIsLoading(false)
-      setIsDialogOpen(false)
     }
   }
 
   return (
     <>
-      <Button variant="destructive" onClick={() => setIsDialogOpen(true)} className="gap-2" size="sm">
-        <Trash2 className="h-4 w-4" />
-        Clear Pending Employees
+      <Button variant="destructive" size="sm" onClick={() => setIsOpen(true)} disabled={isLoading}>
+        <Trash2 className="mr-2 h-4 w-4" />
+        {isLoading ? "Clearing..." : "Clear Pending Employees"}
       </Button>
 
-      <AlertDialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+      <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Clear Pending Employees?</AlertDialogTitle>
+            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
             <AlertDialogDescription>
-              This action will permanently delete all pending employee records from the system. This action cannot be
+              This action will permanently delete all pending employees data from the database. This action cannot be
               undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={isLoading}>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={(e) => {
                 e.preventDefault()
                 handleClearData()
               }}
               disabled={isLoading}
-              className="bg-red-600 hover:bg-red-700 focus:ring-red-600"
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {isLoading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Clearing...
-                </>
-              ) : (
-                "Yes, clear pending employees"
-              )}
+              {isLoading ? "Clearing..." : "Clear All Data"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

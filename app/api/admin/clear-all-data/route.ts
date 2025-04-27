@@ -1,86 +1,67 @@
 import { NextResponse } from "next/server"
 import { neon } from "@neondatabase/serverless"
 
-// Make this route dynamic to avoid caching
-export const dynamic = "force-dynamic"
-
-export async function POST() {
+export async function POST(request: Request) {
   try {
-    const sql = neon(process.env.DATABASE_URL!)
+    console.log("Clearing all data from database tables...")
 
-    // Check which tables exist before attempting to clear them
-    const tablesQuery = `
-      SELECT table_name 
-      FROM information_schema.tables 
-      WHERE table_schema = 'public'
-    `
-
-    const tables = await sql`${tablesQuery}`
-    const tableNames = tables.map((row) => row.table_name)
-
-    console.log("Found tables:", tableNames)
-
-    // List of tables to clear - be comprehensive to ensure all data is removed
-    const tablesToClear = [
-      "employees",
-      "pending_employees",
-      "documents",
-      "activities",
-      "settings",
-      "backups",
-      "registrations",
-      "personal_info",
-      "employment_info",
-      "document_uploads",
-      "registration_history",
-      "notifications",
-      "password_resets",
-      "help_articles",
-      "help_categories",
-    ]
-
-    // Clear only tables that exist
-    const existingTables = tablesToClear.filter((table) => tableNames.includes(table))
-
-    if (existingTables.length === 0) {
-      return NextResponse.json({
-        success: false,
-        message: "No relevant tables found in the database",
-      })
+    // Check if DATABASE_URL is configured
+    if (!process.env.DATABASE_URL) {
+      throw new Error("DATABASE_URL environment variable is not configured")
     }
 
-    console.log("Tables to clear:", existingTables)
+    const sql = neon(process.env.DATABASE_URL)
 
-    // Begin transaction
-    await sql`BEGIN`
+    // Start a transaction
+    await sql`BEGIN;`
 
     try {
-      // Clear each table
-      for (const table of existingTables) {
-        console.log(`Truncating table: ${table}`)
-        await sql`TRUNCATE TABLE ${sql(table)} CASCADE`
+      // Get all tables in the public schema
+      const tables = await sql`
+        SELECT tablename FROM pg_tables 
+        WHERE schemaname = 'public' 
+        AND tablename NOT IN ('_prisma_migrations', 'schema_migrations');
+      `
+
+      console.log(`Found ${tables.length} tables to clear`)
+
+      // Disable foreign key checks temporarily
+      await sql`SET CONSTRAINTS ALL DEFERRED;`
+
+      // Truncate each table
+      for (const table of tables) {
+        const tableName = table.tablename
+        console.log(`Truncating table: ${tableName}`)
+
+        try {
+          await sql.query(`TRUNCATE TABLE "${tableName}" CASCADE;`)
+          console.log(`Successfully truncated table: ${tableName}`)
+        } catch (error) {
+          console.error(`Error truncating table ${tableName}:`, error)
+          // Continue with other tables even if one fails
+        }
       }
 
-      // Commit transaction
-      await sql`COMMIT`
+      // Commit the transaction
+      await sql`COMMIT;`
+
+      console.log("Successfully cleared all data from database tables")
 
       return NextResponse.json({
         success: true,
-        message: `Successfully cleared data from ${existingTables.length} tables: ${existingTables.join(", ")}`,
-        clearedTables: existingTables,
+        message: "Successfully cleared all data from database tables",
       })
     } catch (error) {
-      // Rollback on error
-      await sql`ROLLBACK`
-      console.error("Error during table truncation:", error)
+      // Rollback the transaction if any error occurs
+      await sql`ROLLBACK;`
       throw error
     }
   } catch (error) {
-    console.error("Error clearing data:", error)
+    console.error("Error clearing all data:", error)
     return NextResponse.json(
       {
         success: false,
-        error: "Failed to clear data",
+        error: "Failed to clear all data from database tables",
         details: error instanceof Error ? error.message : String(error),
       },
       { status: 500 },

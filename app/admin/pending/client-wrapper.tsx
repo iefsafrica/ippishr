@@ -8,10 +8,10 @@ import { Button } from "@/components/ui/button"
 import { useRouter } from "next/navigation"
 import { useToast } from "@/components/ui/use-toast"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 
-// Enable debug mode in development
-const DEBUG_MODE = process.env.NODE_ENV === "development" || true
+// Disable mock data fallback
+const USE_MOCK_FALLBACK = false
 
 export default function ClientWrapper() {
   const [loading, setLoading] = useState(true)
@@ -64,56 +64,15 @@ export default function ClientWrapper() {
     }
   }
 
-  // Load mock data as a fallback
-  const loadMockData = async (page = 1, limit = 10) => {
-    try {
-      setLoading(true)
-      console.log("Using mock data fallback")
-      const response = await fetch(`/api/admin/pending/mock?page=${page}&limit=${limit}`)
-      const data = await response.json()
-
-      if (data.success) {
-        setPendingEmployees(data.data.pendingEmployees)
-        setPagination(data.data.pagination)
-        setUsingMockData(true)
-        return true
-      } else {
-        throw new Error(data.error || "Failed to load mock data")
-      }
-    } catch (error) {
-      console.error("Failed to load mock data:", error)
-      return false
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const loadPendingEmployees = async (page = 1, limit = 10, search = "", status = "all", useFallback = false) => {
+  // Load pending employees from database
+  const loadPendingEmployees = async (page = 1, limit = 10, search = "", status = "all") => {
     setLoading(true)
-
-    // Reset retry count when explicitly called (not from fallback)
-    if (!useFallback) {
-      setRetryCount(0)
-      setError(null)
-      setErrorDetails(null)
-      setErrorCode(null)
-    }
+    setError(null)
+    setErrorDetails(null)
+    setErrorCode(null)
+    setRetryCount(0)
 
     try {
-      // If we're using fallback or have already tried the real API and failed
-      if (useFallback || retryCount > 1) {
-        await loadMockData(page, limit)
-
-        if (!useFallback) {
-          toast({
-            title: "Using Demo Data",
-            description: "Showing demo data because the database connection failed.",
-            variant: "warning",
-          })
-        }
-        return
-      }
-
       // Build query parameters
       const params = new URLSearchParams()
       if (search) params.append("search", search)
@@ -167,23 +126,15 @@ export default function ClientWrapper() {
       setError(error instanceof Error ? error.message : String(error))
       setErrorDetails(error instanceof Error && error.stack ? error.stack : null)
 
-      // Increment retry count
-      setRetryCount((prev) => prev + 1)
+      // Show error toast
+      toast({
+        title: "Database Error",
+        description: "Failed to fetch data from database. Please check your database connection.",
+        variant: "destructive",
+      })
 
-      // If we've tried once and failed, use mock data
-      if (retryCount >= 0 && !useFallback) {
-        console.log("Retrying with mock data")
-        loadPendingEmployees(page, limit, search, status, true)
-        return
-      }
-
-      if (!useFallback) {
-        toast({
-          title: "Error",
-          description: error instanceof Error ? error.message : String(error),
-          variant: "destructive",
-        })
-      }
+      // Set empty data instead of using mock data
+      setPendingEmployees([])
     } finally {
       setLoading(false)
     }
@@ -257,51 +208,15 @@ export default function ClientWrapper() {
     }
   }
 
-  if (usingMockData) {
-    return (
-      <>
-        <Alert variant="warning" className="mb-6">
-          <AlertCircle className="h-4 w-4" />
-          <AlertTitle>Using Demo Data</AlertTitle>
-          <AlertDescription className="space-y-4">
-            <p>Showing demo data because the database connection failed.</p>
-            <div className="flex flex-wrap gap-3">
-              <Button onClick={() => loadPendingEmployees()} variant="outline" size="sm">
-                <RefreshCw className="mr-2 h-4 w-4" /> Try Real Data
-              </Button>
-              <Button onClick={runDiagnostics} variant="outline" size="sm">
-                <Bug className="mr-2 h-4 w-4" /> Run Diagnostics
-              </Button>
-            </div>
-          </AlertDescription>
-        </Alert>
-
-        <PendingContent
-          pendingEmployees={pendingEmployees}
-          pagination={pagination}
-          onPageChange={(page) => loadPendingEmployees(page, 10, "", "all", true)}
-          onRefresh={() => loadPendingEmployees(1, 10, "", "all", true)}
-        />
-      </>
-    )
-  }
-
   if (error) {
     return (
       <div className="space-y-6">
         <Alert variant="destructive" className="mb-6">
           <AlertCircle className="h-4 w-4" />
-          <AlertTitle>Error</AlertTitle>
+          <AlertTitle>Database Connection Error</AlertTitle>
           <AlertDescription className="space-y-4">
             <p>{error}</p>
-            {errorDetails && DEBUG_MODE && (
-              <details className="mt-2 text-sm">
-                <summary className="font-medium">Error details</summary>
-                <pre className="mt-2 whitespace-pre-wrap rounded bg-slate-950 p-4 text-xs text-white">
-                  {errorDetails}
-                </pre>
-              </details>
-            )}
+            <p>Unable to connect to the database. Please check your database connection settings.</p>
           </AlertDescription>
         </Alert>
 
@@ -309,7 +224,6 @@ export default function ClientWrapper() {
           <TabsList>
             <TabsTrigger value="actions">Actions</TabsTrigger>
             <TabsTrigger value="diagnostics">Diagnostics</TabsTrigger>
-            {DEBUG_MODE && <TabsTrigger value="debug">Debug Info</TabsTrigger>}
           </TabsList>
 
           <TabsContent value="actions" className="space-y-4">
@@ -345,9 +259,6 @@ export default function ClientWrapper() {
                   <Button onClick={handleSeedData} variant="outline">
                     Seed Test Data
                   </Button>
-                  <Button onClick={() => loadPendingEmployees(1, 10, "", "all", true)} variant="outline">
-                    Use Demo Data
-                  </Button>
                 </div>
               </CardContent>
             </Card>
@@ -378,44 +289,6 @@ export default function ClientWrapper() {
               </CardContent>
             </Card>
           </TabsContent>
-
-          {DEBUG_MODE && (
-            <TabsContent value="debug">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Debug Information</CardTitle>
-                  <CardDescription>Technical details for troubleshooting</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    <div>
-                      <h3 className="font-medium mb-1">Environment</h3>
-                      <p className="text-sm text-muted-foreground">Mode: {process.env.NODE_ENV || "unknown"}</p>
-                    </div>
-
-                    <div>
-                      <h3 className="font-medium mb-1">Database Status</h3>
-                      <p className="text-sm text-muted-foreground">Connection: {dbConnectionStatus}</p>
-                    </div>
-
-                    <div>
-                      <h3 className="font-medium mb-1">API Status</h3>
-                      <p className="text-sm text-muted-foreground">Retry Count: {retryCount}</p>
-                    </div>
-                  </div>
-                </CardContent>
-                <CardFooter>
-                  <Button
-                    onClick={() => console.log("Debug state:", { error, errorDetails, errorCode, debugInfo })}
-                    variant="outline"
-                    size="sm"
-                  >
-                    Log Debug Info to Console
-                  </Button>
-                </CardFooter>
-              </Card>
-            </TabsContent>
-          )}
         </Tabs>
       </div>
     )
@@ -426,7 +299,7 @@ export default function ClientWrapper() {
       <div className="flex justify-center items-center h-[400px]">
         <div className="flex flex-col items-center gap-2">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          <p className="text-sm text-muted-foreground">Loading pending employees...</p>
+          <p className="text-sm text-muted-foreground">Loading pending employees from database...</p>
         </div>
       </div>
     )
