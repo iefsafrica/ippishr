@@ -39,15 +39,23 @@ export async function GET(request: Request) {
       )
     }
 
-    // Log database URL (partially masked for security)
-    const dbUrlMasked = process.env.DATABASE_URL
-      ? `${process.env.DATABASE_URL.split("@")[0].substring(0, 15)}...`
-      : "Not available"
-    console.log(`Database URL: ${dbUrlMasked}`)
-
-    // Initialize database connection
+    // Initialize database connection with error handling
     console.log("Initializing database connection")
-    const sql = neon(process.env.DATABASE_URL)
+    let sql
+    try {
+      sql = neon(process.env.DATABASE_URL)
+    } catch (connInitError) {
+      console.error("Failed to initialize database connection:", connInitError)
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Failed to initialize database connection",
+          details: connInitError instanceof Error ? connInitError.message : String(connInitError),
+          errorCode: "DB_INIT_ERROR",
+        },
+        { status: 500 },
+      )
+    }
 
     // Test connection with a simple query
     console.log("Testing database connection...")
@@ -64,6 +72,7 @@ export async function GET(request: Request) {
           { status: 500 },
         )
       }
+      console.log("Database connection successful")
     } catch (connError) {
       console.error("Database connection error:", connError)
       return NextResponse.json(
@@ -105,108 +114,148 @@ export async function GET(request: Request) {
 
     console.log(`Query params: search=${search}, status=${status}, page=${page}, limit=${limit}`)
 
-    // Build the query with filters
-    const whereConditions = []
-    const params = []
-    let paramIndex = 1
-
-    // Add search filter
-    if (search) {
-      whereConditions.push(
-        `(name ILIKE $${paramIndex} OR email ILIKE $${paramIndex} OR registration_id ILIKE $${paramIndex})`,
-      )
-      params.push(`%${search}%`)
-      paramIndex++
-    }
-
-    // Add status filter
-    if (status !== "all") {
-      whereConditions.push(`status = $${paramIndex}`)
-      params.push(status)
-      paramIndex++
-    }
-
-    const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(" AND ")}` : ""
-
-    // Get total count for pagination
-    console.log("Executing count query")
-    const countQuery = `
-      SELECT COUNT(*) as total
-      FROM pending_employees
-      ${whereClause}
-    `
-
-    let countResult
+    // Use a simpler query approach with better error handling
     try {
-      countResult = await sql.query(countQuery, ...params)
-    } catch (countError) {
-      console.error("Error executing count query:", countError)
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Failed to count pending employees",
-          details: countError instanceof Error ? countError.message : String(countError),
-          errorCode: "COUNT_QUERY_FAILED",
+      // Get total count for pagination
+      console.log("Executing count query")
+      let countQuery
+      const countParams = []
+
+      if (search && status !== "all") {
+        countQuery = await sql`
+          SELECT COUNT(*) as total
+          FROM pending_employees
+          WHERE (name ILIKE ${"%" + search + "%"} OR email ILIKE ${"%" + search + "%"} OR registration_id ILIKE ${"%" + search + "%"})
+          AND status = ${status}
+        `
+      } else if (search) {
+        countQuery = await sql`
+          SELECT COUNT(*) as total
+          FROM pending_employees
+          WHERE (name ILIKE ${"%" + search + "%"} OR email ILIKE ${"%" + search + "%"} OR registration_id ILIKE ${"%" + search + "%"})
+        `
+      } else if (status !== "all") {
+        countQuery = await sql`
+          SELECT COUNT(*) as total
+          FROM pending_employees
+          WHERE status = ${status}
+        `
+      } else {
+        countQuery = await sql`
+          SELECT COUNT(*) as total
+          FROM pending_employees
+        `
+      }
+
+      const total = Number.parseInt(countQuery[0].total)
+      const totalPages = Math.ceil(total / limit)
+
+      console.log(`Found ${total} total records, ${totalPages} pages`)
+
+      // Main query with pagination
+      console.log("Executing main query")
+      let result
+
+      if (search && status !== "all") {
+        result = await sql`
+          SELECT 
+            id, 
+            registration_id as "registrationId", 
+            name, 
+            email, 
+            department, 
+            position, 
+            status, 
+            submission_date as "submissionDate",
+            created_at as "createdAt",
+            updated_at as "updatedAt"
+          FROM pending_employees
+          WHERE (name ILIKE ${"%" + search + "%"} OR email ILIKE ${"%" + search + "%"} OR registration_id ILIKE ${"%" + search + "%"})
+          AND status = ${status}
+          ORDER BY submission_date DESC
+          LIMIT ${limit} OFFSET ${offset}
+        `
+      } else if (search) {
+        result = await sql`
+          SELECT 
+            id, 
+            registration_id as "registrationId", 
+            name, 
+            email, 
+            department, 
+            position, 
+            status, 
+            submission_date as "submissionDate",
+            created_at as "createdAt",
+            updated_at as "updatedAt"
+          FROM pending_employees
+          WHERE (name ILIKE ${"%" + search + "%"} OR email ILIKE ${"%" + search + "%"} OR registration_id ILIKE ${"%" + search + "%"})
+          ORDER BY submission_date DESC
+          LIMIT ${limit} OFFSET ${offset}
+        `
+      } else if (status !== "all") {
+        result = await sql`
+          SELECT 
+            id, 
+            registration_id as "registrationId", 
+            name, 
+            email, 
+            department, 
+            position, 
+            status, 
+            submission_date as "submissionDate",
+            created_at as "createdAt",
+            updated_at as "updatedAt"
+          FROM pending_employees
+          WHERE status = ${status}
+          ORDER BY submission_date DESC
+          LIMIT ${limit} OFFSET ${offset}
+        `
+      } else {
+        result = await sql`
+          SELECT 
+            id, 
+            registration_id as "registrationId", 
+            name, 
+            email, 
+            department, 
+            position, 
+            status, 
+            submission_date as "submissionDate",
+            created_at as "createdAt",
+            updated_at as "updatedAt"
+          FROM pending_employees
+          ORDER BY submission_date DESC
+          LIMIT ${limit} OFFSET ${offset}
+        `
+      }
+
+      console.log(`Retrieved ${result.length} records`)
+
+      return NextResponse.json({
+        success: true,
+        data: {
+          pendingEmployees: result,
+          pagination: {
+            page,
+            limit,
+            total,
+            totalPages,
+          },
         },
-        { status: 500 },
-      )
-    }
-
-    const total = Number.parseInt(countResult.rows[0].total)
-    const totalPages = Math.ceil(total / limit)
-
-    console.log(`Found ${total} total records, ${totalPages} pages`)
-
-    // Main query with pagination
-    console.log("Executing main query")
-    const query = `
-      SELECT 
-        id, 
-        registration_id as "registrationId", 
-        name, 
-        email, 
-        department, 
-        position, 
-        status, 
-        submission_date as "submissionDate",
-        created_at as "createdAt",
-        updated_at as "updatedAt"
-      FROM pending_employees
-      ${whereClause}
-      ORDER BY submission_date DESC
-      LIMIT ${limit} OFFSET ${offset}
-    `
-
-    let result
-    try {
-      result = await sql.query(query, ...params)
+      })
     } catch (queryError) {
-      console.error("Error executing main query:", queryError)
+      console.error("Error executing query:", queryError)
       return NextResponse.json(
         {
           success: false,
           error: "Failed to query pending employees",
           details: queryError instanceof Error ? queryError.message : String(queryError),
-          errorCode: "MAIN_QUERY_FAILED",
+          errorCode: "QUERY_FAILED",
         },
         { status: 500 },
       )
     }
-
-    console.log(`Retrieved ${result.rows.length} records`)
-
-    return NextResponse.json({
-      success: true,
-      data: {
-        pendingEmployees: result.rows,
-        pagination: {
-          page,
-          limit,
-          total,
-          totalPages,
-        },
-      },
-    })
   } catch (error) {
     console.error("Pending employees error:", error)
     return NextResponse.json(

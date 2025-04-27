@@ -64,8 +64,29 @@ export default function ClientWrapper() {
     }
   }
 
-  // Update the loadPendingEmployees function to reset the retry count when explicitly called
-  // This will ensure we always try real data first when the user clicks refresh
+  // Load mock data as a fallback
+  const loadMockData = async (page = 1, limit = 10) => {
+    try {
+      setLoading(true)
+      console.log("Using mock data fallback")
+      const response = await fetch(`/api/admin/pending/mock?page=${page}&limit=${limit}`)
+      const data = await response.json()
+
+      if (data.success) {
+        setPendingEmployees(data.data.pendingEmployees)
+        setPagination(data.data.pagination)
+        setUsingMockData(true)
+        return true
+      } else {
+        throw new Error(data.error || "Failed to load mock data")
+      }
+    } catch (error) {
+      console.error("Failed to load mock data:", error)
+      return false
+    } finally {
+      setLoading(false)
+    }
+  }
 
   const loadPendingEmployees = async (page = 1, limit = 10, search = "", status = "all", useFallback = false) => {
     setLoading(true)
@@ -81,24 +102,16 @@ export default function ClientWrapper() {
     try {
       // If we're using fallback or have already tried the real API and failed
       if (useFallback || retryCount > 1) {
-        console.log("Using mock data fallback")
-        const response = await fetch(`/api/admin/pending/mock?page=${page}&limit=${limit}`)
-        const data = await response.json()
+        await loadMockData(page, limit)
 
-        if (data.success) {
-          setPendingEmployees(data.data.pendingEmployees)
-          setPagination(data.data.pagination)
-          setUsingMockData(true)
-
-          if (!useFallback) {
-            toast({
-              title: "Using Demo Data",
-              description: "Showing demo data because the database connection failed.",
-              variant: "warning",
-            })
-          }
-          return
+        if (!useFallback) {
+          toast({
+            title: "Using Demo Data",
+            description: "Showing demo data because the database connection failed.",
+            variant: "warning",
+          })
         }
+        return
       }
 
       // Build query parameters
@@ -124,12 +137,13 @@ export default function ClientWrapper() {
       // Log the response status
       console.log(`Response status: ${response.status}`)
 
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.error || `Server error: ${response.status}`)
+      }
+
       const data = await response.json()
       console.log("Response data:", data)
-
-      if (!response.ok) {
-        throw new Error(data.error || `Failed to fetch pending employees: ${response.status}`)
-      }
 
       if (data.success) {
         setPendingEmployees(data.data.pendingEmployees)
@@ -147,8 +161,8 @@ export default function ClientWrapper() {
       // Increment retry count
       setRetryCount((prev) => prev + 1)
 
-      // If we've tried twice and still failed, use mock data
-      if (retryCount >= 1 && !useFallback) {
+      // If we've tried once and failed, use mock data
+      if (retryCount >= 0 && !useFallback) {
         console.log("Retrying with mock data")
         loadPendingEmployees(page, limit, search, status, true)
         return
