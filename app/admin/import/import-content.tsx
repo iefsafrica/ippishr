@@ -252,25 +252,107 @@ export function ImportContent() {
   }
 
   const downloadTemplate = () => {
-    // Create header row
-    const allFields = [
-      ...templateFields.verification,
-      ...templateFields.personalInfo,
-      ...templateFields.employmentInfo,
-      ...templateFields.declaration,
-    ]
+    // Create header row with all fields from the database schema
+    const headers = [
+      // Verification fields
+      "BVN",
+      "NIN",
 
-    const headers = allFields.map((field) => field.name).join(",")
+      // Personal Information fields
+      "Title",
+      "Surname",
+      "FirstName",
+      "OtherNames",
+      "PhoneNumber",
+      "Email",
+      "DateOfBirth",
+      "Sex",
+      "MaritalStatus",
+      "StateOfOrigin",
+      "LGA",
+      "StateOfResidence",
+      "AddressStateOfResidence",
+      "NextOfKinName",
+      "NextOfKinRelationship",
+      "NextOfKinPhoneNumber",
+      "NextOfKinAddress",
 
-    // Create example row
-    const exampleRow = allFields
-      .map((field) => {
-        if (field.name === "Email") return "employee@example.com"
-        if (field.name === "DateOfBirth" || field.name === "DateOfFirstAppointment") return "1990-01-01"
-        if (field.name === "Declaration") return "true"
-        return ""
-      })
-      .join(",")
+      // Employment Information fields
+      "EmploymentIdNo",
+      "ServiceNo",
+      "FileNo",
+      "RankPosition",
+      "Department",
+      "Organization",
+      "EmploymentType",
+      "ProbationPeriod",
+      "WorkLocation",
+      "DateOfFirstAppointment",
+      "GL",
+      "Step",
+      "SalaryStructure",
+      "Cadre",
+      "NameOfBank",
+      "AccountNumber",
+      "PFAName",
+      "RSAPIN",
+      "EducationalBackground",
+      "Certifications",
+
+      // Declaration
+      "Declaration",
+    ].join(",")
+
+    // Create example row with sample data
+    const exampleRow = [
+      // Verification fields
+      "22222222222",
+      "12345678901",
+
+      // Personal Information fields
+      "Mr",
+      "Doe",
+      "John",
+      "Smith",
+      "08012345678",
+      "john.doe@example.com",
+      "1990-01-01",
+      "Male",
+      "Married",
+      "Lagos",
+      "Ikeja",
+      "Lagos",
+      "123 Main Street, Ikeja, Lagos",
+      "Jane Doe",
+      "Spouse",
+      "08087654321",
+      "123 Main Street, Ikeja, Lagos",
+
+      // Employment Information fields
+      "EMP001",
+      "SVC001",
+      "FILE001",
+      "Senior Officer",
+      "IT",
+      "Ministry of Technology",
+      "Permanent",
+      "None",
+      "Headquarters",
+      "2020-01-01",
+      "10",
+      "5",
+      "CONPSS",
+      "Senior",
+      "First Bank",
+      "1234567890",
+      "Premium Pension",
+      "PEN123456789012",
+      "BSc Computer Science, University of Lagos",
+      "CISCO, Microsoft",
+
+      // Declaration
+      "true",
+    ].join(",")
 
     // Combine and create CSV content
     const csvContent = `${headers}\n${exampleRow}`
@@ -503,19 +585,19 @@ Robert Brown,robert.brown@example.com,Operations,Operations Manager`
               </Alert>
 
               <div className="flex flex-col gap-4">
-                <Button onClick={downloadWorkingSample} variant="default" className="w-full">
+                <Button onClick={downloadTemplate} variant="default" className="w-full">
                   <Download className="mr-2 h-4 w-4" />
-                  Download Working Sample CSV (Recommended)
+                  Download Full CSV Template (Recommended)
+                </Button>
+
+                <Button onClick={downloadWorkingSample} variant="outline" className="w-full">
+                  <Download className="mr-2 h-4 w-4" />
+                  Download Working Sample CSV
                 </Button>
 
                 <Button onClick={downloadSimpleTemplate} variant="outline" className="w-full">
                   <Download className="mr-2 h-4 w-4" />
                   Download Simple CSV Template (name, email, department, position)
-                </Button>
-
-                <Button onClick={downloadTemplate} variant="outline" className="w-full">
-                  <Download className="mr-2 h-4 w-4" />
-                  Download Full CSV Template (all fields)
                 </Button>
               </div>
 

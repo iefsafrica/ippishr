@@ -124,9 +124,20 @@ async function insertPendingEmployees(records: any[], nameField: string, emailFi
           k.toLowerCase() === "job title" ||
           k.toLowerCase() === "jobtitle" ||
           k.toLowerCase() === "title" ||
-          k.toLowerCase() === "role",
+          k.toLowerCase() === "role" ||
+          k.toLowerCase() === "rankposition",
       )
       const position = positionField ? record[positionField] : ""
+
+      // Extract additional fields from the full CSV template
+      const metadata: Record<string, any> = {}
+
+      // Process all fields in the record
+      for (const [key, value] of Object.entries(record)) {
+        if (key !== nameField && key !== emailField && key !== departmentField && key !== positionField) {
+          metadata[key] = value
+        }
+      }
 
       // Insert into pending_employees table
       await sql`
@@ -136,8 +147,17 @@ async function insertPendingEmployees(records: any[], nameField: string, emailFi
           department, 
           position, 
           status, 
-          source
-        ) VALUES (${name}, ${email}, ${department}, ${position}, 'pending_approval', 'import')
+          source,
+          metadata
+        ) VALUES (
+          ${name}, 
+          ${email}, 
+          ${department}, 
+          ${position}, 
+          'pending_approval', 
+          'import',
+          ${JSON.stringify(metadata)}
+        )
       `
 
       insertedCount++

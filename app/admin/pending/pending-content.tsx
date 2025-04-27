@@ -33,6 +33,35 @@ interface PendingEmployee {
   createdAt?: string
   updatedAt?: string
   missingFields?: string[]
+  bvn?: string
+  nin?: string
+  title?: string
+  surname?: string
+  firstName?: string
+  otherNames?: string
+  phoneNumber?: string
+  dateOfBirth?: string
+  sex?: string
+  maritalStatus?: string
+  stateOfOrigin?: string
+  lga?: string
+  employmentIdNo?: string
+  serviceNo?: string
+  fileNo?: string
+  rankPosition?: string
+  organization?: string
+  employmentType?: string
+  workLocation?: string
+  dateOfFirstAppointment?: string
+  gl?: string
+  step?: string
+  salaryStructure?: string
+  cadre?: string
+  nameOfBank?: string
+  accountNumber?: string
+  pfaName?: string
+  rsapin?: string
+  source?: string
 }
 
 interface PaginationInfo {
@@ -276,13 +305,31 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
                           <div>
                             <div className="font-medium">{employee.name}</div>
                             <div className="text-sm text-muted-foreground">{employee.email}</div>
+                            {employee.phoneNumber && (
+                              <div className="text-xs text-muted-foreground">{employee.phoneNumber}</div>
+                            )}
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell>{employee.department}</TableCell>
-                      <TableCell>{employee.position}</TableCell>
+                      <TableCell>
+                        {employee.department}
+                        {employee.organization && employee.department !== employee.organization && (
+                          <div className="text-xs text-muted-foreground">{employee.organization}</div>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        {employee.position || employee.rankPosition}
+                        {employee.employmentType && (
+                          <div className="text-xs text-muted-foreground">{employee.employmentType}</div>
+                        )}
+                      </TableCell>
                       <TableCell>{getStatusBadge(employee.status)}</TableCell>
-                      <TableCell>{new Date(employee.submissionDate).toLocaleDateString()}</TableCell>
+                      <TableCell>
+                        {new Date(employee.submissionDate).toLocaleDateString()}
+                        {employee.source && (
+                          <div className="text-xs text-muted-foreground">Source: {employee.source}</div>
+                        )}
+                      </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-1">
                           <Button

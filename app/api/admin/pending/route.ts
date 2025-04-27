@@ -168,7 +168,9 @@ export async function GET(request: Request) {
             status, 
             submission_date as "submissionDate",
             created_at as "createdAt",
-            updated_at as "updatedAt"
+            updated_at as "updatedAt",
+            source,
+            metadata
           FROM pending_employees
           WHERE (name ILIKE ${"%" + search + "%"} OR email ILIKE ${"%" + search + "%"} OR registration_id ILIKE ${"%" + search + "%"})
           AND status = ${status}
@@ -187,7 +189,9 @@ export async function GET(request: Request) {
             status, 
             submission_date as "submissionDate",
             created_at as "createdAt",
-            updated_at as "updatedAt"
+            updated_at as "updatedAt",
+            source,
+            metadata
           FROM pending_employees
           WHERE (name ILIKE ${"%" + search + "%"} OR email ILIKE ${"%" + search + "%"} OR registration_id ILIKE ${"%" + search + "%"})
           ORDER BY submission_date DESC
@@ -205,7 +209,9 @@ export async function GET(request: Request) {
             status, 
             submission_date as "submissionDate",
             created_at as "createdAt",
-            updated_at as "updatedAt"
+            updated_at as "updatedAt",
+            source,
+            metadata
           FROM pending_employees
           WHERE status = ${status}
           ORDER BY submission_date DESC
@@ -223,7 +229,9 @@ export async function GET(request: Request) {
             status, 
             submission_date as "submissionDate",
             created_at as "createdAt",
-            updated_at as "updatedAt"
+            updated_at as "updatedAt",
+            source,
+            metadata
           FROM pending_employees
           ORDER BY submission_date DESC
           LIMIT ${limit} OFFSET ${offset}
@@ -232,10 +240,30 @@ export async function GET(request: Request) {
 
       console.log(`Retrieved ${result.length} records`)
 
+      // Process the results to extract metadata fields
+      const processedResults = result.map((record) => {
+        const processed = { ...record }
+
+        // If metadata exists, extract its fields to the top level
+        if (record.metadata) {
+          try {
+            const metadata = typeof record.metadata === "string" ? JSON.parse(record.metadata) : record.metadata
+
+            Object.entries(metadata).forEach(([key, value]) => {
+              processed[key] = value
+            })
+          } catch (error) {
+            console.error("Error processing metadata:", error)
+          }
+        }
+
+        return processed
+      })
+
       return NextResponse.json({
         success: true,
         data: {
-          pendingEmployees: result,
+          pendingEmployees: processedResults,
           pagination: {
             page,
             limit,
