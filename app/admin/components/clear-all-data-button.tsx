@@ -23,8 +23,16 @@ export function ClearAllDataButton() {
   const handleClearData = async () => {
     setIsLoading(true)
     try {
+      toast({
+        title: "Processing",
+        description: "Attempting to clear all data...",
+      })
+
       const response = await fetch("/api/admin/clear-all-data", {
         method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
       })
 
       const data = await response.json()
@@ -33,14 +41,15 @@ export function ClearAllDataButton() {
         toast({
           title: "Success",
           description: data.message,
+          duration: 5000,
         })
 
         // Reload the page after a short delay to refresh all data
         setTimeout(() => {
           window.location.reload()
-        }, 1500)
+        }, 2000)
       } else {
-        throw new Error(data.error || "Failed to clear data")
+        throw new Error(data.error || data.details || "Failed to clear data")
       }
     } catch (error) {
       console.error("Error clearing data:", error)
@@ -48,6 +57,7 @@ export function ClearAllDataButton() {
         title: "Error",
         description: error instanceof Error ? error.message : "An unknown error occurred",
         variant: "destructive",
+        duration: 5000,
       })
     } finally {
       setIsLoading(false)
@@ -57,7 +67,7 @@ export function ClearAllDataButton() {
 
   return (
     <>
-      <Button variant="destructive" onClick={() => setIsDialogOpen(true)} className="gap-2">
+      <Button variant="destructive" onClick={() => setIsDialogOpen(true)} className="gap-2" size="sm">
         <Trash2 className="h-4 w-4" />
         Clear All Data
       </Button>

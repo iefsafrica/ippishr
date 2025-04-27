@@ -15,18 +15,28 @@ export async function POST() {
       WHERE table_schema = 'public'
     `
 
-    const tables = await sql.query(tablesQuery)
-    const tableNames = tables.rows.map((row) => row.table_name)
+    const tables = await sql`${tablesQuery}`
+    const tableNames = tables.map((row) => row.table_name)
 
-    // List of tables to clear
+    console.log("Found tables:", tableNames)
+
+    // List of tables to clear - be comprehensive to ensure all data is removed
     const tablesToClear = [
       "employees",
       "pending_employees",
+      "documents",
+      "activities",
+      "settings",
+      "backups",
       "registrations",
       "personal_info",
       "employment_info",
       "document_uploads",
       "registration_history",
+      "notifications",
+      "password_resets",
+      "help_articles",
+      "help_categories",
     ]
 
     // Clear only tables that exist
@@ -39,17 +49,20 @@ export async function POST() {
       })
     }
 
+    console.log("Tables to clear:", existingTables)
+
     // Begin transaction
-    await sql.query("BEGIN")
+    await sql`BEGIN`
 
     try {
       // Clear each table
       for (const table of existingTables) {
-        await sql.query(`TRUNCATE TABLE ${table} CASCADE`)
+        console.log(`Truncating table: ${table}`)
+        await sql`TRUNCATE TABLE ${sql(table)} CASCADE`
       }
 
       // Commit transaction
-      await sql.query("COMMIT")
+      await sql`COMMIT`
 
       return NextResponse.json({
         success: true,
@@ -58,7 +71,8 @@ export async function POST() {
       })
     } catch (error) {
       // Rollback on error
-      await sql.query("ROLLBACK")
+      await sql`ROLLBACK`
+      console.error("Error during table truncation:", error)
       throw error
     }
   } catch (error) {
