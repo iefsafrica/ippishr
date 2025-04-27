@@ -43,6 +43,56 @@ async function getTableColumns(tableName: string) {
   }
 }
 
+// Helper function to safely format date fields in the result
+function formatDateFields(rows: any[]) {
+  return rows.map((row) => {
+    const formattedRow = { ...row }
+
+    // Format date fields if they exist
+    if (formattedRow.submissionDate) {
+      try {
+        // Check if it's already a valid date string
+        const date = new Date(formattedRow.submissionDate)
+        if (isNaN(date.getTime())) {
+          formattedRow.submissionDate = null
+        }
+      } catch (e) {
+        formattedRow.submissionDate = null
+      }
+    }
+
+    if (formattedRow.created_at) {
+      try {
+        const date = new Date(formattedRow.created_at)
+        if (isNaN(date.getTime())) {
+          formattedRow.created_at = null
+        } else {
+          formattedRow.createdAt = formattedRow.created_at.toISOString()
+        }
+      } catch (e) {
+        formattedRow.created_at = null
+        formattedRow.createdAt = null
+      }
+    }
+
+    if (formattedRow.updated_at) {
+      try {
+        const date = new Date(formattedRow.updated_at)
+        if (isNaN(date.getTime())) {
+          formattedRow.updated_at = null
+        } else {
+          formattedRow.updatedAt = formattedRow.updated_at.toISOString()
+        }
+      } catch (e) {
+        formattedRow.updated_at = null
+        formattedRow.updatedAt = null
+      }
+    }
+
+    return formattedRow
+  })
+}
+
 export async function GET(request: Request) {
   try {
     console.log("Starting pending employees API request")
@@ -147,6 +197,9 @@ export async function GET(request: Request) {
 
     console.log("Query result:", result.rows.length, "rows returned")
 
+    // Format date fields to ensure they're valid
+    const formattedRows = formatDateFields(result.rows)
+
     // Get total count for pagination
     let countQueryText = `
       SELECT COUNT(*) as total FROM pending_employees 
@@ -199,7 +252,7 @@ export async function GET(request: Request) {
     return NextResponse.json({
       success: true,
       data: {
-        pendingEmployees: result.rows,
+        pendingEmployees: formattedRows,
         pagination: {
           total,
           page,

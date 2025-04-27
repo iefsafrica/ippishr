@@ -1,164 +1,139 @@
 import { NextResponse } from "next/server"
 import { pool } from "@/lib/db-connection"
+import { v4 as uuidv4 } from "uuid"
+
+export const dynamic = "force-dynamic"
 
 export async function POST(request: Request) {
   try {
-    console.log("Seeding pending_employees table")
-
     // Check if the table exists
-    const tableExistsResult = await pool.query(`
+    const tableExistsResult = await pool.query(
+      `
       SELECT EXISTS (
         SELECT FROM information_schema.tables 
         WHERE table_schema = 'public'
         AND table_name = 'pending_employees'
       );
-    `)
+    `,
+    )
 
-    const tableExists = tableExistsResult.rows[0].exists
-
-    if (!tableExists) {
-      console.log("Table pending_employees does not exist")
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Table pending_employees does not exist",
-        },
-        { status: 404 },
-      )
+    if (!tableExistsResult.rows[0].exists) {
+      // Create the table if it doesn't exist
+      await pool.query(`
+        CREATE TABLE pending_employees (
+          id SERIAL PRIMARY KEY,
+          registration_id VARCHAR(255),
+          firstname VARCHAR(255),
+          surname VARCHAR(255),
+          email VARCHAR(255),
+          department VARCHAR(255),
+          position VARCHAR(255),
+          status VARCHAR(50),
+          source VARCHAR(50),
+          submission_date TIMESTAMP,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+      `)
     }
-
-    // Get table columns to ensure we're inserting valid columns
-    const columnsResult = await pool.query(`
-      SELECT column_name
-      FROM information_schema.columns 
-      WHERE table_schema = 'public' 
-      AND table_name = 'pending_employees';
-    `)
-
-    const columns = columnsResult.rows.map((row) => row.column_name)
-    console.log("Table columns:", columns)
-
-    // Check if required columns exist
-    const hasFirstname = columns.includes("firstname")
-    const hasSurname = columns.includes("surname")
-    const hasEmail = columns.includes("email")
-    const hasDepartment = columns.includes("department")
-    const hasPosition = columns.includes("position")
-    const hasStatus = columns.includes("status")
-
-    // Build the insert query based on available columns
-    const insertColumns = []
-    const placeholders = []
-    let paramIndex = 1
-
-    if (hasFirstname) {
-      insertColumns.push("firstname")
-      placeholders.push(`$${paramIndex++}`)
-    }
-
-    if (hasSurname) {
-      insertColumns.push("surname")
-      placeholders.push(`$${paramIndex++}`)
-    }
-
-    if (hasEmail) {
-      insertColumns.push("email")
-      placeholders.push(`$${paramIndex++}`)
-    }
-
-    if (hasDepartment) {
-      insertColumns.push("department")
-      placeholders.push(`$${paramIndex++}`)
-    }
-
-    if (hasPosition) {
-      insertColumns.push("position")
-      placeholders.push(`$${paramIndex++}`)
-    }
-
-    if (hasStatus) {
-      insertColumns.push("status")
-      placeholders.push(`$${paramIndex++}`)
-    }
-
-    // Sample data
-    const sampleData = [
-      {
-        firstname: "John",
-        surname: "Doe",
-        email: "john.doe@example.com",
-        department: "IT",
-        position: "Developer",
-        status: "pending",
-      },
-      {
-        firstname: "Jane",
-        surname: "Smith",
-        email: "jane.smith@example.com",
-        department: "HR",
-        position: "Manager",
-        status: "approved",
-      },
-      {
-        firstname: "Michael",
-        surname: "Johnson",
-        email: "michael.johnson@example.com",
-        department: "Finance",
-        position: "Accountant",
-        status: "pending",
-      },
-      {
-        firstname: "Sarah",
-        surname: "Williams",
-        email: "sarah.williams@example.com",
-        department: "Marketing",
-        position: "Specialist",
-        status: "rejected",
-      },
-      {
-        firstname: "Robert",
-        surname: "Brown",
-        email: "robert.brown@example.com",
-        department: "Operations",
-        position: "Director",
-        status: "pending",
-      },
-    ]
 
     // Clear existing data
     await pool.query(`DELETE FROM pending_employees;`)
 
+    // Get current timestamp
+    const now = new Date().toISOString()
+
+    // Sample data
+    const sampleData = [
+      {
+        registration_id: uuidv4(),
+        firstname: "John",
+        surname: "Doe",
+        email: "john.doe@example.com",
+        department: "Human Resources",
+        position: "HR Manager",
+        status: "pending_approval",
+        source: "form",
+        submission_date: now,
+      },
+      {
+        registration_id: uuidv4(),
+        firstname: "Jane",
+        surname: "Smith",
+        email: "jane.smith@example.com",
+        department: "Finance",
+        position: "Accountant",
+        status: "document_verification",
+        source: "form",
+        submission_date: now,
+      },
+      {
+        registration_id: uuidv4(),
+        firstname: "Michael",
+        surname: "Johnson",
+        email: "michael.johnson@example.com",
+        department: "IT",
+        position: "Software Developer",
+        status: "data_incomplete",
+        source: "import",
+        submission_date: now,
+      },
+      {
+        registration_id: uuidv4(),
+        firstname: "Sarah",
+        surname: "Williams",
+        email: "sarah.williams@example.com",
+        department: "Marketing",
+        position: "Marketing Specialist",
+        status: "pending_approval",
+        source: "form",
+        submission_date: now,
+      },
+      {
+        registration_id: uuidv4(),
+        firstname: "Robert",
+        surname: "Brown",
+        email: "robert.brown@example.com",
+        department: "Operations",
+        position: "Operations Manager",
+        status: "approved",
+        source: "import",
+        submission_date: now,
+      },
+    ]
+
     // Insert sample data
-    for (const data of sampleData) {
-      const values = []
-
-      if (hasFirstname) values.push(data.firstname)
-      if (hasSurname) values.push(data.surname)
-      if (hasEmail) values.push(data.email)
-      if (hasDepartment) values.push(data.department)
-      if (hasPosition) values.push(data.position)
-      if (hasStatus) values.push(data.status)
-
-      const query = `
-        INSERT INTO pending_employees (${insertColumns.join(", ")})
-        VALUES (${placeholders.join(", ")})
-      `
-
-      await pool.query(query, values)
+    for (const employee of sampleData) {
+      await pool.query(
+        `
+        INSERT INTO pending_employees (
+          registration_id, firstname, surname, email, department, position, status, source, submission_date
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      `,
+        [
+          employee.registration_id,
+          employee.firstname,
+          employee.surname,
+          employee.email,
+          employee.department,
+          employee.position,
+          employee.status,
+          employee.source,
+          employee.submission_date,
+        ],
+      )
     }
-
-    console.log("Sample data inserted successfully")
 
     return NextResponse.json({
       success: true,
-      message: "Sample data inserted successfully",
+      message: "Seeded pending employees successfully",
     })
   } catch (error) {
-    console.error("Error seeding pending_employees table:", error)
+    console.error("Error seeding pending employees:", error)
     return NextResponse.json(
       {
         success: false,
-        error: "Failed to seed pending_employees table",
+        error: "Failed to seed pending employees",
         details: error instanceof Error ? error.message : String(error),
       },
       { status: 500 },
