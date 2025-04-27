@@ -303,7 +303,10 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
                             <AvatarFallback>{employee.name.substring(0, 2).toUpperCase()}</AvatarFallback>
                           </Avatar>
                           <div>
-                            <div className="font-medium">{employee.name}</div>
+                            <div className="font-medium">
+                              {employee.surname || employee.Surname || employee.metadata?.Surname || ""},{" "}
+                              {employee.firstName || employee.FirstName || employee.metadata?.FirstName || ""}
+                            </div>
                             <div className="text-sm text-muted-foreground">{employee.email}</div>
                             {employee.phoneNumber && (
                               <div className="text-xs text-muted-foreground">{employee.phoneNumber}</div>

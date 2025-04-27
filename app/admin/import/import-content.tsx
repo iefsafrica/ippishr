@@ -254,17 +254,19 @@ export function ImportContent() {
   const downloadTemplate = () => {
     // Create header row with all fields from the database schema
     const headers = [
+      // Required fields first
+      "Surname",
+      "FirstName",
+      "Email",
+
       // Verification fields
       "BVN",
       "NIN",
 
-      // Personal Information fields
+      // Rest of Personal Information fields
       "Title",
-      "Surname",
-      "FirstName",
       "OtherNames",
       "PhoneNumber",
-      "Email",
       "DateOfBirth",
       "Sex",
       "MaritalStatus",
@@ -305,17 +307,19 @@ export function ImportContent() {
 
     // Create example row with sample data
     const exampleRow = [
+      // Required fields first
+      "Doe",
+      "John",
+      "john.doe@example.com",
+
       // Verification fields
       "22222222222",
       "12345678901",
 
-      // Personal Information fields
+      // Rest of Personal Information fields
       "Mr",
-      "Doe",
-      "John",
       "Smith",
       "08012345678",
-      "john.doe@example.com",
       "1990-01-01",
       "Male",
       "Married",
@@ -372,10 +376,10 @@ export function ImportContent() {
 
   // Create a simpler CSV template with just name, email, department, position
   const downloadSimpleTemplate = () => {
-    const headers = "name,email,department,position"
-    const exampleRow1 = "John Doe,john.doe@example.com,IT,Software Engineer"
-    const exampleRow2 = "Jane Smith,jane.smith@example.com,HR,HR Manager"
-    const exampleRow3 = "Michael Johnson,michael.johnson@example.com,Finance,Accountant"
+    const headers = "Surname,FirstName,Email,Department,Position"
+    const exampleRow1 = "Doe,John,john.doe@example.com,IT,Software Engineer"
+    const exampleRow2 = "Smith,Jane,jane.smith@example.com,HR,HR Manager"
+    const exampleRow3 = "Johnson,Michael,michael.johnson@example.com,Finance,Accountant"
     const csvContent = `${headers}\n${exampleRow1}\n${exampleRow2}\n${exampleRow3}`
 
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" })
@@ -392,12 +396,12 @@ export function ImportContent() {
 
   // Create a working sample CSV that will definitely work
   const downloadWorkingSample = () => {
-    const csvContent = `name,email,department,position
-John Doe,john.doe@example.com,IT,Software Engineer
-Jane Smith,jane.smith@example.com,HR,HR Manager
-Michael Johnson,michael.johnson@example.com,Finance,Accountant
-Sarah Williams,sarah.williams@example.com,Marketing,Marketing Specialist
-Robert Brown,robert.brown@example.com,Operations,Operations Manager`
+    const csvContent = `Surname,FirstName,Email,Department,Position
+Doe,John,john.doe@example.com,IT,Software Engineer
+Smith,Jane,jane.smith@example.com,HR,HR Manager
+Johnson,Michael,michael.johnson@example.com,Finance,Accountant
+Williams,Sarah,sarah.williams@example.com,Marketing,Marketing Specialist
+Brown,Robert,robert.brown@example.com,Operations,Operations Manager`
 
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" })
     const link = document.createElement("a")
@@ -449,8 +453,9 @@ Robert Brown,robert.brown@example.com,Operations,Operations Manager`
                 <AlertCircle className="h-4 w-4" />
                 <AlertTitle>Required Fields</AlertTitle>
                 <AlertDescription>
-                  Your CSV file must contain at least two columns: <strong>name</strong> and <strong>email</strong>.
-                  Optional columns include <strong>department</strong> and <strong>position</strong>.
+                  Your CSV file must contain at least three columns: <strong>Surname</strong>,{" "}
+                  <strong>FirstName</strong>, and <strong>Email</strong>. Optional columns include{" "}
+                  <strong>department</strong> and <strong>position</strong>.
                 </AlertDescription>
               </Alert>
 

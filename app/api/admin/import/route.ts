@@ -49,15 +49,17 @@ export async function POST(request: NextRequest) {
     console.log("CSV headers:", headers)
 
     // Check for required fields with flexible naming
-    const nameField = headers.find(
-      (h) => h === "name" || h === "fullname" || h === "employee name" || h === "employeename",
+    const surnameField = headers.find((h) => h === "surname" || h === "lastname" || h === "familyname")
+    const firstNameField = headers.find(
+      (h) => h === "firstname" || h === "givenname" || h === "first name" || h === "first_name",
     )
     const emailField = headers.find((h) => h === "email" || h === "email address" || h === "emailaddress")
 
-    if (!nameField || !emailField) {
+    if (!surnameField || !firstNameField || !emailField) {
       const missing = []
-      if (!nameField) missing.push("name")
-      if (!emailField) missing.push("email")
+      if (!surnameField) missing.push("Surname")
+      if (!firstNameField) missing.push("FirstName")
+      if (!emailField) missing.push("Email")
 
       return NextResponse.json(
         {
@@ -79,7 +81,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Insert records into the pending_employees table
-    const insertedCount = await insertPendingEmployees(records, nameField, emailField)
+    const insertedCount = await insertPendingEmployees(records, surnameField, firstNameField, emailField)
 
     return NextResponse.json({
       success: true,
@@ -102,14 +104,23 @@ export async function POST(request: NextRequest) {
   }
 }
 
-async function insertPendingEmployees(records: any[], nameField: string, emailField: string) {
+async function insertPendingEmployees(
+  records: any[],
+  surnameField: string,
+  firstNameField: string,
+  emailField: string,
+) {
   let insertedCount = 0
 
   for (const record of records) {
     try {
       // Map CSV fields to database fields with flexible naming
-      const name = record[nameField] || ""
+      const surname = record[surnameField] || ""
+      const firstName = record[firstNameField] || ""
       const email = record[emailField] || ""
+
+      // Combine surname and firstname for the name field
+      const name = `${surname}, ${firstName}`
 
       // Look for department field with flexible naming
       const departmentField = Object.keys(record).find(
@@ -132,9 +143,19 @@ async function insertPendingEmployees(records: any[], nameField: string, emailFi
       // Extract additional fields from the full CSV template
       const metadata: Record<string, any> = {}
 
+      // Add surname and firstname to metadata explicitly
+      metadata["Surname"] = surname
+      metadata["FirstName"] = firstName
+
       // Process all fields in the record
       for (const [key, value] of Object.entries(record)) {
-        if (key !== nameField && key !== emailField && key !== departmentField && key !== positionField) {
+        if (
+          key !== surnameField &&
+          key !== firstNameField &&
+          key !== emailField &&
+          key !== departmentField &&
+          key !== positionField
+        ) {
           metadata[key] = value
         }
       }
