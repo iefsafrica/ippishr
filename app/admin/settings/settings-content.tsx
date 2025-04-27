@@ -15,6 +15,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { HelpCleanupButton } from "./help-cleanup-button"
 import { MigratePendingTableButton } from "./migrate-pending-table-button"
 import { RemoveNameColumnButton } from "./remove-name-column-button"
+import { RearrangeColumnsButton } from "./rearrange-columns-button"
+import { Separator } from "@/components/ui/separator"
 
 interface SettingsProps {
   initialSettings?: any
@@ -459,6 +461,12 @@ export function SettingsContent({ initialSettings = {} }: SettingsProps) {
 
                 <div className="mt-4 pt-4 border-t">
                   <RemoveNameColumnButton />
+
+                  <Separator />
+
+                  <RearrangeColumnsButton />
+
+                  <Separator />
                 </div>
               </div>
 
