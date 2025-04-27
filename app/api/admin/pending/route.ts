@@ -119,20 +119,19 @@ export async function GET(request: Request) {
       // Get total count for pagination
       console.log("Executing count query")
       let countQuery
-      const countParams = []
 
       if (search && status !== "all") {
         countQuery = await sql`
           SELECT COUNT(*) as total
           FROM pending_employees
-          WHERE (name ILIKE ${"%" + search + "%"} OR email ILIKE ${"%" + search + "%"} OR registration_id ILIKE ${"%" + search + "%"})
+          WHERE (surname ILIKE ${"%" + search + "%"} OR firstname ILIKE ${"%" + search + "%"} OR email ILIKE ${"%" + search + "%"} OR registration_id ILIKE ${"%" + search + "%"})
           AND status = ${status}
         `
       } else if (search) {
         countQuery = await sql`
           SELECT COUNT(*) as total
           FROM pending_employees
-          WHERE (name ILIKE ${"%" + search + "%"} OR email ILIKE ${"%" + search + "%"} OR registration_id ILIKE ${"%" + search + "%"})
+          WHERE (surname ILIKE ${"%" + search + "%"} OR firstname ILIKE ${"%" + search + "%"} OR email ILIKE ${"%" + search + "%"} OR registration_id ILIKE ${"%" + search + "%"})
         `
       } else if (status !== "all") {
         countQuery = await sql`
@@ -152,7 +151,7 @@ export async function GET(request: Request) {
 
       console.log(`Found ${total} total records, ${totalPages} pages`)
 
-      // Main query with pagination
+      // Main query with pagination - include metadata column
       console.log("Executing main query")
       let result
 
@@ -161,7 +160,8 @@ export async function GET(request: Request) {
           SELECT 
             id, 
             registration_id as "registrationId", 
-            name, 
+            surname,
+            firstname,
             email, 
             department, 
             position, 
@@ -172,7 +172,7 @@ export async function GET(request: Request) {
             source,
             metadata
           FROM pending_employees
-          WHERE (name ILIKE ${"%" + search + "%"} OR email ILIKE ${"%" + search + "%"} OR registration_id ILIKE ${"%" + search + "%"})
+          WHERE (surname ILIKE ${"%" + search + "%"} OR firstname ILIKE ${"%" + search + "%"} OR email ILIKE ${"%" + search + "%"} OR registration_id ILIKE ${"%" + search + "%"})
           AND status = ${status}
           ORDER BY submission_date DESC
           LIMIT ${limit} OFFSET ${offset}
@@ -182,7 +182,8 @@ export async function GET(request: Request) {
           SELECT 
             id, 
             registration_id as "registrationId", 
-            name, 
+            surname,
+            firstname,
             email, 
             department, 
             position, 
@@ -193,7 +194,7 @@ export async function GET(request: Request) {
             source,
             metadata
           FROM pending_employees
-          WHERE (name ILIKE ${"%" + search + "%"} OR email ILIKE ${"%" + search + "%"} OR registration_id ILIKE ${"%" + search + "%"})
+          WHERE (surname ILIKE ${"%" + search + "%"} OR firstname ILIKE ${"%" + search + "%"} OR email ILIKE ${"%" + search + "%"} OR registration_id ILIKE ${"%" + search + "%"})
           ORDER BY submission_date DESC
           LIMIT ${limit} OFFSET ${offset}
         `
@@ -202,7 +203,8 @@ export async function GET(request: Request) {
           SELECT 
             id, 
             registration_id as "registrationId", 
-            name, 
+            surname,
+            firstname,
             email, 
             department, 
             position, 
@@ -222,7 +224,8 @@ export async function GET(request: Request) {
           SELECT 
             id, 
             registration_id as "registrationId", 
-            name, 
+            surname,
+            firstname,
             email, 
             department, 
             position, 
@@ -250,7 +253,10 @@ export async function GET(request: Request) {
             const metadata = typeof record.metadata === "string" ? JSON.parse(record.metadata) : record.metadata
 
             Object.entries(metadata).forEach(([key, value]) => {
-              processed[key] = value
+              // Don't override existing fields
+              if (!processed[key]) {
+                processed[key] = value
+              }
             })
           } catch (error) {
             console.error("Error processing metadata:", error)

@@ -19,12 +19,11 @@ export const employees = pgTable("employees", {
 export const pendingEmployees = pgTable("pending_employees", {
   id: serial("id").primaryKey(),
   registrationId: text("registration_id").notNull().unique(),
-  surname: text("surname"),
-  firstname: text("firstname"),
-  name: text("name").notNull(),
+  surname: text("surname").notNull(),
+  firstname: text("firstname").notNull(),
   email: text("email").notNull(),
-  department: text("department").notNull(),
-  position: text("position").notNull(),
+  department: text("department"),
+  position: text("position"),
   status: text("status").notNull().default("pending_approval"), // pending_approval, document_verification, data_incomplete
   source: text("source").notNull().default("form"), // form, import
   submissionDate: timestamp("submission_date").notNull().defaultNow(),

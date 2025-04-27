@@ -6,17 +6,35 @@ export async function POST(request: Request) {
   try {
     const formData = await request.formData()
     const file = formData.get("file") as File | null
+    const validateOnly = formData.get("validate") === "true"
 
     if (!file) {
       return NextResponse.json({ success: false, error: "No file provided" }, { status: 400 })
     }
 
+    // Check file type
+    if (!file.name.endsWith(".csv")) {
+      return NextResponse.json({ success: false, error: "Only CSV files are supported" }, { status: 400 })
+    }
+
     const fileContent = await file.text()
-    const records = parse(fileContent, {
-      columns: true,
-      skip_empty_lines: true,
-      trim: true,
-    })
+    let records
+    try {
+      records = parse(fileContent, {
+        columns: true,
+        skip_empty_lines: true,
+        trim: true,
+      })
+    } catch (parseError) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Failed to parse CSV file. Please check the format.",
+          details: parseError instanceof Error ? parseError.message : String(parseError),
+        },
+        { status: 400 },
+      )
+    }
 
     if (records.length === 0) {
       return NextResponse.json({ success: false, error: "CSV file is empty" }, { status: 400 })
@@ -66,6 +84,16 @@ export async function POST(request: Request) {
       )
     }
 
+    // If this is just validation, return success
+    if (validateOnly) {
+      return NextResponse.json({
+        success: true,
+        message: "CSV file is valid",
+        totalRecords: records.length,
+        validRecords: records.length,
+      })
+    }
+
     // Process and insert records
     const sql = neon(process.env.DATABASE_URL!)
     const insertedCount = await insertRecords(sql, records)
@@ -110,9 +138,6 @@ async function insertRecords(sql, records) {
       const department = getField(["department"])
       const position = getField(["position"])
 
-      // Combine surname and firstname for the name field
-      const name = `${surname || ""} ${firstname || ""}`.trim()
-
       // Create metadata from all fields except the ones we're explicitly using
       const metadata = { ...record }
 
@@ -121,7 +146,6 @@ async function insertRecords(sql, records) {
         INSERT INTO pending_employees (
           surname,
           firstname,
-          name,
           email,
           department,
           position,
@@ -129,9 +153,8 @@ async function insertRecords(sql, records) {
           source,
           metadata
         ) VALUES (
-          ${surname || null},
-          ${firstname || null},
-          ${name},
+          ${surname || "Unknown"},
+          ${firstname || ""},
           ${email},
           ${department || null},
           ${position || null},

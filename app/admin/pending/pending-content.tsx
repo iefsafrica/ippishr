@@ -1,5 +1,7 @@
 "use client"
 
+import React from "react"
+
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -16,15 +18,28 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Filter, MoreHorizontal, Search, CheckCircle, Clock, AlertTriangle, Loader2, RefreshCw } from "lucide-react"
+import {
+  Filter,
+  MoreHorizontal,
+  Search,
+  CheckCircle,
+  Clock,
+  AlertTriangle,
+  Loader2,
+  RefreshCw,
+  Eye,
+} from "lucide-react"
 import { Pagination } from "../components/pagination"
 import { useToast } from "@/components/ui/use-toast"
 import { CommentDialog } from "../components/comment-dialog"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 
 interface PendingEmployee {
   id: string
   registrationId: string
-  name: string
+  surname: string
+  firstname: string
   email: string
   department: string
   position: string
@@ -36,8 +51,6 @@ interface PendingEmployee {
   bvn?: string
   nin?: string
   title?: string
-  surname?: string
-  firstName?: string
   otherNames?: string
   phoneNumber?: string
   dateOfBirth?: string
@@ -62,6 +75,7 @@ interface PendingEmployee {
   pfaName?: string
   rsapin?: string
   source?: string
+  metadata?: Record<string, any>
 }
 
 interface PaginationInfo {
@@ -85,6 +99,7 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
   const [showApproveDialog, setShowApproveDialog] = useState(false)
   const [showRejectDialog, setShowRejectDialog] = useState(false)
   const [selectedEmployee, setSelectedEmployee] = useState<PendingEmployee | null>(null)
+  const [showDetailsDialog, setShowDetailsDialog] = useState(false)
   const { toast } = useToast()
 
   // Handle search
@@ -121,6 +136,17 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
     setShowRejectDialog(true)
   }
 
+  // Handle opening the details dialog
+  const handleOpenDetailsDialog = (employee: PendingEmployee) => {
+    setSelectedEmployee(employee)
+    setShowDetailsDialog(true)
+  }
+
+  // Get full name from surname and firstname
+  const getFullName = (employee: PendingEmployee) => {
+    return `${employee.surname}, ${employee.firstname}`.trim()
+  }
+
   // Handle approving a pending employee with comment
   const handleApprove = async (comment: string) => {
     if (!selectedEmployee) return
@@ -144,7 +170,7 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
 
       toast({
         title: "Success",
-        description: `${selectedEmployee.name} has been approved successfully.`,
+        description: `${getFullName(selectedEmployee)} has been approved successfully.`,
       })
     } catch (error) {
       console.error("Failed to approve employee:", error)
@@ -180,7 +206,7 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
 
       toast({
         title: "Success",
-        description: `${selectedEmployee.name} has been rejected.`,
+        description: `${getFullName(selectedEmployee)} has been rejected.`,
       })
     } catch (error) {
       console.error("Failed to reject employee:", error)
@@ -220,6 +246,29 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
           </Badge>
         )
     }
+  }
+
+  // Format metadata for display
+  const formatMetadataValue = (key: string, value: any) => {
+    if (value === null || value === undefined || value === "") return "-"
+
+    // Format date-like fields
+    if (
+      key.toLowerCase().includes("date") ||
+      key.toLowerCase().includes("dob") ||
+      key.toLowerCase() === "dateofbirth"
+    ) {
+      if (value && !isNaN(Date.parse(value))) {
+        return new Date(value).toLocaleDateString()
+      }
+    }
+
+    // Format boolean values
+    if (typeof value === "boolean") {
+      return value ? "Yes" : "No"
+    }
+
+    return String(value)
   }
 
   return (
@@ -297,15 +346,19 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
                         <div className="flex items-center gap-3">
                           <Avatar className="h-9 w-9">
                             <AvatarImage
-                              src={`/abstract-geometric-shapes.png?height=36&width=36&query=${encodeURIComponent(employee.name)}`}
-                              alt={employee.name}
+                              src={`/abstract-geometric-shapes.png?height=36&width=36&query=${encodeURIComponent(
+                                getFullName(employee),
+                              )}`}
+                              alt={getFullName(employee)}
                             />
-                            <AvatarFallback>{employee.name.substring(0, 2).toUpperCase()}</AvatarFallback>
+                            <AvatarFallback>
+                              {employee.surname.substring(0, 1)}
+                              {employee.firstname.substring(0, 1)}
+                            </AvatarFallback>
                           </Avatar>
                           <div>
                             <div className="font-medium">
-                              {employee.surname || employee.Surname || employee.metadata?.Surname || ""},{" "}
-                              {employee.firstName || employee.FirstName || employee.metadata?.FirstName || ""}
+                              {employee.surname}, {employee.firstname}
                             </div>
                             <div className="text-sm text-muted-foreground">{employee.email}</div>
                             {employee.phoneNumber && (
@@ -335,24 +388,63 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-1">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-green-600"
-                            onClick={() => handleOpenApproveDialog(employee)}
-                          >
-                            <CheckCircle className="h-4 w-4" />
-                            <span className="sr-only">Approve</span>
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-red-600"
-                            onClick={() => handleOpenRejectDialog(employee)}
-                          >
-                            <AlertTriangle className="h-4 w-4" />
-                            <span className="sr-only">Reject</span>
-                          </Button>
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8"
+                                  onClick={() => handleOpenDetailsDialog(employee)}
+                                >
+                                  <Eye className="h-4 w-4" />
+                                  <span className="sr-only">View Details</span>
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p>View Details</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8 text-green-600"
+                                  onClick={() => handleOpenApproveDialog(employee)}
+                                >
+                                  <CheckCircle className="h-4 w-4" />
+                                  <span className="sr-only">Approve</span>
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p>Approve</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-8 w-8 text-red-600"
+                                  onClick={() => handleOpenRejectDialog(employee)}
+                                >
+                                  <AlertTriangle className="h-4 w-4" />
+                                  <span className="sr-only">Reject</span>
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p>Reject</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <Button variant="ghost" size="icon" className="h-8 w-8">
@@ -362,20 +454,21 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                               <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                              <DropdownMenuItem>View details</DropdownMenuItem>
-                              <DropdownMenuItem>View documents</DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleOpenDetailsDialog(employee)}>
+                                <Eye className="h-4 w-4 mr-2" /> View details
+                              </DropdownMenuItem>
                               <DropdownMenuSeparator />
                               <DropdownMenuItem
                                 className="text-green-600"
                                 onClick={() => handleOpenApproveDialog(employee)}
                               >
-                                Approve
+                                <CheckCircle className="h-4 w-4 mr-2" /> Approve
                               </DropdownMenuItem>
                               <DropdownMenuItem
                                 className="text-red-600"
                                 onClick={() => handleOpenRejectDialog(employee)}
                               >
-                                Reject
+                                <AlertTriangle className="h-4 w-4 mr-2" /> Reject
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
@@ -406,9 +499,11 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
         onClose={() => setShowApproveDialog(false)}
         onSubmit={handleApprove}
         title="Approve Employee"
-        description={`Are you sure you want to approve ${selectedEmployee?.name}? This will move them to the active employees list.`}
+        description={`Are you sure you want to approve ${
+          selectedEmployee ? getFullName(selectedEmployee) : ""
+        }? This will move them to the active employees list.`}
         type="approve"
-        entityName={selectedEmployee?.name || ""}
+        entityName={selectedEmployee ? getFullName(selectedEmployee) : ""}
       />
 
       {/* Reject Dialog */}
@@ -417,10 +512,96 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
         onClose={() => setShowRejectDialog(false)}
         onSubmit={handleReject}
         title="Reject Employee"
-        description={`Are you sure you want to reject ${selectedEmployee?.name}? Please provide a reason for rejection.`}
+        description={`Are you sure you want to reject ${
+          selectedEmployee ? getFullName(selectedEmployee) : ""
+        }? Please provide a reason for rejection.`}
         type="reject"
-        entityName={selectedEmployee?.name || ""}
+        entityName={selectedEmployee ? getFullName(selectedEmployee) : ""}
       />
+
+      {/* Details Dialog */}
+      <Dialog open={showDetailsDialog} onOpenChange={setShowDetailsDialog}>
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Employee Details</DialogTitle>
+            <DialogDescription>
+              Complete information for {selectedEmployee ? getFullName(selectedEmployee) : ""}
+            </DialogDescription>
+          </DialogHeader>
+
+          {selectedEmployee && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <h3 className="font-medium text-sm text-muted-foreground">Basic Information</h3>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="text-sm font-medium">Registration ID</div>
+                    <div className="text-sm">{selectedEmployee.registrationId}</div>
+
+                    <div className="text-sm font-medium">Surname</div>
+                    <div className="text-sm">{selectedEmployee.surname}</div>
+
+                    <div className="text-sm font-medium">First Name</div>
+                    <div className="text-sm">{selectedEmployee.firstname}</div>
+
+                    <div className="text-sm font-medium">Email</div>
+                    <div className="text-sm">{selectedEmployee.email}</div>
+
+                    <div className="text-sm font-medium">Department</div>
+                    <div className="text-sm">{selectedEmployee.department || "-"}</div>
+
+                    <div className="text-sm font-medium">Position</div>
+                    <div className="text-sm">{selectedEmployee.position || "-"}</div>
+
+                    <div className="text-sm font-medium">Status</div>
+                    <div className="text-sm">{getStatusBadge(selectedEmployee.status)}</div>
+
+                    <div className="text-sm font-medium">Submission Date</div>
+                    <div className="text-sm">{new Date(selectedEmployee.submissionDate).toLocaleString()}</div>
+                  </div>
+                </div>
+
+                {selectedEmployee.metadata && Object.keys(selectedEmployee.metadata).length > 0 && (
+                  <div className="space-y-2">
+                    <h3 className="font-medium text-sm text-muted-foreground">Additional Information</h3>
+                    <div className="grid grid-cols-2 gap-2">
+                      {Object.entries(selectedEmployee.metadata)
+                        .filter(
+                          ([key]) =>
+                            !["surname", "firstname", "email", "department", "position"].includes(key.toLowerCase()),
+                        )
+                        .map(([key, value]) => (
+                          <React.Fragment key={key}>
+                            <div className="text-sm font-medium capitalize">
+                              {key.replace(/([A-Z])/g, " $1").trim()}
+                            </div>
+                            <div className="text-sm">{formatMetadataValue(key, value)}</div>
+                          </React.Fragment>
+                        ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={() => setShowDetailsDialog(false)}>
+                  Close
+                </Button>
+                <Button
+                  variant="default"
+                  className="bg-green-600 hover:bg-green-700"
+                  onClick={() => {
+                    setShowDetailsDialog(false)
+                    handleOpenApproveDialog(selectedEmployee)
+                  }}
+                >
+                  <CheckCircle className="h-4 w-4 mr-2" /> Approve
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

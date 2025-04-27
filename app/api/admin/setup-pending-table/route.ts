@@ -22,44 +22,19 @@ export async function POST() {
     `
 
     if (tableExists[0].exists) {
-      // Table exists, check if we need to add the new columns
-      const surnameColumnExists = await sql`
-        SELECT EXISTS (
-          SELECT FROM information_schema.columns
-          WHERE table_schema = 'public'
-          AND table_name = 'pending_employees'
-          AND column_name = 'surname'
-        );
-      `
-
-      if (!surnameColumnExists[0].exists) {
-        // Add the new columns
-        await sql`
-          ALTER TABLE pending_employees 
-          ADD COLUMN surname TEXT,
-          ADD COLUMN firstname TEXT
-        `
-
-        return NextResponse.json({
-          success: true,
-          message: "Table updated with surname and firstname columns",
-        })
-      }
-
       return NextResponse.json({
         success: true,
-        message: "Table already has required columns",
+        message: "Table already exists",
       })
     }
 
-    // Create the pending_employees table with separate surname and firstname columns
+    // Create the pending_employees table with surname and firstname columns (no name column)
     await sql`
       CREATE TABLE IF NOT EXISTS pending_employees (
         id SERIAL PRIMARY KEY,
         registration_id TEXT UNIQUE DEFAULT gen_random_uuid()::text,
-        surname TEXT,
-        firstname TEXT,
-        name TEXT NOT NULL,
+        surname TEXT NOT NULL,
+        firstname TEXT NOT NULL,
         email TEXT NOT NULL,
         department TEXT,
         position TEXT,
