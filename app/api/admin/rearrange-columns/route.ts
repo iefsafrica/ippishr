@@ -31,10 +31,10 @@ export async function POST() {
       )
     }
 
-    // Create a new table with the desired column order
+    // Create a new table with the desired column order but WITHOUT constraints
     await sql`
       CREATE TABLE pending_employees_new (
-        id integer NOT NULL DEFAULT nextval('pending_employees_id_seq'::regclass),
+        id integer NOT NULL,
         registration_id text NOT NULL,
         surname text NOT NULL,
         firstname text NOT NULL,
@@ -47,9 +47,7 @@ export async function POST() {
         missing_fields jsonb,
         created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
         updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
-        metadata jsonb,
-        PRIMARY KEY (id),
-        CONSTRAINT pending_employees_registration_id_key UNIQUE (registration_id)
+        metadata jsonb
       )
     `
 
@@ -65,11 +63,24 @@ export async function POST() {
       FROM pending_employees
     `
 
+    // Now add constraints to the new table
+    await sql`
+      ALTER TABLE pending_employees_new ADD PRIMARY KEY (id);
+      ALTER TABLE pending_employees_new ALTER COLUMN id SET DEFAULT nextval('pending_employees_id_seq'::regclass);
+      ALTER TABLE pending_employees_new ADD CONSTRAINT pending_employees_new_registration_id_key UNIQUE (registration_id);
+    `
+
     // Drop the old table
-    await sql`DROP TABLE pending_employees`
+    await sql`DROP TABLE pending_employees CASCADE`
 
     // Rename the new table to the original name
     await sql`ALTER TABLE pending_employees_new RENAME TO pending_employees`
+
+    // Rename the constraint to match the original name
+    await sql`
+      ALTER TABLE pending_employees 
+      RENAME CONSTRAINT pending_employees_new_registration_id_key TO pending_employees_registration_id_key
+    `
 
     // Reset the sequence
     await sql`
