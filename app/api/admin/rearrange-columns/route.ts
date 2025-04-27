@@ -31,8 +31,23 @@ export async function POST() {
       )
     }
 
+    // Get the current columns from the table
+    const columns = await sql`
+      SELECT column_name 
+      FROM information_schema.columns 
+      WHERE table_schema = 'public' 
+      AND table_name = 'pending_employees'
+      ORDER BY ordinal_position;
+    `
+
+    const columnNames = columns.map((col) => col.column_name)
+    console.log("Existing columns:", columnNames)
+
+    // Check if metadata column exists
+    const hasMetadata = columnNames.includes("metadata")
+
     // Create a new table with the desired column order but WITHOUT constraints
-    await sql`
+    let createTableSQL = `
       CREATE TABLE pending_employees_new (
         id integer NOT NULL,
         registration_id text NOT NULL,
@@ -46,22 +61,42 @@ export async function POST() {
         submission_date timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
         missing_fields jsonb,
         created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
-        updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP,
-        metadata jsonb
-      )
+        updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP
     `
 
+    // Add metadata column if it exists in the original table
+    if (hasMetadata) {
+      createTableSQL += `,
+        metadata jsonb
+      `
+    }
+
+    createTableSQL += `)`
+
+    await sql.query(createTableSQL)
+
+    // Prepare column lists for the INSERT statement
+    let targetColumns = `
+      id, registration_id, surname, firstname, email, department, position, 
+      status, source, submission_date, missing_fields, created_at, updated_at
+    `
+
+    let sourceColumns = targetColumns
+
+    if (hasMetadata) {
+      targetColumns += `, metadata`
+      sourceColumns += `, metadata`
+    }
+
     // Copy data from the old table to the new one
-    await sql`
+    await sql.query(`
       INSERT INTO pending_employees_new (
-        id, registration_id, surname, firstname, email, department, position, 
-        status, source, submission_date, missing_fields, created_at, updated_at, metadata
+        ${targetColumns}
       )
       SELECT 
-        id, registration_id, surname, firstname, email, department, position, 
-        status, source, submission_date, missing_fields, created_at, updated_at, metadata
+        ${sourceColumns}
       FROM pending_employees
-    `
+    `)
 
     // Now add constraints to the new table
     await sql`
