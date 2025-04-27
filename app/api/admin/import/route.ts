@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { neon } from "@neondatabase/serverless"
-import { parse } from "csv-parse/sync"
+import { validateCSV } from "@/lib/csv-parser"
 
 export async function POST(request: Request) {
   try {
@@ -18,89 +18,54 @@ export async function POST(request: Request) {
     }
 
     const fileContent = await file.text()
-    let records
-    try {
-      records = parse(fileContent, {
-        columns: true,
-        skip_empty_lines: true,
-        trim: true,
-      })
-    } catch (parseError) {
+
+    // Define validation options based on the IPPIS schema
+    const validationOptions = {
+      requiredFields: ["Surname", "FirstName", "Email"],
+      dateFields: ["DateOfBirth", "DateOfFirstAppointment"],
+      emailFields: ["Email"],
+      numericFields: ["PhoneNumber", "NextOfKinPhoneNumber", "AccountNumber"],
+    }
+
+    // Validate the CSV content
+    const validationResult = validateCSV(fileContent, validationOptions)
+
+    if (!validationResult.success) {
       return NextResponse.json(
         {
           success: false,
-          error: "Failed to parse CSV file. Please check the format.",
-          details: parseError instanceof Error ? parseError.message : String(parseError),
+          error: "CSV validation failed",
+          errors: validationResult.errors,
+          warnings: validationResult.warnings,
+          totalRecords: validationResult.totalRecords,
+          validRecords: validationResult.validRecordsCount,
         },
         { status: 400 },
       )
     }
 
-    if (records.length === 0) {
-      return NextResponse.json({ success: false, error: "CSV file is empty" }, { status: 400 })
-    }
-
-    // Validate required fields
-    const missingRequiredFields = []
-
-    // Check for surname field (could be named surname, lastName, or familyName)
-    const hasSurname = records.every(
-      (record) =>
-        record.surname !== undefined ||
-        record.Surname !== undefined ||
-        record.lastName !== undefined ||
-        record.LastName !== undefined ||
-        record.familyName !== undefined ||
-        record.FamilyName !== undefined,
-    )
-
-    if (!hasSurname) missingRequiredFields.push("Surname")
-
-    // Check for firstname field (could be named firstname, firstName, or givenName)
-    const hasFirstname = records.every(
-      (record) =>
-        record.firstname !== undefined ||
-        record.Firstname !== undefined ||
-        record.firstName !== undefined ||
-        record.FirstName !== undefined ||
-        record.givenName !== undefined ||
-        record.GivenName !== undefined,
-    )
-
-    if (!hasFirstname) missingRequiredFields.push("FirstName")
-
-    // Check for email field
-    const hasEmail = records.every((record) => record.email !== undefined || record.Email !== undefined)
-
-    if (!hasEmail) missingRequiredFields.push("Email")
-
-    if (missingRequiredFields.length > 0) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: `Missing required fields: ${missingRequiredFields.join(", ")}`,
-        },
-        { status: 400 },
-      )
-    }
-
-    // If this is just validation, return success
+    // If this is just validation, return the validation results
     if (validateOnly) {
       return NextResponse.json({
         success: true,
         message: "CSV file is valid",
-        totalRecords: records.length,
-        validRecords: records.length,
+        totalRecords: validationResult.totalRecords,
+        validRecords: validationResult.validRecordsCount,
+        warnings: validationResult.warnings,
       })
     }
 
     // Process and insert records
     const sql = neon(process.env.DATABASE_URL!)
-    const insertedCount = await insertRecords(sql, records)
+    const insertedCount = await insertRecords(sql, validationResult.validRecords)
 
     return NextResponse.json({
       success: true,
       message: `Successfully imported ${insertedCount} records`,
+      data: {
+        importedRecords: insertedCount,
+        totalRecords: validationResult.totalRecords,
+      },
     })
   } catch (error) {
     console.error("Error importing CSV:", error)
@@ -136,14 +101,23 @@ async function insertRecords(sql, records) {
       const firstname = getField(["firstname", "firstName", "givenname"])
       const email = getField(["email"])
       const department = getField(["department"])
-      const position = getField(["position"])
+      const position = getField(["position", "rankposition"])
+
+      // Generate a unique registration ID
+      const registrationId = `REG-${Date.now()}-${Math.floor(Math.random() * 1000)}`
 
       // Create metadata from all fields except the ones we're explicitly using
       const metadata = { ...record }
+      delete metadata.surname
+      delete metadata.firstname
+      delete metadata.email
+      delete metadata.department
+      delete metadata.position
 
       // Insert into database with the new columns
       await sql`
         INSERT INTO pending_employees (
+          registration_id,
           surname,
           firstname,
           email,
@@ -153,6 +127,7 @@ async function insertRecords(sql, records) {
           source,
           metadata
         ) VALUES (
+          ${registrationId},
           ${surname || "Unknown"},
           ${firstname || ""},
           ${email},
