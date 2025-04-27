@@ -64,11 +64,15 @@ export default function ClientWrapper() {
     }
   }
 
+  // Update the loadPendingEmployees function to reset the retry count when explicitly called
+  // This will ensure we always try real data first when the user clicks refresh
+
   const loadPendingEmployees = async (page = 1, limit = 10, search = "", status = "all", useFallback = false) => {
     setLoading(true)
 
-    // Don't clear error if we're using fallback
+    // Reset retry count when explicitly called (not from fallback)
     if (!useFallback) {
+      setRetryCount(0)
       setError(null)
       setErrorDetails(null)
       setErrorCode(null)
