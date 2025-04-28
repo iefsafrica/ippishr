@@ -1,5 +1,11 @@
-import { redirect } from "next/navigation"
+import type { Metadata } from "next"
+import LoginPageClient from "./login-page-client"
 
-export default function AdminLoginRedirect() {
-  redirect("/auth/login")
+export const metadata: Metadata = {
+  title: "Admin Login | IPPIS",
+  description: "Login to the IPPIS Admin Portal",
+}
+
+export default function LoginPage() {
+  return <LoginPageClient />
 }

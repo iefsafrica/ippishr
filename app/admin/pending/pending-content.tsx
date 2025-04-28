@@ -9,8 +9,11 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
 import { Pagination } from "../components/pagination"
-import { RefreshCw, Search, Filter, FileText, CheckCircle, XCircle, Clock, AlertCircle } from "lucide-react"
+import { RefreshCw, Search, Filter, FileText, CheckCircle, XCircle, Clock, AlertCircle, Eye } from "lucide-react"
 import { ClearPendingEmployeesButton } from "../components/clear-pending-employees-button"
+import { useToast } from "@/components/ui/use-toast"
+import { CommentDialog } from "../components/comment-dialog"
+import { useRouter } from "next/navigation"
 
 // Define the pending employee type
 interface PendingEmployee {
@@ -48,6 +51,12 @@ interface PendingContentProps {
 export function PendingContent({ pendingEmployees, pagination, onPageChange, onRefresh }: PendingContentProps) {
   const [searchTerm, setSearchTerm] = useState("")
   const [activeTab, setActiveTab] = useState("all")
+  const [isApproveDialogOpen, setIsApproveDialogOpen] = useState(false)
+  const [isRejectDialogOpen, setIsRejectDialogOpen] = useState(false)
+  const [selectedEmployee, setSelectedEmployee] = useState<PendingEmployee | null>(null)
+  const [isProcessing, setIsProcessing] = useState(false)
+  const { toast } = useToast()
+  const router = useRouter()
 
   // Function to get status badge
   const getStatusBadge = (status: string) => {
@@ -143,6 +152,97 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
     e.preventDefault()
     // Implement search functionality
     console.log("Searching for:", searchTerm)
+    onRefresh()
+  }
+
+  // Handle view details
+  const handleViewDetails = (employee: PendingEmployee) => {
+    // For now, just show a toast with employee details
+    toast({
+      title: "Employee Details",
+      description: `Viewing details for ${employee.firstname} ${employee.surname}`,
+    })
+
+    // In a real app, you would navigate to a details page
+    // router.push(`/admin/pending/${employee.id}`)
+  }
+
+  // Handle process button click
+  const handleProcess = (employee: PendingEmployee) => {
+    setSelectedEmployee(employee)
+    setIsApproveDialogOpen(true)
+  }
+
+  // Handle approve submission
+  const handleApprove = async (comment: string) => {
+    if (!selectedEmployee) return
+
+    setIsProcessing(true)
+    try {
+      // In a real app, you would call your API
+      // const response = await fetch(`/api/admin/pending/${selectedEmployee.id}/approve`, {
+      //   method: "POST",
+      //   headers: { "Content-Type": "application/json" },
+      //   body: JSON.stringify({ comment }),
+      // })
+
+      // For demo purposes, simulate API call
+      await new Promise((resolve) => setTimeout(resolve, 1000))
+
+      toast({
+        title: "Employee Approved",
+        description: `${selectedEmployee.firstname} ${selectedEmployee.surname} has been approved successfully.`,
+      })
+
+      // Refresh the list
+      onRefresh()
+    } catch (error) {
+      console.error("Error approving employee:", error)
+      toast({
+        title: "Error",
+        description: "Failed to approve employee. Please try again.",
+        variant: "destructive",
+      })
+    } finally {
+      setIsProcessing(false)
+      setIsApproveDialogOpen(false)
+    }
+  }
+
+  // Handle reject submission
+  const handleReject = async (comment: string) => {
+    if (!selectedEmployee) return
+
+    setIsProcessing(true)
+    try {
+      // In a real app, you would call your API
+      // const response = await fetch(`/api/admin/pending/${selectedEmployee.id}/reject`, {
+      //   method: "POST",
+      //   headers: { "Content-Type": "application/json" },
+      //   body: JSON.stringify({ comment }),
+      // })
+
+      // For demo purposes, simulate API call
+      await new Promise((resolve) => setTimeout(resolve, 1000))
+
+      toast({
+        title: "Employee Rejected",
+        description: `${selectedEmployee.firstname} ${selectedEmployee.surname} has been rejected.`,
+      })
+
+      // Refresh the list
+      onRefresh()
+    } catch (error) {
+      console.error("Error rejecting employee:", error)
+      toast({
+        title: "Error",
+        description: "Failed to reject employee. Please try again.",
+        variant: "destructive",
+      })
+    } finally {
+      setIsProcessing(false)
+      setIsRejectDialogOpen(false)
+    }
   }
 
   return (
@@ -154,7 +254,7 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
             <RefreshCw className="mr-2 h-4 w-4" />
             Refresh
           </Button>
-          <ClearPendingEmployeesButton />
+          <ClearPendingEmployeesButton onSuccess={onRefresh} />
         </div>
       </div>
 
@@ -249,10 +349,11 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
                   </CardContent>
                   <CardFooter>
                     <div className="flex justify-end gap-2 w-full">
-                      <Button variant="outline" size="sm">
+                      <Button variant="outline" size="sm" onClick={() => handleViewDetails(employee)}>
+                        <Eye className="mr-2 h-4 w-4" />
                         View Details
                       </Button>
-                      <Button variant="default" size="sm">
+                      <Button variant="default" size="sm" onClick={() => handleProcess(employee)}>
                         Process
                       </Button>
                     </div>
@@ -327,10 +428,11 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
                     </CardContent>
                     <CardFooter>
                       <div className="flex justify-end gap-2 w-full">
-                        <Button variant="outline" size="sm">
+                        <Button variant="outline" size="sm" onClick={() => handleViewDetails(employee)}>
+                          <Eye className="mr-2 h-4 w-4" />
                           View Details
                         </Button>
-                        <Button variant="default" size="sm">
+                        <Button variant="default" size="sm" onClick={() => handleProcess(employee)}>
                           Process
                         </Button>
                       </div>
@@ -343,14 +445,72 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
 
         <TabsContent value="document_verification" className="space-y-4">
           {/* Similar content for document_verification tab */}
-          {/* Omitted for brevity */}
+          {pendingEmployees.filter((employee) => employee.status === "document_verification").length === 0 ? (
+            <Card>
+              <CardContent className="flex flex-col items-center justify-center py-10">
+                <div className="text-center space-y-2">
+                  <h3 className="text-lg font-medium">No document verification pending</h3>
+                  <p className="text-sm text-muted-foreground">
+                    There are no employees waiting for document verification.
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid gap-4">
+              {pendingEmployees
+                .filter((employee) => employee.status === "document_verification")
+                .map((employee) => (
+                  <Card key={employee.id}>{/* Similar card content as above */}</Card>
+                ))}
+            </div>
+          )}
         </TabsContent>
 
         <TabsContent value="data_incomplete" className="space-y-4">
           {/* Similar content for data_incomplete tab */}
-          {/* Omitted for brevity */}
+          {pendingEmployees.filter((employee) => employee.status === "data_incomplete").length === 0 ? (
+            <Card>
+              <CardContent className="flex flex-col items-center justify-center py-10">
+                <div className="text-center space-y-2">
+                  <h3 className="text-lg font-medium">No incomplete data</h3>
+                  <p className="text-sm text-muted-foreground">There are no employees with incomplete data.</p>
+                </div>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid gap-4">
+              {pendingEmployees
+                .filter((employee) => employee.status === "data_incomplete")
+                .map((employee) => (
+                  <Card key={employee.id}>{/* Similar card content as above */}</Card>
+                ))}
+            </div>
+          )}
         </TabsContent>
       </Tabs>
+
+      {/* Approval Dialog */}
+      <CommentDialog
+        isOpen={isApproveDialogOpen}
+        onClose={() => setIsApproveDialogOpen(false)}
+        onSubmit={handleApprove}
+        title="Approve Employee"
+        description={`Are you sure you want to approve ${selectedEmployee?.firstname} ${selectedEmployee?.surname}?`}
+        type="approve"
+        entityName={`${selectedEmployee?.firstname || ""} ${selectedEmployee?.surname || ""}`}
+      />
+
+      {/* Rejection Dialog */}
+      <CommentDialog
+        isOpen={isRejectDialogOpen}
+        onClose={() => setIsRejectDialogOpen(false)}
+        onSubmit={handleReject}
+        title="Reject Employee"
+        description={`Please provide a reason for rejecting ${selectedEmployee?.firstname} ${selectedEmployee?.surname}.`}
+        type="reject"
+        entityName={`${selectedEmployee?.firstname || ""} ${selectedEmployee?.surname || ""}`}
+      />
     </div>
   )
 }

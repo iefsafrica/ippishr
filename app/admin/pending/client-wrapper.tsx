@@ -28,8 +28,34 @@ export default function ClientWrapper() {
   const [dbConnectionStatus, setDbConnectionStatus] = useState<"unknown" | "success" | "error">("unknown")
   const [debugInfo, setDebugInfo] = useState<any>(null)
   const [retryCount, setRetryCount] = useState(0)
+  const [isAuthenticated, setIsAuthenticated] = useState(false)
   const router = useRouter()
   const { toast } = useToast()
+
+  // Check authentication
+  useEffect(() => {
+    const checkAuth = () => {
+      // Check session storage first, then local storage
+      const sessionAuth = sessionStorage.getItem("isAuthenticated")
+      const localAuth = localStorage.getItem("isAuthenticated")
+
+      if (sessionAuth === "true" || localAuth === "true") {
+        setIsAuthenticated(true)
+        return true
+      }
+
+      return false
+    }
+
+    const isAuth = checkAuth()
+    if (!isAuth) {
+      // Redirect to login page
+      router.push("/admin/login")
+    } else {
+      // Load data if authenticated
+      loadPendingEmployees()
+    }
+  }, [router])
 
   // Check database connection and debug info
   const runDiagnostics = async () => {
@@ -72,6 +98,8 @@ export default function ClientWrapper() {
 
   // Load pending employees from database
   const loadPendingEmployees = async (page = 1, limit = 10, search = "", status = "all") => {
+    if (!isAuthenticated) return
+
     setLoading(true)
     setError(null)
     setErrorDetails(null)
@@ -148,10 +176,6 @@ export default function ClientWrapper() {
     }
   }
 
-  useEffect(() => {
-    loadPendingEmployees()
-  }, [])
-
   const handleSetupTable = async () => {
     try {
       setLoading(true)
@@ -226,6 +250,17 @@ export default function ClientWrapper() {
     } finally {
       setLoading(false)
     }
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className="flex justify-center items-center h-[400px]">
+        <div className="flex flex-col items-center gap-2">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <p className="text-sm text-muted-foreground">Checking authentication...</p>
+        </div>
+      </div>
+    )
   }
 
   if (error) {
