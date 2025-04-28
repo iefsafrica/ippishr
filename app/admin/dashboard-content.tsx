@@ -197,30 +197,41 @@ export default function DashboardContent() {
   // Function to check database tables
   const checkDatabaseTables = async () => {
     try {
+      setRefreshing(true)
+      toast({
+        title: "Checking Tables",
+        description: "Fetching database table information...",
+        duration: 3000,
+      })
+
       const response = await fetch("/api/admin/diagnostics/tables")
-      if (response.ok) {
-        const data = await response.json()
+      const data = await response.json()
+
+      if (data.success) {
         toast({
           title: "Database Tables",
           description: `Found ${data.tables.length} tables: ${data.tables.join(", ")}`,
-          duration: 5000,
+          duration: 8000,
+        })
+
+        // Store debug info
+        setDebugInfo({
+          tables: data.tables,
+          details: data.details,
         })
       } else {
-        toast({
-          variant: "destructive",
-          title: "Error",
-          description: "Failed to check database tables",
-          duration: 5000,
-        })
+        throw new Error(data.error || "Failed to check database tables")
       }
     } catch (error) {
       console.error("Error checking database tables:", error)
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Failed to check database tables",
+        description: error instanceof Error ? error.message : "Failed to check database tables",
         duration: 5000,
       })
+    } finally {
+      setRefreshing(false)
     }
   }
 
@@ -265,7 +276,7 @@ export default function DashboardContent() {
       <div className="flex items-center justify-between">
         <h2 className="text-3xl font-bold tracking-tight">Dashboard</h2>
         <div className="flex space-x-2">
-          <Button variant="outline" size="sm" onClick={checkDatabaseTables}>
+          <Button variant="outline" size="sm" onClick={() => checkDatabaseTables()} className="hover:bg-primary/10">
             Check Tables
           </Button>
           <SetupDashboardTablesButton />
