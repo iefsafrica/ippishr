@@ -6,10 +6,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { DashboardChart } from "./components/dashboard-chart"
 import { ActivityFeed } from "./components/activity-feed"
 import { RecentEmployeesTable } from "./components/recent-employees-table"
-import { Loader2, AlertCircle, Users, Clock, FileCheck, FileX } from "lucide-react"
+import { Loader2, AlertCircle, Users, Clock, FileCheck, FileX, RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/use-toast"
 import { SetupDashboardTablesButton } from "./components/setup-dashboard-tables-button"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 
 interface DashboardStats {
   totalEmployees: number
@@ -53,6 +54,7 @@ export default function DashboardContent() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [refreshing, setRefreshing] = useState(false)
+  const [debugInfo, setDebugInfo] = useState<any>(null)
 
   const fetchDashboardData = async () => {
     try {
@@ -68,6 +70,10 @@ export default function DashboardContent() {
         const statsData = await statsResponse.json()
         if (statsData.success) {
           setStats(statsData.data)
+          // Store debug info if available
+          if (statsData.debug) {
+            setDebugInfo(statsData.debug)
+          }
         } else {
           throw new Error("Stats API returned unsuccessful response")
         }
@@ -188,6 +194,36 @@ export default function DashboardContent() {
     fetchDashboardData()
   }
 
+  // Function to check database tables
+  const checkDatabaseTables = async () => {
+    try {
+      const response = await fetch("/api/admin/diagnostics/tables")
+      if (response.ok) {
+        const data = await response.json()
+        toast({
+          title: "Database Tables",
+          description: `Found ${data.tables.length} tables: ${data.tables.join(", ")}`,
+          duration: 5000,
+        })
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: "Failed to check database tables",
+          duration: 5000,
+        })
+      }
+    } catch (error) {
+      console.error("Error checking database tables:", error)
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to check database tables",
+        duration: 5000,
+      })
+    }
+  }
+
   if (loading && !stats && !chartData && !activities.length && !recentEmployees.length) {
     return (
       <div className="flex items-center justify-center h-[60vh]">
@@ -229,6 +265,9 @@ export default function DashboardContent() {
       <div className="flex items-center justify-between">
         <h2 className="text-3xl font-bold tracking-tight">Dashboard</h2>
         <div className="flex space-x-2">
+          <Button variant="outline" size="sm" onClick={checkDatabaseTables}>
+            Check Tables
+          </Button>
           <SetupDashboardTablesButton />
           <Button variant="outline" size="sm" onClick={handleRefresh} disabled={refreshing}>
             {refreshing ? (
@@ -237,22 +276,32 @@ export default function DashboardContent() {
                 Refreshing...
               </>
             ) : (
-              "Refresh"
+              <>
+                <RefreshCw className="mr-2 h-4 w-4" />
+                Refresh
+              </>
             )}
           </Button>
         </div>
       </div>
 
       {error && (
-        <div className="bg-yellow-50 border border-yellow-200 rounded-md p-4 mb-4">
-          <div className="flex items-center space-x-2">
-            <AlertCircle className="h-5 w-5 text-yellow-600" />
-            <h3 className="text-yellow-700 text-sm font-medium">Warning</h3>
-          </div>
-          <p className="text-yellow-600 text-sm mt-1">
-            Some dashboard data could not be loaded. Showing available data.
-          </p>
-        </div>
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Error</AlertTitle>
+          <AlertDescription>Some dashboard data could not be loaded. Showing available data.</AlertDescription>
+        </Alert>
+      )}
+
+      {!error && displayStats.totalEmployees === 0 && displayStats.pendingRegistrations === 0 && (
+        <Alert>
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>No Data Found</AlertTitle>
+          <AlertDescription>
+            No employee or document data was found in the database. You may need to set up the database tables or add
+            some data.
+          </AlertDescription>
+        </Alert>
       )}
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -323,6 +372,7 @@ export default function DashboardContent() {
         <TabsList>
           <TabsTrigger value="recent">Recent Employees</TabsTrigger>
           <TabsTrigger value="pending">Pending Approval</TabsTrigger>
+          {debugInfo && <TabsTrigger value="debug">Debug Info</TabsTrigger>}
         </TabsList>
         <TabsContent value="recent" className="space-y-4">
           <Card>
@@ -346,6 +396,21 @@ export default function DashboardContent() {
             </CardContent>
           </Card>
         </TabsContent>
+        {debugInfo && (
+          <TabsContent value="debug" className="space-y-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>Debug Information</CardTitle>
+                <CardDescription>Technical details about the database and queries</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <pre className="bg-muted p-4 rounded-md overflow-auto text-xs">
+                  {JSON.stringify(debugInfo, null, 2)}
+                </pre>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        )}
       </Tabs>
     </div>
   )

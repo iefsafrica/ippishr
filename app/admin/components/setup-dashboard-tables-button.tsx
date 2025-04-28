@@ -15,28 +15,24 @@ export function SetupDashboardTablesButton() {
         method: "POST",
       })
 
-      if (!response.ok) {
-        throw new Error(`Failed to set up tables: ${response.status}`)
-      }
-
-      const data = await response.json()
-
-      if (data.success) {
+      if (response.ok) {
+        const data = await response.json()
         toast({
           title: "Success",
-          description: "Dashboard tables set up successfully. Please refresh the page.",
+          description: data.message || "Dashboard tables have been set up successfully.",
           duration: 5000,
         })
 
-        // Reload the page after a short delay
+        // Reload the page after a short delay to refresh the data
         setTimeout(() => {
           window.location.reload()
-        }, 2000)
+        }, 1500)
       } else {
-        throw new Error(data.message || "Unknown error")
+        const errorData = await response.json()
+        throw new Error(errorData.message || "Failed to set up dashboard tables")
       }
     } catch (error) {
-      console.error("Error setting up tables:", error)
+      console.error("Error setting up dashboard tables:", error)
       toast({
         variant: "destructive",
         title: "Error",
@@ -53,10 +49,10 @@ export function SetupDashboardTablesButton() {
       {loading ? (
         <>
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          Setting up tables...
+          Setting up...
         </>
       ) : (
-        "Setup Dashboard Tables"
+        "Setup Tables"
       )}
     </Button>
   )

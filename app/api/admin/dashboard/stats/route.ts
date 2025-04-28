@@ -6,7 +6,7 @@ export async function GET() {
     const sql = neon(process.env.DATABASE_URL!)
 
     // Default values in case of database issues
-    let stats = {
+    const stats = {
       totalEmployees: 0,
       activeEmployees: 0,
       pendingRegistrations: 0,
@@ -16,37 +16,87 @@ export async function GET() {
     }
 
     try {
-      // Check if tables exist before querying
-      const tablesExist = await checkTablesExist(sql)
+      // First, check which tables exist in the database
+      const tablesQuery = `
+        SELECT table_name 
+        FROM information_schema.tables 
+        WHERE table_schema = 'public'
+      `
+      const tablesResult = await sql.query(tablesQuery)
+      const tables = tablesResult.rows.map((row) => row.table_name)
+      console.log("Available tables:", tables)
 
-      if (tablesExist) {
-        // Get all stats in a single query for better performance
-        const statsQuery = `
-          SELECT
-            (SELECT COUNT(*) FROM employees WHERE status != 'deleted') as total_employees,
-            (SELECT COUNT(*) FROM employees WHERE status = 'active') as active_employees,
-            (SELECT COUNT(*) FROM pending_employees WHERE status = 'pending_approval') as pending_registrations,
-            (SELECT COUNT(*) FROM document_uploads WHERE verification_status = 'pending') as pending_documents,
-            (SELECT COUNT(*) FROM document_uploads WHERE verification_status = 'verified') as verified_documents,
-            (SELECT COUNT(*) FROM document_uploads WHERE verification_status = 'rejected') as rejected_documents
-        `
+      // Build dynamic queries based on available tables
+      const queries = []
 
-        const result = await sql.query(statsQuery)
-
-        if (result.rows.length > 0) {
-          const row = result.rows[0]
-          stats = {
-            totalEmployees: Number(row.total_employees || 0),
-            activeEmployees: Number(row.active_employees || 0),
-            pendingRegistrations: Number(row.pending_registrations || 0),
-            pendingDocuments: Number(row.pending_documents || 0),
-            verifiedDocuments: Number(row.verified_documents || 0),
-            rejectedDocuments: Number(row.rejected_documents || 0),
-          }
-        }
-      } else {
-        console.warn("Required tables don't exist yet. Using default values.")
+      // Check for employees table
+      if (tables.includes("employees")) {
+        queries.push(`
+          SELECT 
+            COUNT(*) as total_employees,
+            COUNT(CASE WHEN status = 'active' THEN 1 END) as active_employees
+          FROM employees
+        `)
       }
+
+      // Check for pending_employees table
+      if (tables.includes("pending_employees")) {
+        queries.push(`
+          SELECT COUNT(*) as pending_registrations
+          FROM pending_employees 
+          WHERE status = 'pending_approval'
+        `)
+      }
+
+      // Check for documents table
+      if (tables.includes("documents")) {
+        queries.push(`
+          SELECT
+            COUNT(CASE WHEN status = 'pending' THEN 1 END) as pending_documents,
+            COUNT(CASE WHEN status = 'verified' THEN 1 END) as verified_documents,
+            COUNT(CASE WHEN status = 'rejected' THEN 1 END) as rejected_documents
+          FROM documents
+        `)
+      }
+      // Alternative document_uploads table
+      else if (tables.includes("document_uploads")) {
+        queries.push(`
+          SELECT
+            COUNT(CASE WHEN verification_status = 'pending' THEN 1 END) as pending_documents,
+            COUNT(CASE WHEN verification_status = 'verified' THEN 1 END) as verified_documents,
+            COUNT(CASE WHEN verification_status = 'rejected' THEN 1 END) as rejected_documents
+          FROM document_uploads
+        `)
+      }
+
+      // Execute all queries and merge results
+      for (const query of queries) {
+        try {
+          const result = await sql.query(query)
+          if (result.rows.length > 0) {
+            const row = result.rows[0]
+
+            // Update stats with actual values
+            if (row.total_employees !== undefined) stats.totalEmployees = Number(row.total_employees || 0)
+
+            if (row.active_employees !== undefined) stats.activeEmployees = Number(row.active_employees || 0)
+
+            if (row.pending_registrations !== undefined)
+              stats.pendingRegistrations = Number(row.pending_registrations || 0)
+
+            if (row.pending_documents !== undefined) stats.pendingDocuments = Number(row.pending_documents || 0)
+
+            if (row.verified_documents !== undefined) stats.verifiedDocuments = Number(row.verified_documents || 0)
+
+            if (row.rejected_documents !== undefined) stats.rejectedDocuments = Number(row.rejected_documents || 0)
+          }
+        } catch (queryError) {
+          console.error("Error executing query:", query, queryError)
+          // Continue with next query
+        }
+      }
+
+      console.log("Dashboard stats:", stats)
     } catch (dbError) {
       console.error("Database error:", dbError)
       // Continue with default values
@@ -71,41 +121,5 @@ export async function GET() {
       },
       message: "Using default data due to an error",
     })
-  }
-}
-
-// Helper function to check if required tables exist
-async function checkTablesExist(sql: any) {
-  try {
-    const query = `
-      SELECT EXISTS (
-        SELECT FROM information_schema.tables 
-        WHERE table_name = 'employees'
-      ) as employees_exist,
-      EXISTS (
-        SELECT FROM information_schema.tables 
-        WHERE table_name = 'pending_employees'
-      ) as pending_employees_exist,
-      EXISTS (
-        SELECT FROM information_schema.tables 
-        WHERE table_name = 'registrations'
-      ) as registrations_exist,
-      EXISTS (
-        SELECT FROM information_schema.tables 
-        WHERE table_name = 'document_uploads'
-      ) as documents_exist
-    `
-
-    const result = await sql.query(query)
-
-    if (result.rows.length === 0) return false
-
-    const { employees_exist, pending_employees_exist, registrations_exist, documents_exist } = result.rows[0]
-
-    // We need at least employees and pending_employees tables to exist
-    return employees_exist && pending_employees_exist
-  } catch (error) {
-    console.error("Error checking tables:", error)
-    return false
   }
 }

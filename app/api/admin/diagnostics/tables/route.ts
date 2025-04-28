@@ -1,52 +1,40 @@
 import { NextResponse } from "next/server"
 import { neon } from "@neondatabase/serverless"
 
-export const dynamic = "force-dynamic"
-
 export async function GET() {
   try {
     const sql = neon(process.env.DATABASE_URL!)
 
-    // Get all tables in the database
-    const tablesResult = await sql`
+    // Query to get all tables in the database
+    const query = `
       SELECT table_name 
       FROM information_schema.tables 
       WHERE table_schema = 'public'
-      ORDER BY table_name;
+      ORDER BY table_name
     `
 
-    const tables = tablesResult.map((row) => row.table_name)
+    const result = await sql.query(query)
+    const tables = result.rows.map((row) => row.table_name)
 
-    // Get table structures for key tables
-    const tableStructures: Record<string, any> = {}
+    // Get column information for each table
+    const tableDetails = {}
 
-    // Check if pending_employees table exists and get its structure
-    if (tables.includes("pending_employees")) {
-      const pendingEmployeesStructure = await sql`
-        SELECT column_name, data_type, is_nullable, column_default
+    for (const table of tables) {
+      const columnsQuery = `
+        SELECT column_name, data_type, is_nullable
         FROM information_schema.columns
-        WHERE table_name = 'pending_employees'
-        ORDER BY ordinal_position;
+        WHERE table_schema = 'public' AND table_name = $1
+        ORDER BY ordinal_position
       `
-      tableStructures["pending_employees"] = pendingEmployeesStructure
 
-      // Count pending employees
-      const pendingCountResult = await sql`SELECT COUNT(*) FROM pending_employees;`
-      const pendingEmployeesCount = Number.parseInt(pendingCountResult[0]?.count || "0")
-
-      return NextResponse.json({
-        success: true,
-        tables,
-        tableStructures,
-        pendingEmployeesCount,
-      })
+      const columnsResult = await sql.query(columnsQuery, [table])
+      tableDetails[table] = columnsResult.rows
     }
 
     return NextResponse.json({
       success: true,
       tables,
-      tableStructures,
-      pendingEmployeesCount: 0,
+      details: tableDetails,
     })
   } catch (error) {
     console.error("Error fetching database tables:", error)
@@ -54,7 +42,7 @@ export async function GET() {
       {
         success: false,
         error: "Failed to fetch database tables",
-        details: error instanceof Error ? error.message : String(error),
+        message: error instanceof Error ? error.message : "Unknown error",
       },
       { status: 500 },
     )
