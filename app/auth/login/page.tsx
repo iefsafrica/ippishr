@@ -92,11 +92,11 @@ export default function LoginPage() {
                   <div className="absolute -inset-0.5 rounded-full bg-gradient-to-r from-green-400 to-green-600 opacity-75 blur-sm"></div>
                   <div className="relative bg-white rounded-full p-2">
                     <Image
-                      src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Coat_of_arms_of_Nigeria.svg-IFrFqiae8fXtNsVx4Ip0AeHFPjj7Mp.png"
-                      width={60}
-                      height={60}
+                      src="/images/ippis-logo.jpeg"
                       alt="IPPIS Logo"
-                      className="h-14 w-auto"
+                      width={120}
+                      height={120}
+                      className="mx-auto mb-4"
                     />
                   </div>
                 </div>

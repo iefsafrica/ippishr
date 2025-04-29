@@ -4,6 +4,7 @@ import { Inter } from "next/font/google"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import ClientErrorHandler from "./client-error-handler"
+import Image from "next/image"
 
 const inter = Inter({ subsets: ["latin"] })
 
@@ -37,6 +38,12 @@ export default function RootLayout({
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
           <ClientErrorHandler />
           {children}
+          <footer className="bg-white border-t border-gray-200 py-4">
+            <div className="container mx-auto flex items-center justify-center">
+              <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" width={60} height={60} className="mr-3" />
+              <p className="text-sm text-gray-600">© {new Date().getFullYear()} IPPIS Nigeria. All rights reserved.</p>
+            </div>
+          </footer>
         </ThemeProvider>
       </body>
     </html>

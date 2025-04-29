@@ -95,7 +95,6 @@
     "node-fetch": "latest",
     "jsonwebtoken": "latest",
     "bcryptjs": "latest",
-    "js-cookie": "latest",
     "file-saver": "latest",
     "chart.js": "latest",
     "csv-parse": "latest",
@@ -106,7 +105,8 @@
     "path": "latest",
     "child_process": "latest",
     "util": "latest",
-    "@faker-js/faker": "latest"
+    "@faker-js/faker": "latest",
+    "js-cookie": "latest"
   },
   "devDependencies": {
     "@types/node": "^22",

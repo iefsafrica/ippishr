@@ -219,15 +219,9 @@ export function AdminSidebar() {
           )}
         >
           <div className="p-4 border-b border-gray-200 flex items-center justify-between">
-            <div className={cn("flex items-center", collapsed ? "justify-center" : "justify-start")}>
-              <Image
-                src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Coat_of_arms_of_Nigeria.svg-IFrFqiae8fXtNsVx4Ip0AeHFPjj7Mp.png"
-                width={32}
-                height={32}
-                alt="IPPIS Logo"
-                className="h-8 w-auto"
-              />
-              {!collapsed && <span className="ml-2 font-bold text-lg">IPPIS Admin</span>}
+            <div className="flex items-center px-4 py-2">
+              <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" width={50} height={50} className="mr-2" />
+              <span className="text-lg font-semibold">IPPIS Admin</span>
             </div>
             <Button
               variant="ghost"

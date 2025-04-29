@@ -17,6 +17,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { NotificationsDropdown } from "./notifications-dropdown"
 import { useMobile } from "@/hooks/use-mobile"
 import { useAuth } from "@/lib/auth-context"
+import Image from "next/image"
 
 // Import the user profile components
 import UserProfile from "./user-profile"
@@ -53,6 +54,7 @@ export function AdminHeader() {
               <span className="sr-only">Toggle sidebar</span>
             </Button>
           )}
+          <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" width={40} height={40} className="mr-2" />
           <h1 className="text-lg font-semibold">
             {pathname === "/admin" && "Dashboard"}
             {pathname === "/admin/employees" && "Employees"}
