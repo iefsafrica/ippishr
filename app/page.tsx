@@ -1,727 +1,560 @@
-import Link from "next/link"
 import Image from "next/image"
+import Link from "next/link"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import {
-  Check,
-  ChevronRight,
-  Database,
-  FileText,
-  Globe,
-  BarChart,
-  Shield,
-  Users,
-  Facebook,
-  Twitter,
-  Mail,
-  Phone,
-  ArrowRight,
-} from "lucide-react"
-// Import the MobileNav component
-import { MobileNav } from "./mobile-nav"
-
-// Import the new sections
 import { NewsSection } from "./news-section"
-import { FaqSection } from "./faq-section"
+import { FAQSection } from "./faq-section"
 import { TimelineSection } from "./timeline-section"
 
-export const metadata = {
-  title: "IPPIS - Integrated Personnel and Payroll Information System",
-  description:
-    "The official homepage of Nigeria's Integrated Personnel and Payroll Information System (IPPIS). A centralized platform for managing government employee data and payroll processing.",
-}
-
-export default function LandingPage() {
+export default function Home() {
   return (
-    <div className="flex min-h-screen flex-col">
-      {/* Header */}
-      <header className="sticky top-0 z-50 w-full border-b bg-white shadow-sm">
-        <div className="container flex h-16 items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Image
-              src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Coat_of_arms_of_Nigeria.svg-IFrFqiae8fXtNsVx4Ip0AeHFPjj7Mp.png"
-              width={40}
-              height={40}
-              alt="Coat of Arms of Nigeria"
-              className="h-10 w-auto"
-            />
-            <span className="text-xl font-bold">IPPIS</span>
-          </div>
-          <nav className="hidden md:flex gap-8">
-            <Link href="/" className="text-sm font-medium text-green-700 font-bold">
-              Home
-            </Link>
-            <Link href="#features" className="text-sm font-medium hover:text-green-700 transition-colors">
-              Features
-            </Link>
-            <Link href="#benefits" className="text-sm font-medium hover:text-green-700 transition-colors">
-              Benefits
-            </Link>
-            <Link href="#testimonials" className="text-sm font-medium hover:text-green-700 transition-colors">
-              Testimonials
-            </Link>
-            <Link href="#contact" className="text-sm font-medium hover:text-green-700 transition-colors">
-              Contact
-            </Link>
-          </nav>
-          <div className="flex items-center gap-4">
-            <div className="hidden md:block">
-              <Link href="/login" className="text-sm font-medium hover:underline underline-offset-4">
-                Log in
+    <div className="flex flex-col min-h-screen">
+      {/* Navigation */}
+      <header className="bg-white border-b border-gray-200">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center py-4">
+            <div className="flex items-center">
+              <Link href="/" className="flex items-center">
+                <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" width={50} height={50} className="mr-2" />
+                <span className="text-xl font-bold text-gray-900">IPPIS</span>
               </Link>
             </div>
-            <Link href="/portal">
-              <Button className="hidden md:inline-flex bg-green-700 hover:bg-green-800">Employee Portal</Button>
-            </Link>
-            <MobileNav />
+            <nav className="hidden md:flex space-x-8">
+              <Link href="/" className="text-gray-900 hover:text-green-600 px-3 py-2 text-sm font-medium">
+                Home
+              </Link>
+              <Link href="#features" className="text-gray-900 hover:text-green-600 px-3 py-2 text-sm font-medium">
+                Features
+              </Link>
+              <Link href="#benefits" className="text-gray-900 hover:text-green-600 px-3 py-2 text-sm font-medium">
+                Benefits
+              </Link>
+              <Link href="#testimonials" className="text-gray-900 hover:text-green-600 px-3 py-2 text-sm font-medium">
+                Testimonials
+              </Link>
+              <Link href="#contact" className="text-gray-900 hover:text-green-600 px-3 py-2 text-sm font-medium">
+                Contact
+              </Link>
+            </nav>
+            <div className="flex items-center space-x-4">
+              <Link href="/auth/login" className="text-gray-900 hover:text-green-600 px-3 py-2 text-sm font-medium">
+                Log in
+              </Link>
+              <Button className="bg-green-600 hover:bg-green-700">
+                <Link href="/portal" className="text-white">
+                  Employee Portal
+                </Link>
+              </Button>
+            </div>
           </div>
         </div>
       </header>
 
-      <main className="flex-1">
-        {/* Hero Section */}
-        <section className="w-full py-20 md:py-28 bg-gradient-to-b from-red-50 to-white">
-          <div className="container px-4 md:px-6">
-            <div className="grid gap-8 lg:grid-cols-[1fr_400px] lg:gap-12 xl:grid-cols-[1fr_600px]">
-              <div className="flex flex-col justify-center space-y-6">
-                <div className="space-y-4">
-                  <div className="inline-flex items-center rounded-full border border-green-200 bg-green-50 px-3 py-1 text-sm text-green-700">
-                    <span className="font-medium">Federal Government of Nigeria</span>
-                  </div>
-                  <h1 className="text-3xl font-bold tracking-tighter sm:text-5xl xl:text-6xl/none">
-                    Integrated Personnel and Payroll Information System
-                  </h1>
-                  <p className="max-w-[600px] text-gray-600 md:text-xl">
-                    A centralized, efficient, and secure platform for managing government employee data, payroll
-                    processing, and personnel information.
-                  </p>
-                </div>
-                <div className="flex flex-col gap-3 min-[400px]:flex-row">
-                  <Link href="/portal">
-                    <Button size="lg" className="bg-green-700 hover:bg-green-800">
-                      Access Portal
-                      <ChevronRight className="ml-2 h-4 w-4" />
-                    </Button>
-                  </Link>
-                </div>
-                <div className="flex items-center space-x-4 text-sm">
-                  <div className="text-gray-500">
-                    Trusted by <span className="font-medium text-gray-700">government agencies</span> nationwide
-                  </div>
-                </div>
+      {/* Hero Section */}
+      <section className="bg-gradient-to-b from-green-50 to-white py-16 md:py-24">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row items-center justify-between">
+            <div className="md:w-1/2 mb-10 md:mb-0">
+              <div className="inline-block px-3 py-1 text-xs font-medium bg-green-100 text-green-800 rounded-full mb-4">
+                Federal Government of Nigeria
               </div>
-              <div className="relative mx-auto aspect-video overflow-hidden rounded-xl sm:w-full lg:order-last">
-                <div className="absolute inset-0 bg-gradient-to-r from-green-50 to-red-50 opacity-30 rounded-xl"></div>
-                <Image
-                  src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Coat_of_arms_of_Nigeria.svg-IFrFqiae8fXtNsVx4Ip0AeHFPjj7Mp.png"
-                  width={550}
-                  height={550}
-                  alt="Coat of Arms of Nigeria"
-                  className="mx-auto h-full w-auto object-contain p-8"
-                />
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Stats Section */}
-        <section className="w-full py-12 bg-white border-y border-gray-100">
-          <div className="container px-4 md:px-6">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
-              <div className="space-y-2">
-                <h3 className="text-3xl font-bold text-green-700">2.1M+</h3>
-                <p className="text-sm text-gray-500">Employees Registered</p>
-              </div>
-              <div className="space-y-2">
-                <h3 className="text-3xl font-bold text-green-700">800+</h3>
-                <p className="text-sm text-gray-500">Government MDAs</p>
-              </div>
-              <div className="space-y-2">
-                <h3 className="text-3xl font-bold text-green-700">₦120B+</h3>
-                <p className="text-sm text-gray-500">Monthly Payroll</p>
-              </div>
-              <div className="space-y-2">
-                <h3 className="text-3xl font-bold text-green-700">15+</h3>
-                <p className="text-sm text-gray-500">Years of Service</p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Features Section */}
-        <section id="features" className="w-full py-20 bg-gray-50">
-          <div className="container px-4 md:px-6">
-            <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
-              <div className="inline-flex items-center rounded-full border border-green-200 bg-green-50 px-3 py-1 text-sm text-green-700">
-                <span className="font-medium">Core Features</span>
-              </div>
-              <h2 className="text-3xl font-bold tracking-tighter md:text-4xl">Comprehensive Payroll Management</h2>
-              <p className="max-w-[900px] text-gray-600 md:text-xl">
-                IPPIS provides a robust platform for managing personnel data, processing payroll, and ensuring accurate
-                and timely payments for all government employees.
+              <h1 className="text-4xl md:text-5xl font-bold text-gray-900 leading-tight mb-6">
+                Integrated Personnel and Payroll Information System
+              </h1>
+              <p className="text-lg text-gray-700 mb-8">
+                A centralized, efficient, and secure platform for managing government employee data, payroll processing,
+                and personnel information.
               </p>
-            </div>
-            <div className="mx-auto grid max-w-5xl items-center gap-6 md:grid-cols-2 lg:grid-cols-3">
-              <Card className="border-gray-200 shadow-sm hover:shadow-md transition-shadow">
-                <CardHeader className="pb-2">
-                  <div className="w-12 h-12 rounded-lg bg-green-100 flex items-center justify-center mb-3">
-                    <Database className="h-6 w-6 text-green-700" />
-                  </div>
-                  <CardTitle className="text-xl">Centralized Database</CardTitle>
-                  <CardDescription className="text-gray-600">
-                    Secure storage of all employee records in a single, accessible system.
-                  </CardDescription>
-                </CardHeader>
-              </Card>
-              <Card className="border-gray-200 shadow-sm hover:shadow-md transition-shadow">
-                <CardHeader className="pb-2">
-                  <div className="w-12 h-12 rounded-lg bg-green-100 flex items-center justify-center mb-3">
-                    <Shield className="h-6 w-6 text-green-700" />
-                  </div>
-                  <CardTitle className="text-xl">Enhanced Security</CardTitle>
-                  <CardDescription className="text-gray-600">
-                    Advanced encryption and multi-factor authentication to protect sensitive data.
-                  </CardDescription>
-                </CardHeader>
-              </Card>
-              <Card className="border-gray-200 shadow-sm hover:shadow-md transition-shadow">
-                <CardHeader className="pb-2">
-                  <div className="w-12 h-12 rounded-lg bg-green-100 flex items-center justify-center mb-3">
-                    <FileText className="h-6 w-6 text-green-700" />
-                  </div>
-                  <CardTitle className="text-xl">Automated Payroll</CardTitle>
-                  <CardDescription className="text-gray-600">
-                    Streamlined processing of salaries, deductions, and benefits with minimal manual intervention.
-                  </CardDescription>
-                </CardHeader>
-              </Card>
-              <Card className="border-gray-200 shadow-sm hover:shadow-md transition-shadow">
-                <CardHeader className="pb-2">
-                  <div className="w-12 h-12 rounded-lg bg-green-100 flex items-center justify-center mb-3">
-                    <BarChart className="h-6 w-6 text-green-700" />
-                  </div>
-                  <CardTitle className="text-xl">Comprehensive Reporting</CardTitle>
-                  <CardDescription className="text-gray-600">
-                    Generate detailed reports on payroll, personnel, and financial metrics.
-                  </CardDescription>
-                </CardHeader>
-              </Card>
-              <Card className="border-gray-200 shadow-sm hover:shadow-md transition-shadow">
-                <CardHeader className="pb-2">
-                  <div className="w-12 h-12 rounded-lg bg-green-100 flex items-center justify-center mb-3">
-                    <Users className="h-6 w-6 text-green-700" />
-                  </div>
-                  <CardTitle className="text-xl">Employee Self-Service</CardTitle>
-                  <CardDescription className="text-gray-600">
-                    Allow employees to access their information, payslips, and tax documents online.
-                  </CardDescription>
-                </CardHeader>
-              </Card>
-              <Card className="border-gray-200 shadow-sm hover:shadow-md transition-shadow">
-                <CardHeader className="pb-2">
-                  <div className="w-12 h-12 rounded-lg bg-green-100 flex items-center justify-center mb-3">
-                    <Globe className="h-6 w-6 text-green-700" />
-                  </div>
-                  <CardTitle className="text-xl">Nationwide Integration</CardTitle>
-                  <CardDescription className="text-gray-600">
-                    Seamless connection with other government systems and financial institutions.
-                  </CardDescription>
-                </CardHeader>
-              </Card>
-            </div>
-          </div>
-        </section>
-
-        {/* CTA Section */}
-        <section className="w-full py-16 bg-green-700">
-          <div className="container px-4 md:px-6">
-            <div className="flex flex-col items-center justify-center space-y-4 text-center">
-              <h2 className="text-3xl font-bold tracking-tighter md:text-4xl text-white">
-                Ready to streamline your payroll process?
-              </h2>
-              <p className="max-w-[600px] text-green-100 md:text-xl">
-                Join thousands of government agencies already benefiting from IPPIS.
-              </p>
-              <div className="flex flex-col sm:flex-row gap-4 mt-4">
-                <Link href="/register">
-                  <Button size="lg" className="bg-white text-green-700 hover:bg-gray-100">
-                    Register Now
-                  </Button>
+              <Button className="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-md font-medium">
+                <Link href="/portal" className="flex items-center">
+                  Access Portal
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="h-5 w-5 ml-2"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M10.293 5.293a1 1 0 011.414 0l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414-1.414L12.586 11H5a1 1 0 110-2h7.586l-2.293-2.293a1 1 0 010-1.414z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
                 </Link>
-                <Link href="/contact">
-                  <Button size="lg" variant="outline" className="border-white text-white hover:bg-green-800">
-                    Contact Support
+              </Button>
+              <p className="text-sm text-gray-600 mt-4">
+                Trusted by <span className="font-medium">government agencies</span> nationwide
+              </p>
+            </div>
+            <div className="md:w-1/2 flex justify-center">
+              <Image
+                src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Coat_of_arms_of_Nigeria.svg-IFrFqiae8fXtNsVx4Ip0AeHFPjj7Mp.png"
+                alt="Nigerian Coat of Arms"
+                width={300}
+                height={300}
+                className="max-w-full h-auto"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Stats Section */}
+      <section className="py-16 bg-white">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+            <div>
+              <p className="text-3xl font-bold text-green-600">2.1M+</p>
+              <p className="text-gray-600">Employees Registered</p>
+            </div>
+            <div>
+              <p className="text-3xl font-bold text-green-600">800+</p>
+              <p className="text-gray-600">Government MDAs</p>
+            </div>
+            <div>
+              <p className="text-3xl font-bold text-green-600">₦120B+</p>
+              <p className="text-gray-600">Monthly Payroll</p>
+            </div>
+            <div>
+              <p className="text-3xl font-bold text-green-600">15+</p>
+              <p className="text-gray-600">Years of Service</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Features Section */}
+      <section id="features" className="py-16 bg-gray-50">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-12">
+            <div className="inline-block px-3 py-1 text-xs font-medium bg-green-100 text-green-800 rounded-full mb-4">
+              Core Features
+            </div>
+            <h2 className="text-3xl font-bold text-gray-900">Comprehensive Payroll Management</h2>
+          </div>
+          <div className="grid md:grid-cols-3 gap-8">
+            {/* Feature 1 */}
+            <div className="bg-white p-6 rounded-lg shadow-md">
+              <div className="bg-green-100 rounded-full w-12 h-12 flex items-center justify-center mb-4">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="h-6 w-6 text-green-600"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"
+                  />
+                </svg>
+              </div>
+              <h3 className="text-xl font-semibold mb-2">Automated Payroll Processing</h3>
+              <p className="text-gray-600">
+                Streamlined payroll calculations with automatic tax deductions, allowances, and benefits management.
+              </p>
+            </div>
+
+            {/* Feature 2 */}
+            <div className="bg-white p-6 rounded-lg shadow-md">
+              <div className="bg-green-100 rounded-full w-12 h-12 flex items-center justify-center mb-4">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="h-6 w-6 text-green-600"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"
+                  />
+                </svg>
+              </div>
+              <h3 className="text-xl font-semibold mb-2">Employee Self-Service</h3>
+              <p className="text-gray-600">
+                Secure portal for employees to access pay slips, update personal information, and submit requests.
+              </p>
+            </div>
+
+            {/* Feature 3 */}
+            <div className="bg-white p-6 rounded-lg shadow-md">
+              <div className="bg-green-100 rounded-full w-12 h-12 flex items-center justify-center mb-4">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="h-6 w-6 text-green-600"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                  />
+                </svg>
+              </div>
+              <h3 className="text-xl font-semibold mb-2">Comprehensive Reporting</h3>
+              <p className="text-gray-600">
+                Generate detailed reports on payroll, personnel, and financial data for better decision-making.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Benefits Section */}
+      <section id="benefits" className="py-16 bg-white">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl font-bold text-gray-900">Why Choose IPPIS?</h2>
+            <p className="text-gray-600 mt-4 max-w-2xl mx-auto">
+              Our integrated system offers numerous advantages for government agencies and employees alike.
+            </p>
+          </div>
+          <div className="grid md:grid-cols-2 gap-8">
+            <div className="flex items-start">
+              <div className="flex-shrink-0">
+                <div className="bg-green-100 rounded-full w-10 h-10 flex items-center justify-center">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="h-5 w-5 text-green-600"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
+                    />
+                  </svg>
+                </div>
+              </div>
+              <div className="ml-4">
+                <h3 className="text-lg font-medium text-gray-900">Enhanced Security</h3>
+                <p className="mt-1 text-gray-600">
+                  Advanced encryption and multi-factor authentication protect sensitive personnel and financial data.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start">
+              <div className="flex-shrink-0">
+                <div className="bg-green-100 rounded-full w-10 h-10 flex items-center justify-center">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="h-5 w-5 text-green-600"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                  </svg>
+                </div>
+              </div>
+              <div className="ml-4">
+                <h3 className="text-lg font-medium text-gray-900">Increased Efficiency</h3>
+                <p className="mt-1 text-gray-600">
+                  Automation reduces manual processes, minimizes errors, and speeds up payroll processing.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start">
+              <div className="flex-shrink-0">
+                <div className="bg-green-100 rounded-full w-10 h-10 flex items-center justify-center">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="h-5 w-5 text-green-600"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                    />
+                  </svg>
+                </div>
+              </div>
+              <div className="ml-4">
+                <h3 className="text-lg font-medium text-gray-900">Cost Savings</h3>
+                <p className="mt-1 text-gray-600">
+                  Elimination of ghost workers and payroll fraud leads to significant cost savings for the government.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-start">
+              <div className="flex-shrink-0">
+                <div className="bg-green-100 rounded-full w-10 h-10 flex items-center justify-center">
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="h-5 w-5 text-green-600"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
+                    />
+                  </svg>
+                </div>
+              </div>
+              <div className="ml-4">
+                <h3 className="text-lg font-medium text-gray-900">Centralized Data Management</h3>
+                <p className="mt-1 text-gray-600">
+                  Single source of truth for all employee data, ensuring consistency across government agencies.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Timeline Section */}
+      <TimelineSection />
+
+      {/* Testimonials Section */}
+      <section id="testimonials" className="py-16 bg-white">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl font-bold text-gray-900">What Our Users Say</h2>
+            <p className="text-gray-600 mt-4 max-w-2xl mx-auto">
+              Hear from government agencies and employees who have experienced the benefits of IPPIS.
+            </p>
+          </div>
+          <div className="grid md:grid-cols-3 gap-8">
+            {/* Testimonial 1 */}
+            <div className="bg-gray-50 p-6 rounded-lg">
+              <div className="flex items-center mb-4">
+                <div className="h-10 w-10 rounded-full bg-green-100 flex items-center justify-center">
+                  <span className="text-green-600 font-bold">M</span>
+                </div>
+                <div className="ml-4">
+                  <h4 className="font-medium text-gray-900">Ministry of Finance</h4>
+                  <p className="text-sm text-gray-600">Federal Agency</p>
+                </div>
+              </div>
+              <p className="text-gray-600">
+                "IPPIS has revolutionized our payroll management. We've eliminated ghost workers and saved billions of
+                naira in fraudulent payments."
+              </p>
+            </div>
+
+            {/* Testimonial 2 */}
+            <div className="bg-gray-50 p-6 rounded-lg">
+              <div className="flex items-center mb-4">
+                <div className="h-10 w-10 rounded-full bg-green-100 flex items-center justify-center">
+                  <span className="text-green-600 font-bold">J</span>
+                </div>
+                <div className="ml-4">
+                  <h4 className="font-medium text-gray-900">John Okafor</h4>
+                  <p className="text-sm text-gray-600">Civil Servant</p>
+                </div>
+              </div>
+              <p className="text-gray-600">
+                "The self-service portal makes it easy to access my pay slips and update my information. Payments are
+                always on time and accurate."
+              </p>
+            </div>
+
+            {/* Testimonial 3 */}
+            <div className="bg-gray-50 p-6 rounded-lg">
+              <div className="flex items-center mb-4">
+                <div className="h-10 w-10 rounded-full bg-green-100 flex items-center justify-center">
+                  <span className="text-green-600 font-bold">F</span>
+                </div>
+                <div className="ml-4">
+                  <h4 className="font-medium text-gray-900">Federal Civil Service Commission</h4>
+                  <p className="text-sm text-gray-600">Government Agency</p>
+                </div>
+              </div>
+              <p className="text-gray-600">
+                "The comprehensive reporting tools have improved our decision-making process and resource allocation
+                across departments."
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* News Section */}
+      <NewsSection />
+
+      {/* FAQ Section */}
+      <FAQSection />
+
+      {/* Contact Section */}
+      <section id="contact" className="py-16 bg-gray-50">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-3xl mx-auto">
+            <div className="text-center mb-12">
+              <h2 className="text-3xl font-bold text-gray-900">Get in Touch</h2>
+              <p className="text-gray-600 mt-4">Have questions about IPPIS? Our support team is here to help you.</p>
+            </div>
+            <div className="bg-white p-8 rounded-lg shadow-md">
+              <form>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                  <div>
+                    <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
+                      Full Name
+                    </label>
+                    <input
+                      type="text"
+                      id="name"
+                      className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-green-500 focus:border-green-500"
+                      placeholder="Your name"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
+                      Email Address
+                    </label>
+                    <input
+                      type="email"
+                      id="email"
+                      className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-green-500 focus:border-green-500"
+                      placeholder="your.email@example.com"
+                    />
+                  </div>
+                </div>
+                <div className="mb-6">
+                  <label htmlFor="subject" className="block text-sm font-medium text-gray-700 mb-1">
+                    Subject
+                  </label>
+                  <input
+                    type="text"
+                    id="subject"
+                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-green-500 focus:border-green-500"
+                    placeholder="How can we help you?"
+                  />
+                </div>
+                <div className="mb-6">
+                  <label htmlFor="message" className="block text-sm font-medium text-gray-700 mb-1">
+                    Message
+                  </label>
+                  <textarea
+                    id="message"
+                    rows={4}
+                    className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-green-500 focus:border-green-500"
+                    placeholder="Your message..."
+                  ></textarea>
+                </div>
+                <div className="text-center">
+                  <Button className="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-md font-medium">
+                    Send Message
                   </Button>
-                </Link>
-              </div>
+                </div>
+              </form>
             </div>
           </div>
-        </section>
-
-        {/* News Section */}
-        <NewsSection />
-
-        {/* Benefits Section */}
-        <section id="benefits" className="w-full py-20 bg-gray-50">
-          <div className="container px-4 md:px-6">
-            <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
-              <div className="inline-flex items-center rounded-full border border-green-200 bg-green-50 px-3 py-1 text-sm text-green-700">
-                <span className="font-medium">Key Benefits</span>
-              </div>
-              <h2 className="text-3xl font-bold tracking-tighter md:text-4xl">Transforming Government Payroll</h2>
-              <p className="max-w-[900px] text-gray-600 md:text-xl">
-                IPPIS delivers significant advantages to both government agencies and employees through modernized
-                payroll management.
-              </p>
-            </div>
-            <div className="mx-auto grid max-w-5xl gap-8 lg:grid-cols-2">
-              <div className="space-y-6 bg-white p-8 rounded-xl shadow-sm">
-                <div className="inline-flex h-12 w-12 items-center justify-center rounded-lg bg-green-100">
-                  <FileText className="h-6 w-6 text-green-700" />
-                </div>
-                <h3 className="text-xl font-bold text-green-700">For Government Agencies</h3>
-                <ul className="space-y-3">
-                  <li className="flex items-start gap-3">
-                    <div className="flex-shrink-0 mt-1">
-                      <div className="h-5 w-5 rounded-full bg-green-100 flex items-center justify-center">
-                        <Check className="h-3 w-3 text-green-700" />
-                      </div>
-                    </div>
-                    <span className="text-gray-600">Elimination of ghost workers and payroll fraud</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <div className="flex-shrink-0 mt-1">
-                      <div className="h-5 w-5 rounded-full bg-green-100 flex items-center justify-center">
-                        <Check className="h-3 w-3 text-green-700" />
-                      </div>
-                    </div>
-                    <span className="text-gray-600">Significant cost savings through process automation</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <div className="flex-shrink-0 mt-1">
-                      <div className="h-5 w-5 rounded-full bg-green-100 flex items-center justify-center">
-                        <Check className="h-3 w-3 text-green-700" />
-                      </div>
-                    </div>
-                    <span className="text-gray-600">Improved budgeting and financial planning</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <div className="flex-shrink-0 mt-1">
-                      <div className="h-5 w-5 rounded-full bg-green-100 flex items-center justify-center">
-                        <Check className="h-3 w-3 text-green-700" />
-                      </div>
-                    </div>
-                    <span className="text-gray-600">Enhanced compliance with tax and regulatory requirements</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <div className="flex-shrink-0 mt-1">
-                      <div className="h-5 w-5 rounded-full bg-green-100 flex items-center justify-center">
-                        <Check className="h-3 w-3 text-green-700" />
-                      </div>
-                    </div>
-                    <span className="text-gray-600">Standardized payroll processes across all departments</span>
-                  </li>
-                </ul>
-                <div className="pt-4">
-                  <Link href="/agency-benefits">
-                    <Button variant="outline" className="border-green-700 text-green-700 hover:bg-green-50">
-                      Learn More <ArrowRight className="ml-2 h-4 w-4" />
-                    </Button>
-                  </Link>
-                </div>
-              </div>
-              <div className="space-y-6 bg-white p-8 rounded-xl shadow-sm">
-                <div className="inline-flex h-12 w-12 items-center justify-center rounded-lg bg-green-100">
-                  <Users className="h-6 w-6 text-green-700" />
-                </div>
-                <h3 className="text-xl font-bold text-green-700">For Employees</h3>
-                <ul className="space-y-3">
-                  <li className="flex items-start gap-3">
-                    <div className="flex-shrink-0 mt-1">
-                      <div className="h-5 w-5 rounded-full bg-green-100 flex items-center justify-center">
-                        <Check className="h-3 w-3 text-green-700" />
-                      </div>
-                    </div>
-                    <span className="text-gray-600">Timely and accurate salary payments</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <div className="flex-shrink-0 mt-1">
-                      <div className="h-5 w-5 rounded-full bg-green-100 flex items-center justify-center">
-                        <Check className="h-3 w-3 text-green-700" />
-                      </div>
-                    </div>
-                    <span className="text-gray-600">24/7 access to personal employment information</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <div className="flex-shrink-0 mt-1">
-                      <div className="h-5 w-5 rounded-full bg-green-100 flex items-center justify-center">
-                        <Check className="h-3 w-3 text-green-700" />
-                      </div>
-                    </div>
-                    <span className="text-gray-600">Easy retrieval of payslips and tax documents</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <div className="flex-shrink-0 mt-1">
-                      <div className="h-5 w-5 rounded-full bg-green-100 flex items-center justify-center">
-                        <Check className="h-3 w-3 text-green-700" />
-                      </div>
-                    </div>
-                    <span className="text-gray-600">Transparent calculation of deductions and benefits</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <div className="flex-shrink-0 mt-1">
-                      <div className="h-5 w-5 rounded-full bg-green-100 flex items-center justify-center">
-                        <Check className="h-3 w-3 text-green-700" />
-                      </div>
-                    </div>
-                    <span className="text-gray-600">Simplified process for updating personal information</span>
-                  </li>
-                </ul>
-                <div className="pt-4">
-                  <Link href="/employee-benefits">
-                    <Button variant="outline" className="border-green-700 text-green-700 hover:bg-green-50">
-                      Learn More <ArrowRight className="ml-2 h-4 w-4" />
-                    </Button>
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Testimonials Section */}
-        <section id="testimonials" className="w-full py-20 bg-white">
-          <div className="container px-4 md:px-6">
-            <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
-              <div className="inline-flex items-center rounded-full border border-green-200 bg-green-50 px-3 py-1 text-sm text-green-700">
-                <span className="font-medium">Success Stories</span>
-              </div>
-              <h2 className="text-3xl font-bold tracking-tighter md:text-4xl">Trusted by Government Agencies</h2>
-              <p className="max-w-[900px] text-gray-600 md:text-xl">
-                Hear from the departments and employees who have experienced the benefits of IPPIS.
-              </p>
-            </div>
-            <div className="mx-auto grid max-w-5xl gap-6 md:grid-cols-2">
-              <Card className="border-gray-200 shadow-sm hover:shadow-md transition-shadow">
-                <CardContent className="pt-6">
-                  <div className="flex items-start gap-4">
-                    <div className="h-12 w-12 rounded-full bg-green-100 flex items-center justify-center">
-                      <span className="text-sm font-medium text-green-800">JA</span>
-                    </div>
-                    <div>
-                      <div className="font-semibold text-lg">Dr. James Adamu</div>
-                      <div className="text-sm text-gray-500 mb-4">Director, Ministry of Finance</div>
-                      <div className="text-gray-600 italic">
-                        "IPPIS has revolutionized our payroll management. We've eliminated ghost workers and saved
-                        millions in government funds that can now be directed to critical infrastructure projects."
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-              <Card className="border-gray-200 shadow-sm hover:shadow-md transition-shadow">
-                <CardContent className="pt-6">
-                  <div className="flex items-start gap-4">
-                    <div className="h-12 w-12 rounded-full bg-green-100 flex items-center justify-center">
-                      <span className="text-sm font-medium text-green-800">SO</span>
-                    </div>
-                    <div>
-                      <div className="font-semibold text-lg">Sarah Okonkwo</div>
-                      <div className="text-sm text-gray-500 mb-4">Head of HR, Ministry of Education</div>
-                      <div className="text-gray-600 italic">
-                        "The implementation of IPPIS has streamlined our personnel management processes. What used to
-                        take weeks now happens in minutes, allowing our HR team to focus on strategic initiatives."
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-              <Card className="border-gray-200 shadow-sm hover:shadow-md transition-shadow">
-                <CardContent className="pt-6">
-                  <div className="flex items-start gap-4">
-                    <div className="h-12 w-12 rounded-full bg-green-100 flex items-center justify-center">
-                      <span className="text-sm font-medium text-green-800">MI</span>
-                    </div>
-                    <div>
-                      <div className="font-semibold text-lg">Mohammed Ibrahim</div>
-                      <div className="text-sm text-gray-500 mb-4">Senior Teacher, Public School System</div>
-                      <div className="text-gray-600 italic">
-                        "As a government employee, IPPIS has made a significant difference in my life. My salary is paid
-                        promptly, and I can easily access my payslips and tax information online anytime I need them."
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-              <Card className="border-gray-200 shadow-sm hover:shadow-md transition-shadow">
-                <CardContent className="pt-6">
-                  <div className="flex items-start gap-4">
-                    <div className="h-12 w-12 rounded-full bg-green-100 flex items-center justify-center">
-                      <span className="text-sm font-medium text-green-800">FO</span>
-                    </div>
-                    <div>
-                      <div className="font-semibold text-lg">Fatima Osei</div>
-                      <div className="text-sm text-gray-500 mb-4">Accountant General's Office</div>
-                      <div className="text-gray-600 italic">
-                        "The reporting capabilities of IPPIS have transformed our financial oversight. We now have
-                        real-time visibility into payroll expenditures across all government departments, enabling
-                        better fiscal management."
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-        </section>
-
-        {/* FAQ Section */}
-        <FaqSection />
-
-        {/* Timeline Section */}
-        <TimelineSection />
-
-        {/* Contact Section */}
-        <section id="contact" className="w-full py-20 bg-white">
-          <div className="container px-4 md:px-6">
-            <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
-              <div className="inline-flex items-center rounded-full border border-green-200 bg-green-50 px-3 py-1 text-sm text-green-700">
-                <span className="font-medium">Get in Touch</span>
-              </div>
-              <h2 className="text-3xl font-bold tracking-tighter md:text-4xl">Contact Us</h2>
-              <p className="max-w-[900px] text-gray-600 md:text-xl">
-                Have questions about IPPIS? Our team is here to help you navigate the system and address any concerns.
-              </p>
-            </div>
-            <div className="mx-auto grid max-w-5xl gap-8 lg:grid-cols-2">
-              <Card className="border-gray-200 shadow-sm">
-                <CardHeader>
-                  <CardTitle className="text-xl text-green-700">Contact Information</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-6">
-                    <div className="flex items-start gap-4">
-                      <div className="flex-shrink-0">
-                        <div className="h-10 w-10 rounded-lg bg-green-100 flex items-center justify-center">
-                          <Mail className="h-5 w-5 text-green-700" />
-                        </div>
-                      </div>
-                      <div>
-                        <div className="font-medium text-gray-900">Email</div>
-                        <div className="text-sm text-gray-600 mt-1">support@ippis.gov.ng</div>
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-4">
-                      <div className="flex-shrink-0">
-                        <div className="h-10 w-10 rounded-lg bg-green-100 flex items-center justify-center">
-                          <Phone className="h-5 w-5 text-green-700" />
-                        </div>
-                      </div>
-                      <div>
-                        <div className="font-medium text-gray-900">Phone</div>
-                        <div className="text-sm text-gray-600 mt-1">+234 (0) 1234 5678</div>
-                        <div className="text-sm text-gray-600">Monday - Friday, 8am - 5pm</div>
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-4">
-                      <div className="flex-shrink-0">
-                        <div className="h-10 w-10 rounded-lg bg-green-100 flex items-center justify-center">
-                          <Globe className="h-5 w-5 text-green-700" />
-                        </div>
-                      </div>
-                      <div>
-                        <div className="font-medium text-gray-900">Headquarters</div>
-                        <div className="text-sm text-gray-600 mt-1">
-                          Federal Secretariat Complex
-                          <br />
-                          Phase II, Shehu Shagari Way
-                          <br />
-                          Central Business District
-                          <br />
-                          Abuja, Nigeria
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-              <Card className="border-gray-200 shadow-sm">
-                <CardHeader>
-                  <CardTitle className="text-xl text-green-700">Send a Message</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <form className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <label htmlFor="first-name" className="text-sm font-medium text-gray-700">
-                          First name
-                        </label>
-                        <input
-                          id="first-name"
-                          className="flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-gray-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                          placeholder="John"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <label htmlFor="last-name" className="text-sm font-medium text-gray-700">
-                          Last name
-                        </label>
-                        <input
-                          id="last-name"
-                          className="flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-gray-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                          placeholder="Doe"
-                        />
-                      </div>
-                    </div>
-                    <div className="space-y-2">
-                      <label htmlFor="email" className="text-sm font-medium text-gray-700">
-                        Email
-                      </label>
-                      <input
-                        id="email"
-                        type="email"
-                        className="flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-gray-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                        placeholder="john.doe@example.com"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <label htmlFor="message" className="text-sm font-medium text-gray-700">
-                        Message
-                      </label>
-                      <textarea
-                        id="message"
-                        className="flex min-h-[120px] w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm ring-offset-background placeholder:text-gray-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                        placeholder="Type your message here."
-                      ></textarea>
-                    </div>
-                    <Button className="w-full bg-green-700 hover:bg-green-800">Send Message</Button>
-                  </form>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-        </section>
-      </main>
+        </div>
+      </section>
 
       {/* Footer */}
-      <footer className="w-full border-t py-12 bg-gray-50">
-        <div className="container px-4 md:px-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-8">
-            <div className="space-y-4">
-              <div className="flex items-center gap-2">
+      <footer className="bg-gray-900 text-white py-12">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+            <div>
+              <div className="flex items-center mb-4">
                 <Image
-                  src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Coat_of_arms_of_Nigeria.svg-IFrFqiae8fXtNsVx4Ip0AeHFPjj7Mp.png"
-                  width={30}
-                  height={30}
-                  alt="Coat of Arms of Nigeria"
-                  className="h-8 w-auto"
+                  src="/images/ippis-logo.jpeg"
+                  alt="IPPIS Logo"
+                  width={50}
+                  height={50}
+                  className="mr-2 bg-white rounded-full p-1"
                 />
-                <span className="text-lg font-bold">IPPIS</span>
+                <span className="text-xl font-bold">IPPIS</span>
               </div>
-              <p className="text-sm text-gray-600">
-                The official platform for managing government employee data and payroll processing in Nigeria.
+              <p className="text-gray-400">
+                Integrated Personnel and Payroll Information System - A Federal Government of Nigeria initiative.
               </p>
-              <div className="flex items-center gap-4">
-                <Link href="#" className="text-gray-500 hover:text-green-700">
-                  <Twitter className="h-5 w-5" />
-                  <span className="sr-only">Twitter</span>
-                </Link>
-                <Link href="#" className="text-gray-500 hover:text-green-700">
-                  <Facebook className="h-5 w-5" />
-                  <span className="sr-only">Facebook</span>
-                </Link>
-              </div>
             </div>
-            <div className="space-y-4">
-              <h3 className="text-sm font-semibold text-gray-900">Quick Links</h3>
-              <ul className="space-y-2 text-sm">
+            <div>
+              <h3 className="text-lg font-semibold mb-4">Quick Links</h3>
+              <ul className="space-y-2">
                 <li>
-                  <Link href="/" className="text-gray-600 hover:text-green-700">
+                  <Link href="/" className="text-gray-400 hover:text-white transition-colors">
                     Home
                   </Link>
                 </li>
                 <li>
-                  <Link href="/about" className="text-gray-600 hover:text-green-700">
-                    About IPPIS
+                  <Link href="#features" className="text-gray-400 hover:text-white transition-colors">
+                    Features
                   </Link>
                 </li>
                 <li>
-                  <Link href="/portal" className="text-gray-600 hover:text-green-700">
-                    Employee Portal
+                  <Link href="#benefits" className="text-gray-400 hover:text-white transition-colors">
+                    Benefits
                   </Link>
                 </li>
                 <li>
-                  <Link href="/register" className="text-gray-600 hover:text-green-700">
-                    Registration
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/contact" className="text-gray-600 hover:text-green-700">
-                    Contact Us
+                  <Link href="#testimonials" className="text-gray-400 hover:text-white transition-colors">
+                    Testimonials
                   </Link>
                 </li>
               </ul>
             </div>
-            <div className="space-y-4">
-              <h3 className="text-sm font-semibold text-gray-900">Resources</h3>
-              <ul className="space-y-2 text-sm">
+            <div>
+              <h3 className="text-lg font-semibold mb-4">Resources</h3>
+              <ul className="space-y-2">
                 <li>
-                  <Link href="/faq" className="text-gray-600 hover:text-green-700">
+                  <Link href="#" className="text-gray-400 hover:text-white transition-colors">
+                    User Guide
+                  </Link>
+                </li>
+                <li>
+                  <Link href="#" className="text-gray-400 hover:text-white transition-colors">
                     FAQs
                   </Link>
                 </li>
                 <li>
-                  <Link href="/guides" className="text-gray-600 hover:text-green-700">
-                    User Guides
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/downloads" className="text-gray-600 hover:text-green-700">
-                    Downloads
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/news" className="text-gray-600 hover:text-green-700">
+                  <Link href="#" className="text-gray-400 hover:text-white transition-colors">
                     News & Updates
                   </Link>
                 </li>
                 <li>
-                  <Link href="/support" className="text-gray-600 hover:text-green-700">
+                  <Link href="#" className="text-gray-400 hover:text-white transition-colors">
                     Support
                   </Link>
                 </li>
               </ul>
             </div>
-            <div className="space-y-4">
-              <h3 className="text-sm font-semibold text-gray-900">Legal</h3>
-              <ul className="space-y-2 text-sm">
-                <li>
-                  <Link href="/terms" className="text-gray-600 hover:text-green-700">
-                    Terms of Service
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/privacy" className="text-gray-600 hover:text-green-700">
-                    Privacy Policy
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/cookies" className="text-gray-600 hover:text-green-700">
-                    Cookie Policy
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/disclaimer" className="text-gray-600 hover:text-green-700">
-                    Disclaimer
-                  </Link>
-                </li>
+            <div>
+              <h3 className="text-lg font-semibold mb-4">Contact</h3>
+              <ul className="space-y-2 text-gray-400">
+                <li>Federal Secretariat Complex</li>
+                <li>Abuja, Nigeria</li>
+                <li>info@ippis.gov.ng</li>
+                <li>+234 (0) 123 456 7890</li>
               </ul>
             </div>
           </div>
-          <div className="border-t border-gray-200 pt-8">
-            <p className="text-center text-sm text-gray-500">
-              © {new Date().getFullYear()} Integrated Personnel and Payroll Information System. All rights reserved.
-            </p>
+          <div className="border-t border-gray-800 mt-8 pt-8 flex flex-col md:flex-row justify-between items-center">
+            <p className="text-gray-400">© {new Date().getFullYear()} IPPIS. All rights reserved.</p>
+            <div className="flex space-x-6 mt-4 md:mt-0">
+              <Link href="#" className="text-gray-400 hover:text-white transition-colors">
+                Privacy Policy
+              </Link>
+              <Link href="#" className="text-gray-400 hover:text-white transition-colors">
+                Terms of Service
+              </Link>
+              <Link href="#" className="text-gray-400 hover:text-white transition-colors">
+                Accessibility
+              </Link>
+            </div>
           </div>
         </div>
       </footer>

@@ -29,7 +29,7 @@ import { useMobile } from "@/hooks/use-mobile"
 export function AdminSidebar() {
   const pathname = usePathname()
   const [collapsed, setCollapsed] = useState(false)
-  const isMobile = useMobile()
+  const { isMobile } = useMobile()
 
   const navItems = [
     {
@@ -198,13 +198,7 @@ export function AdminSidebar() {
           <SheetContent side="left" className="p-0">
             <div className="flex flex-col h-full">
               <div className="p-4 border-b border-gray-200 flex items-center justify-start">
-                <Image
-                  src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/Coat_of_arms_of_Nigeria.svg-IFrFqiae8fXtNsVx4Ip0AeHFPjj7Mp.png"
-                  width={32}
-                  height={32}
-                  alt="IPPIS Logo"
-                  className="h-8 w-auto"
-                />
+                <Image src="/images/ippis-logo.jpeg" width={40} height={40} alt="IPPIS Logo" className="h-8 w-auto" />
                 <span className="ml-2 font-bold text-lg">IPPIS Admin</span>
               </div>
               {sidebarContent}
@@ -219,19 +213,32 @@ export function AdminSidebar() {
           )}
         >
           <div className="p-4 border-b border-gray-200 flex items-center justify-between">
-            <div className="flex items-center px-4 py-2">
-              <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" width={50} height={50} className="mr-2" />
-              <span className="text-lg font-semibold">IPPIS Admin</span>
+            <div className={cn("flex items-center", collapsed ? "justify-center w-full" : "justify-start")}>
+              <Image src="/images/ippis-logo.jpeg" width={32} height={32} alt="IPPIS Logo" className="h-8 w-auto" />
+              {!collapsed && <span className="ml-2 font-bold text-lg">IPPIS Admin</span>}
             </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              onClick={() => setCollapsed(!collapsed)}
-              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            >
-              {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
-            </Button>
+            {!collapsed && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => setCollapsed(true)}
+                aria-label="Collapse sidebar"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+            )}
+            {collapsed && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 mt-2"
+                onClick={() => setCollapsed(false)}
+                aria-label="Expand sidebar"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            )}
           </div>
           {sidebarContent}
         </div>
