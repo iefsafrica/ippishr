@@ -11,6 +11,11 @@ import HeadScript from "./head-script"
 export const metadata: Metadata = {
   title: "Admin Dashboard | IPPIS Nigeria",
   description: "Administrative dashboard for the Integrated Personnel and Payroll Information System",
+  icons: {
+    icon: "/favicon.ico",
+    shortcut: "/favicon.ico",
+    apple: "/favicon.ico",
+  },
 }
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

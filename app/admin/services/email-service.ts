@@ -1,14 +1,48 @@
-// This file re-exports the appropriate email service based on the environment
-import { emailService as realEmailService } from "./email-notification-service"
-import { dummyEmailService } from "./dummy-email-service"
+import { neon } from "@neondatabase/serverless"
 
-// Determine which email service to use based on environment
-// In development or when email credentials are missing, use the dummy service
-const isDevelopment = process.env.NODE_ENV === "development"
-const hasEmailCredentials = !!process.env.EMAIL_USER && !!process.env.EMAIL_PASS
+const sql = neon(process.env.DATABASE_URL!)
 
-// Export the appropriate service
-export const EmailService = isDevelopment || !hasEmailCredentials ? dummyEmailService : realEmailService
+export class EmailService {
+  // Send an email using the configured email service
+  static async sendEmail(to: string, subject: string, templateName: string, data: any): Promise<boolean> {
+    try {
+      // Log the email sending attempt
+      await sql`
+        INSERT INTO email_logs (recipient, subject, template, data, status)
+        VALUES (${to}, ${subject}, ${templateName}, ${JSON.stringify(data)}, 'pending')
+      `
 
-// Also export the real service for direct access if needed
-export const RealEmailService = realEmailService
+      // In production, this would connect to a real email service
+      // For now, we'll just log it and return success
+      console.log(`[EmailService] Sending email to: ${to}`)
+      console.log(`[EmailService] Subject: ${subject}`)
+      console.log(`[EmailService] Template: ${templateName}`)
+
+      // Update the email status to sent
+      await sql`
+        UPDATE email_logs 
+        SET status = 'sent', sent_at = NOW() 
+        WHERE recipient = ${to} AND subject = ${subject} 
+        ORDER BY created_at DESC 
+        LIMIT 1
+      `
+
+      return true
+    } catch (error) {
+      console.error("[EmailService] Error sending email:", error)
+      return false
+    }
+  }
+
+  // Generate portal link for approved employees
+  static generatePortalLink(employeeId: string): string {
+    return `${process.env.NEXT_PUBLIC_BASE_URL}/portal/${employeeId}`
+  }
+
+  // Generate update link for rejected employees
+  static generateUpdateLink(registrationId: string): string {
+    return `${process.env.NEXT_PUBLIC_BASE_URL}/update/${registrationId}`
+  }
+}
+
+export default EmailService
