@@ -20,6 +20,8 @@ import {
   Menu,
   Shield,
   Server,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
@@ -30,6 +32,7 @@ export function AdminSidebar() {
   const pathname = usePathname()
   const [collapsed, setCollapsed] = useState(false)
   const { isMobile } = useMobile()
+  const [coreHROpen, setCoreHROpen] = useState(false)
 
   const navItems = [
     {
@@ -51,6 +54,47 @@ export function AdminSidebar() {
       title: "Import Employees",
       href: "/admin/import",
       icon: Upload,
+    },
+    {
+      title: "Core HR",
+      icon: Users,
+      isDropdown: true,
+      isOpen: coreHROpen,
+      toggle: () => setCoreHROpen(!coreHROpen),
+      subItems: [
+        {
+          title: "Promotion",
+          href: "/admin/core-hr/promotion",
+        },
+        {
+          title: "Award",
+          href: "/admin/core-hr/award",
+        },
+        {
+          title: "Travel",
+          href: "/admin/core-hr/travel",
+        },
+        {
+          title: "Transfer",
+          href: "/admin/core-hr/transfer",
+        },
+        {
+          title: "Resignations",
+          href: "/admin/core-hr/resignations",
+        },
+        {
+          title: "Complaints",
+          href: "/admin/core-hr/complaints",
+        },
+        {
+          title: "Warnings",
+          href: "/admin/core-hr/warnings",
+        },
+        {
+          title: "Terminations",
+          href: "/admin/core-hr/terminations",
+        },
+      ],
     },
     {
       title: "Diagnostics",
@@ -107,23 +151,72 @@ export function AdminSidebar() {
       <nav className="px-2 space-y-1">
         <TooltipProvider delayDuration={0}>
           {navItems.map((item) => {
-            const isActive = pathname === item.href
+            const isActive = item.isDropdown
+              ? item.subItems?.some((subItem) => pathname === subItem.href)
+              : pathname === item.href
+
             return (
-              <Tooltip key={item.href} delayDuration={collapsed ? 100 : 1000000}>
-                <TooltipTrigger asChild>
-                  <Link
-                    href={item.href}
-                    className={cn(
-                      "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
-                      isActive ? "bg-green-50 text-green-700" : "text-gray-700 hover:bg-gray-100 hover:text-gray-900",
+              <div key={item.title}>
+                <Tooltip delayDuration={collapsed ? 100 : 1000000}>
+                  <TooltipTrigger asChild>
+                    {item.isDropdown ? (
+                      <button
+                        onClick={item.toggle}
+                        className={cn(
+                          "flex items-center justify-between w-full px-3 py-2 rounded-md text-sm font-medium transition-colors",
+                          isActive
+                            ? "bg-green-50 text-green-700"
+                            : "text-gray-700 hover:bg-gray-100 hover:text-gray-900",
+                        )}
+                      >
+                        <div className="flex items-center">
+                          <item.icon className={cn("h-5 w-5", isActive ? "text-green-700" : "text-gray-500")} />
+                          {!collapsed && <span className="ml-3">{item.title}</span>}
+                        </div>
+                        {!collapsed &&
+                          (item.isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />)}
+                      </button>
+                    ) : (
+                      <Link
+                        href={item.href}
+                        className={cn(
+                          "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
+                          isActive
+                            ? "bg-green-50 text-green-700"
+                            : "text-gray-700 hover:bg-gray-100 hover:text-gray-900",
+                        )}
+                      >
+                        <item.icon className={cn("h-5 w-5", isActive ? "text-green-700" : "text-gray-500")} />
+                        {!collapsed && <span className="ml-3">{item.title}</span>}
+                      </Link>
                     )}
-                  >
-                    <item.icon className={cn("h-5 w-5", isActive ? "text-green-700" : "text-gray-500")} />
-                    {!collapsed && <span className="ml-3">{item.title}</span>}
-                  </Link>
-                </TooltipTrigger>
-                {collapsed && <TooltipContent side="right">{item.title}</TooltipContent>}
-              </Tooltip>
+                  </TooltipTrigger>
+                  {collapsed && <TooltipContent side="right">{item.title}</TooltipContent>}
+                </Tooltip>
+
+                {/* Render sub-items if this is a dropdown and it's open */}
+                {item.isDropdown && item.isOpen && !collapsed && (
+                  <div className="ml-6 mt-1 space-y-1">
+                    {item.subItems?.map((subItem) => {
+                      const isSubItemActive = pathname === subItem.href
+                      return (
+                        <Link
+                          key={subItem.title}
+                          href={subItem.href}
+                          className={cn(
+                            "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
+                            isSubItemActive
+                              ? "bg-green-50 text-green-700"
+                              : "text-gray-600 hover:bg-gray-100 hover:text-gray-900",
+                          )}
+                        >
+                          <span>{subItem.title}</span>
+                        </Link>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
             )
           })}
 
