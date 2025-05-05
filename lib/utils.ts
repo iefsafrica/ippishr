@@ -22,8 +22,13 @@ export function cn(...inputs: any[]): string {
   return res.trim()
 }
 
-export function generateId(prefix = ""): string {
+/**
+ * Generates a unique ID with an optional prefix
+ * @param prefix Optional prefix for the ID
+ * @returns A unique string ID
+ */
+export function generateId(prefix?: string): string {
   const timestamp = Date.now().toString(36)
   const randomStr = Math.random().toString(36).substring(2, 8)
-  return `${prefix}${timestamp}${randomStr}`
+  return prefix ? `${prefix}_${timestamp}_${randomStr}` : `${timestamp}_${randomStr}`
 }
