@@ -1,43 +1,41 @@
 import { Skeleton } from "@/components/ui/skeleton"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 
 export default function Loading() {
   return (
-    <div className="p-6 space-y-6">
-      <Skeleton className="h-8 w-64" />
-
-      <div className="flex flex-col md:flex-row gap-4 mb-6">
-        <Skeleton className="h-10 w-full md:w-64" />
-        <Skeleton className="h-10 w-full md:w-48" />
-        <Skeleton className="h-10 w-full md:w-48" />
-        <Skeleton className="h-10 w-full md:w-48" />
-      </div>
-
-      <div className="border rounded-lg p-4">
-        <div className="grid grid-cols-6 gap-4 mb-4">
-          <Skeleton className="h-6 col-span-1" />
-          <Skeleton className="h-6 col-span-1" />
-          <Skeleton className="h-6 col-span-1" />
-          <Skeleton className="h-6 col-span-1" />
-          <Skeleton className="h-6 col-span-1" />
-          <Skeleton className="h-6 col-span-1" />
-        </div>
-
-        {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} className="grid grid-cols-6 gap-4 py-3">
-            <Skeleton className="h-6 col-span-1" />
-            <Skeleton className="h-6 col-span-1" />
-            <Skeleton className="h-6 col-span-1" />
-            <Skeleton className="h-6 col-span-1" />
-            <Skeleton className="h-6 col-span-1" />
-            <Skeleton className="h-6 col-span-1" />
+    <div className="container mx-auto py-6">
+      <Skeleton className="h-8 w-64 mb-6" />
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            <Skeleton className="h-6 w-48" />
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div className="flex justify-between">
+              <Skeleton className="h-10 w-64" />
+              <div className="flex gap-2">
+                <Skeleton className="h-10 w-24" />
+                <Skeleton className="h-10 w-24" />
+                <Skeleton className="h-10 w-24" />
+              </div>
+            </div>
+            <div className="rounded-md border">
+              <div className="h-10 border-b px-4 flex items-center">
+                <Skeleton className="h-4 w-full" />
+              </div>
+              {Array(5)
+                .fill(null)
+                .map((_, index) => (
+                  <div key={index} className="h-16 border-b px-4 flex items-center">
+                    <Skeleton className="h-4 w-full" />
+                  </div>
+                ))}
+            </div>
           </div>
-        ))}
-      </div>
-
-      <div className="flex justify-between items-center">
-        <Skeleton className="h-8 w-24" />
-        <Skeleton className="h-8 w-64" />
-      </div>
+        </CardContent>
+      </Card>
     </div>
   )
 }

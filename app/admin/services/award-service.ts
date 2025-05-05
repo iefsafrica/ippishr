@@ -13,6 +13,7 @@ export interface Award {
   gift?: string
   cash_price?: number
   description?: string
+  created_by?: string
   created_at: string
   updated_at: string
 }
@@ -25,8 +26,9 @@ export interface AwardInput {
   department: string
   award_date: string
   gift?: string
-  cash_price?: number
+  cash_price?: number | string
   description?: string
+  created_by?: string
 }
 
 export class AwardService {
@@ -63,13 +65,13 @@ export class AwardService {
         paramIndex++
       }
 
-      if (company) {
+      if (company && company !== "all") {
         whereClause += ` AND company = $${paramIndex}`
         params.push(company)
         paramIndex++
       }
 
-      if (department) {
+      if (department && department !== "all") {
         whereClause += ` AND department = $${paramIndex}`
         params.push(department)
         paramIndex++
@@ -132,12 +134,18 @@ export class AwardService {
     try {
       const award_id = generateId("AWD")
 
+      // Convert cash_price to number if it's a string
+      let cashPrice = awardData.cash_price
+      if (typeof cashPrice === "string" && cashPrice) {
+        cashPrice = Number.parseFloat(cashPrice.replace(/[^0-9.]/g, ""))
+      }
+
       const query = `
         INSERT INTO awards (
           award_id, award_name, employee_id, employee_name, company, department, 
-          award_date, gift, cash_price, description
+          award_date, gift, cash_price, description, created_by
         ) 
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
         RETURNING *
       `
 
@@ -150,8 +158,9 @@ export class AwardService {
         awardData.department,
         awardData.award_date,
         awardData.gift || null,
-        awardData.cash_price || null,
+        cashPrice || null,
         awardData.description || null,
+        awardData.created_by || null,
       ]
 
       const result = await this.sql(query, values)
@@ -167,6 +176,15 @@ export class AwardService {
       const updates: string[] = []
       const values: any[] = []
       let paramIndex = 1
+
+      // Handle cash_price conversion
+      if (awardData.cash_price !== undefined) {
+        let cashPrice = awardData.cash_price
+        if (typeof cashPrice === "string" && cashPrice) {
+          cashPrice = Number.parseFloat(cashPrice.replace(/[^0-9.]/g, ""))
+        }
+        awardData.cash_price = cashPrice
+      }
 
       // Build dynamic update query
       for (const [key, value] of Object.entries(awardData)) {
@@ -232,7 +250,7 @@ export class AwardService {
     try {
       const query = "SELECT DISTINCT company FROM awards ORDER BY company"
       const result = await this.sql(query)
-      return result.map((row) => row.company)
+      return result.map((row: any) => row.company)
     } catch (error) {
       console.error("Error fetching companies:", error)
       throw new Error("Failed to fetch companies")
@@ -243,7 +261,7 @@ export class AwardService {
     try {
       const query = "SELECT DISTINCT department FROM awards ORDER BY department"
       const result = await this.sql(query)
-      return result.map((row) => row.department)
+      return result.map((row: any) => row.department)
     } catch (error) {
       console.error("Error fetching departments:", error)
       throw new Error("Failed to fetch departments")

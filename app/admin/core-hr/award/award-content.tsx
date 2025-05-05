@@ -105,27 +105,25 @@ export default function AwardContent({
   }
 
   const handleExportPDF = () => {
-    const queryParams = new URLSearchParams({
-      search: searchQuery,
-      company: company,
-      department: department,
-      startDate: startDate || "",
-      endDate: endDate || "",
-      format: "pdf",
-    })
+    const queryParams = new URLSearchParams()
+    if (searchQuery) queryParams.set("search", searchQuery)
+    if (company) queryParams.set("company", company)
+    if (department) queryParams.set("department", department)
+    if (startDate) queryParams.set("startDate", startDate)
+    if (endDate) queryParams.set("endDate", endDate)
+    queryParams.set("format", "pdf")
 
     window.open(`/api/admin/awards/export?${queryParams.toString()}`, "_blank")
   }
 
   const handleExportExcel = () => {
-    const queryParams = new URLSearchParams({
-      search: searchQuery,
-      company: company,
-      department: department,
-      startDate: startDate || "",
-      endDate: endDate || "",
-      format: "excel",
-    })
+    const queryParams = new URLSearchParams()
+    if (searchQuery) queryParams.set("search", searchQuery)
+    if (company) queryParams.set("company", company)
+    if (department) queryParams.set("department", department)
+    if (startDate) queryParams.set("startDate", startDate)
+    if (endDate) queryParams.set("endDate", endDate)
+    queryParams.set("format", "excel")
 
     window.open(`/api/admin/awards/export?${queryParams.toString()}`, "_blank")
   }
