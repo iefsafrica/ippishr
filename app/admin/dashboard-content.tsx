@@ -9,7 +9,6 @@ import { RecentEmployeesTable } from "./components/recent-employees-table"
 import { Loader2, AlertCircle, Users, Clock, FileCheck, FileX, RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { toast } from "@/components/ui/use-toast"
-import { SetupDashboardTablesButton } from "./components/setup-dashboard-tables-button"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 
 interface DashboardStats {
@@ -276,10 +275,6 @@ export default function DashboardContent() {
       <div className="flex items-center justify-between">
         <h2 className="text-3xl font-bold tracking-tight">Dashboard</h2>
         <div className="flex space-x-2">
-          <Button variant="outline" size="sm" onClick={() => checkDatabaseTables()} className="hover:bg-primary/10">
-            Check Tables
-          </Button>
-          <SetupDashboardTablesButton />
           <Button variant="outline" size="sm" onClick={handleRefresh} disabled={refreshing}>
             {refreshing ? (
               <>
@@ -383,7 +378,6 @@ export default function DashboardContent() {
         <TabsList>
           <TabsTrigger value="recent">Recent Employees</TabsTrigger>
           <TabsTrigger value="pending">Pending Approval</TabsTrigger>
-          {debugInfo && <TabsTrigger value="debug">Debug Info</TabsTrigger>}
         </TabsList>
         <TabsContent value="recent" className="space-y-4">
           <Card>
@@ -407,21 +401,6 @@ export default function DashboardContent() {
             </CardContent>
           </Card>
         </TabsContent>
-        {debugInfo && (
-          <TabsContent value="debug" className="space-y-4">
-            <Card>
-              <CardHeader>
-                <CardTitle>Debug Information</CardTitle>
-                <CardDescription>Technical details about the database and queries</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <pre className="bg-muted p-4 rounded-md overflow-auto text-xs">
-                  {JSON.stringify(debugInfo, null, 2)}
-                </pre>
-              </CardContent>
-            </Card>
-          </TabsContent>
-        )}
       </Tabs>
     </div>
   )

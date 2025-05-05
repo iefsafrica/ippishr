@@ -2,34 +2,29 @@
 
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
-import { Loader2 } from "lucide-react"
 import { toast } from "@/components/ui/use-toast"
+import { Database } from "lucide-react"
 
 export function SetupDashboardTablesButton() {
-  const [loading, setLoading] = useState(false)
+  const [isLoading, setIsLoading] = useState(false)
 
   const handleSetupTables = async () => {
     try {
-      setLoading(true)
+      setIsLoading(true)
       const response = await fetch("/api/admin/setup-dashboard-tables", {
         method: "POST",
       })
 
-      if (response.ok) {
-        const data = await response.json()
+      const data = await response.json()
+
+      if (data.success) {
         toast({
           title: "Success",
-          description: data.message || "Dashboard tables have been set up successfully.",
-          duration: 5000,
+          description: "Dashboard tables have been set up successfully.",
+          duration: 3000,
         })
-
-        // Reload the page after a short delay to refresh the data
-        setTimeout(() => {
-          window.location.reload()
-        }, 1500)
       } else {
-        const errorData = await response.json()
-        throw new Error(errorData.message || "Failed to set up dashboard tables")
+        throw new Error(data.error || "Failed to set up dashboard tables")
       }
     } catch (error) {
       console.error("Error setting up dashboard tables:", error)
@@ -40,20 +35,14 @@ export function SetupDashboardTablesButton() {
         duration: 5000,
       })
     } finally {
-      setLoading(false)
+      setIsLoading(false)
     }
   }
 
   return (
-    <Button variant="outline" size="sm" onClick={handleSetupTables} disabled={loading}>
-      {loading ? (
-        <>
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          Setting up...
-        </>
-      ) : (
-        "Setup Tables"
-      )}
+    <Button variant="ghost" size="icon" onClick={handleSetupTables} disabled={isLoading} className="hidden">
+      <Database className="h-4 w-4" />
+      <span className="sr-only">Setup Dashboard Tables</span>
     </Button>
   )
 }
