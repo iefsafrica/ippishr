@@ -108,3 +108,21 @@ export const promotions = pgTable("promotions", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 })
+
+// Awards table
+export const awards = pgTable("awards", {
+  id: serial("id").primaryKey(),
+  awardId: text("award_id").notNull().unique(),
+  awardName: text("award_name").notNull(),
+  employeeId: text("employee_id").notNull(),
+  employee: text("employee").notNull(),
+  company: text("company").notNull(),
+  department: text("department").notNull(),
+  awardDate: timestamp("award_date").notNull(),
+  description: text("description"),
+  giftItem: text("gift_item"),
+  cashPrice: text("cash_price"),
+  createdBy: text("created_by"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+})

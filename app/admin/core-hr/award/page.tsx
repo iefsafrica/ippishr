@@ -1,19 +1,16 @@
 import type { Metadata } from "next"
+import ClientWrapper from "./client-wrapper"
 
 export const metadata: Metadata = {
   title: "Employee Awards | IPPIS Admin",
+  description: "Manage employee awards and recognitions",
 }
 
 export default function AwardPage() {
   return (
     <div className="container mx-auto py-6">
       <h1 className="text-2xl font-bold mb-6">Employee Awards</h1>
-      <div className="bg-white rounded-lg shadow p-6">
-        <p className="text-gray-500">Manage employee recognition and awards.</p>
-        <div className="mt-4 p-4 bg-yellow-50 border border-yellow-200 rounded-md">
-          <p className="text-amber-700">This feature is coming soon.</p>
-        </div>
-      </div>
+      <ClientWrapper />
     </div>
   )
 }
