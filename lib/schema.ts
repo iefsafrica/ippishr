@@ -90,3 +90,21 @@ export const backups = pgTable("backups", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
   metadata: json("metadata"),
 })
+
+// Promotions table
+export const promotions = pgTable("promotions", {
+  id: serial("id").primaryKey(),
+  promotionId: text("promotion_id").notNull().unique(),
+  employeeId: text("employee_id").notNull(),
+  employee: text("employee").notNull(),
+  company: text("company").notNull(),
+  promotionTitle: text("promotion_title").notNull(),
+  previousPosition: text("previous_position").notNull(),
+  date: timestamp("date").notNull(),
+  details: text("details"),
+  approvedBy: text("approved_by"),
+  approvedDate: timestamp("approved_date"),
+  createdBy: text("created_by"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+})

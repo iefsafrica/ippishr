@@ -1,25 +1,9 @@
 "use client"
 
-import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-
-interface Promotion {
-  id: string
-  employee: string
-  employeeId: string
-  company: string
-  promotionTitle: string
-  date: string
-  previousPosition: string
-  details: string
-}
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import type { Promotion } from "@/app/admin/services/promotion-service"
+import { Skeleton } from "@/components/ui/skeleton"
+import { useState, useEffect } from "react"
 
 interface PromotionDetailsDialogProps {
   isOpen: boolean
@@ -28,6 +12,35 @@ interface PromotionDetailsDialogProps {
 }
 
 export function PromotionDetailsDialog({ isOpen, onClose, promotion }: PromotionDetailsDialogProps) {
+  const [fullPromotion, setFullPromotion] = useState<Promotion | null>(null)
+  const [isLoading, setIsLoading] = useState(false)
+
+  useEffect(() => {
+    if (isOpen && promotion) {
+      setIsLoading(true)
+
+      // Fetch full promotion details
+      fetch(`/api/admin/promotions/${promotion.id}`)
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error("Failed to fetch promotion details")
+          }
+          return response.json()
+        })
+        .then((data) => {
+          setFullPromotion(data)
+        })
+        .catch((error) => {
+          console.error("Error fetching promotion details:", error)
+        })
+        .finally(() => {
+          setIsLoading(false)
+        })
+    } else {
+      setFullPromotion(null)
+    }
+  }, [isOpen, promotion])
+
   if (!promotion) return null
 
   return (
@@ -35,51 +48,84 @@ export function PromotionDetailsDialog({ isOpen, onClose, promotion }: Promotion
       <DialogContent className="sm:max-w-[550px]">
         <DialogHeader>
           <DialogTitle>Promotion Details</DialogTitle>
-          <DialogDescription>Viewing details for {promotion.employee}'s promotion</DialogDescription>
         </DialogHeader>
 
-        <div className="py-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <h3 className="text-sm font-medium text-gray-500">Employee</h3>
-              <p className="mt-1">{promotion.employee}</p>
+        {isLoading ? (
+          <div className="space-y-4">
+            <Skeleton className="h-6 w-3/4" />
+            <Skeleton className="h-6 w-1/2" />
+            <Skeleton className="h-6 w-2/3" />
+            <Skeleton className="h-6 w-3/4" />
+            <Skeleton className="h-20 w-full" />
+          </div>
+        ) : (
+          <div className="grid gap-4 py-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <h3 className="text-sm font-medium text-gray-500">Employee</h3>
+                <p className="mt-1">{fullPromotion?.employee || promotion.employee}</p>
+              </div>
+              <div>
+                <h3 className="text-sm font-medium text-gray-500">Employee ID</h3>
+                <p className="mt-1">{fullPromotion?.employeeId || promotion.employeeId}</p>
+              </div>
             </div>
+
             <div>
-              <h3 className="text-sm font-medium text-gray-500">Employee ID</h3>
-              <p className="mt-1">{promotion.employeeId}</p>
+              <h3 className="text-sm font-medium text-gray-500">Company/Department</h3>
+              <p className="mt-1">{fullPromotion?.company || promotion.company}</p>
             </div>
-          </div>
 
-          <div className="mt-4">
-            <h3 className="text-sm font-medium text-gray-500">Company/Department</h3>
-            <p className="mt-1">{promotion.company}</p>
-          </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <h3 className="text-sm font-medium text-gray-500">Previous Position</h3>
+                <p className="mt-1">{fullPromotion?.previousPosition || promotion.previousPosition}</p>
+              </div>
+              <div>
+                <h3 className="text-sm font-medium text-gray-500">New Position</h3>
+                <p className="mt-1">{fullPromotion?.promotionTitle || promotion.promotionTitle}</p>
+              </div>
+            </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-4">
             <div>
-              <h3 className="text-sm font-medium text-gray-500">Previous Position</h3>
-              <p className="mt-1">{promotion.previousPosition}</p>
+              <h3 className="text-sm font-medium text-gray-500">Promotion Date</h3>
+              <p className="mt-1">
+                {fullPromotion?.date
+                  ? new Date(fullPromotion.date).toLocaleDateString()
+                  : new Date(promotion.date).toLocaleDateString()}
+              </p>
             </div>
+
             <div>
-              <h3 className="text-sm font-medium text-gray-500">New Position</h3>
-              <p className="mt-1">{promotion.promotionTitle}</p>
+              <h3 className="text-sm font-medium text-gray-500">Details/Reason</h3>
+              <p className="mt-1">{fullPromotion?.details || promotion.details || "No details provided"}</p>
             </div>
-          </div>
 
-          <div className="mt-4">
-            <h3 className="text-sm font-medium text-gray-500">Promotion Date</h3>
-            <p className="mt-1">{new Date(promotion.date).toLocaleDateString()}</p>
-          </div>
+            {fullPromotion?.approvedBy && (
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <h3 className="text-sm font-medium text-gray-500">Approved By</h3>
+                  <p className="mt-1">{fullPromotion.approvedBy}</p>
+                </div>
+                {fullPromotion.approvedDate && (
+                  <div>
+                    <h3 className="text-sm font-medium text-gray-500">Approval Date</h3>
+                    <p className="mt-1">{new Date(fullPromotion.approvedDate).toLocaleDateString()}</p>
+                  </div>
+                )}
+              </div>
+            )}
 
-          <div className="mt-4">
-            <h3 className="text-sm font-medium text-gray-500">Details/Reason</h3>
-            <p className="mt-1 whitespace-pre-wrap">{promotion.details || "No details provided"}</p>
+            {fullPromotion?.createdAt && (
+              <div className="text-xs text-gray-500 mt-4">
+                Created: {new Date(fullPromotion.createdAt).toLocaleString()}
+                {fullPromotion.updatedAt && fullPromotion.updatedAt !== fullPromotion.createdAt && (
+                  <> | Last updated: {new Date(fullPromotion.updatedAt).toLocaleString()}</>
+                )}
+              </div>
+            )}
           </div>
-        </div>
-
-        <DialogFooter>
-          <Button onClick={onClose}>Close</Button>
-        </DialogFooter>
+        )}
       </DialogContent>
     </Dialog>
   )
