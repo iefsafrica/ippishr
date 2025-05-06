@@ -1,341 +1,250 @@
 "use client"
 
+import type React from "react"
+
 import { useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import Image from "next/image"
-import { cn } from "@/lib/utils"
 import {
+  ChevronDown,
+  ChevronRight,
   LayoutDashboard,
   Users,
-  UserCog,
-  Upload,
   FileText,
-  BarChart3,
   Settings,
   Database,
-  ChevronLeft,
-  ChevronRight,
-  LogOut,
-  Menu,
-  Shield,
-  Server,
-  ChevronDown,
-  ChevronUp,
+  Upload,
+  Download,
+  Award,
+  Briefcase,
+  AlertTriangle,
+  UserMinus,
+  MessageSquare,
+  Plane,
+  ArrowRightLeft,
+  TrendingUp,
+  Target,
+  BarChart2,
+  LineChart,
+  CheckSquare,
 } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
-import { useMobile } from "@/hooks/use-mobile"
 
-export function AdminSidebar() {
+type MenuItem = {
+  name: string
+  href: string
+  icon: React.ReactNode
+  submenu?: MenuItem[]
+}
+
+export default function AdminSidebar() {
   const pathname = usePathname()
-  const [collapsed, setCollapsed] = useState(false)
-  const { isMobile } = useMobile()
-  const [coreHROpen, setCoreHROpen] = useState(false)
+  const [openMenus, setOpenMenus] = useState<Record<string, boolean>>({
+    "Core HR": false,
+    Performance: false,
+  })
 
-  const navItems = [
+  const menuItems: MenuItem[] = [
     {
-      title: "Dashboard",
+      name: "Dashboard",
       href: "/admin",
-      icon: LayoutDashboard,
+      icon: <LayoutDashboard className="h-5 w-5" />,
     },
     {
-      title: "Employees List",
+      name: "Employees",
       href: "/admin/employees",
-      icon: Users,
+      icon: <Users className="h-5 w-5" />,
     },
     {
-      title: "Pending Employees",
+      name: "Pending Approvals",
       href: "/admin/pending",
-      icon: UserCog,
+      icon: <FileText className="h-5 w-5" />,
     },
     {
-      title: "Import Employees",
-      href: "/admin/import",
-      icon: Upload,
+      name: "Documents",
+      href: "/admin/documents",
+      icon: <FileText className="h-5 w-5" />,
     },
     {
-      title: "Core HR",
-      icon: Users,
-      isDropdown: true,
-      isOpen: coreHROpen,
-      toggle: () => setCoreHROpen(!coreHROpen),
-      subItems: [
+      name: "Core HR",
+      href: "#",
+      icon: <Briefcase className="h-5 w-5" />,
+      submenu: [
         {
-          title: "Promotion",
-          href: "/admin/core-hr/promotion",
-        },
-        {
-          title: "Award",
+          name: "Awards",
           href: "/admin/core-hr/award",
+          icon: <Award className="h-4 w-4" />,
         },
         {
-          title: "Travel",
+          name: "Travel",
           href: "/admin/core-hr/travel",
+          icon: <Plane className="h-4 w-4" />,
         },
         {
-          title: "Transfer",
+          name: "Transfers",
           href: "/admin/core-hr/transfer",
+          icon: <ArrowRightLeft className="h-4 w-4" />,
         },
         {
-          title: "Resignations",
-          href: "/admin/core-hr/resignations",
+          name: "Promotions",
+          href: "/admin/core-hr/promotion",
+          icon: <TrendingUp className="h-4 w-4" />,
         },
         {
-          title: "Complaints",
+          name: "Complaints",
           href: "/admin/core-hr/complaints",
+          icon: <MessageSquare className="h-4 w-4" />,
         },
         {
-          title: "Warnings",
+          name: "Warnings",
           href: "/admin/core-hr/warnings",
+          icon: <AlertTriangle className="h-4 w-4" />,
         },
         {
-          title: "Terminations",
+          name: "Terminations",
           href: "/admin/core-hr/terminations",
+          icon: <UserMinus className="h-4 w-4" />,
+        },
+        {
+          name: "Resignations",
+          href: "/admin/core-hr/resignations",
+          icon: <UserMinus className="h-4 w-4" />,
         },
       ],
     },
     {
-      title: "Diagnostics",
-      href: "/admin/diagnostics",
-      icon: Database,
+      name: "Performance",
+      href: "#",
+      icon: <BarChart2 className="h-5 w-5" />,
+      submenu: [
+        {
+          name: "Goal Type",
+          href: "/admin/performance/goal-type",
+          icon: <Target className="h-4 w-4" />,
+        },
+        {
+          name: "Goal Tracking",
+          href: "/admin/performance/goal-tracking",
+          icon: <CheckSquare className="h-4 w-4" />,
+        },
+        {
+          name: "Indicator",
+          href: "/admin/performance/indicator",
+          icon: <LineChart className="h-4 w-4" />,
+        },
+        {
+          name: "Appraisal",
+          href: "/admin/performance/appraisal",
+          icon: <TrendingUp className="h-4 w-4" />,
+        },
+      ],
     },
     {
-      title: "Documents",
-      href: "/admin/documents",
-      icon: FileText,
-    },
-    {
-      title: "Reports",
+      name: "Reports",
       href: "/admin/reports",
-      icon: BarChart3,
+      icon: <FileText className="h-5 w-5" />,
     },
     {
-      title: "Settings",
-      href: "/admin/settings",
-      icon: Settings,
+      name: "Import",
+      href: "/admin/import",
+      icon: <Upload className="h-5 w-5" />,
     },
     {
-      title: "Backup Database",
+      name: "Backup",
       href: "/admin/backup",
-      icon: Database,
+      icon: <Download className="h-5 w-5" />,
+    },
+    {
+      name: "Data Management",
+      href: "/admin/data-management",
+      icon: <Database className="h-5 w-5" />,
+    },
+    {
+      name: "Settings",
+      href: "/admin/settings",
+      icon: <Settings className="h-5 w-5" />,
     },
   ]
 
-  const setupItems = [
-    {
-      title: "Database Setup",
-      href: "/admin/setup?tab=database",
-      icon: Database,
-    },
-    {
-      title: "Users Setup",
-      href: "/admin/setup?tab=users",
-      icon: Users,
-    },
-    {
-      title: "Permissions Setup",
-      href: "/admin/setup?tab=permissions",
-      icon: Shield,
-    },
-    {
-      title: "System Setup",
-      href: "/admin/setup?tab=system",
-      icon: Server,
-    },
-  ]
+  const toggleSubmenu = (name: string) => {
+    setOpenMenus((prev) => ({
+      ...prev,
+      [name]: !prev[name],
+    }))
+  }
 
-  const sidebarContent = (
-    <div className="flex-1 py-6 flex flex-col justify-between">
-      <nav className="px-2 space-y-1">
-        <TooltipProvider delayDuration={0}>
-          {navItems.map((item) => {
-            const isActive = item.isDropdown
-              ? item.subItems?.some((subItem) => pathname === subItem.href)
-              : pathname === item.href
+  const isActive = (href: string) => {
+    return pathname === href
+  }
 
-            return (
-              <div key={item.title}>
-                <Tooltip delayDuration={collapsed ? 100 : 1000000}>
-                  <TooltipTrigger asChild>
-                    {item.isDropdown ? (
-                      <button
-                        onClick={item.toggle}
-                        className={cn(
-                          "flex items-center justify-between w-full px-3 py-2 rounded-md text-sm font-medium transition-colors",
-                          isActive
-                            ? "bg-green-50 text-green-700"
-                            : "text-gray-700 hover:bg-gray-100 hover:text-gray-900",
-                        )}
-                      >
-                        <div className="flex items-center">
-                          <item.icon className={cn("h-5 w-5", isActive ? "text-green-700" : "text-gray-500")} />
-                          {!collapsed && <span className="ml-3">{item.title}</span>}
-                        </div>
-                        {!collapsed &&
-                          (item.isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />)}
-                      </button>
-                    ) : (
-                      <Link
-                        href={item.href}
-                        className={cn(
-                          "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
-                          isActive
-                            ? "bg-green-50 text-green-700"
-                            : "text-gray-700 hover:bg-gray-100 hover:text-gray-900",
-                        )}
-                      >
-                        <item.icon className={cn("h-5 w-5", isActive ? "text-green-700" : "text-gray-500")} />
-                        {!collapsed && <span className="ml-3">{item.title}</span>}
-                      </Link>
-                    )}
-                  </TooltipTrigger>
-                  {collapsed && <TooltipContent side="right">{item.title}</TooltipContent>}
-                </Tooltip>
-
-                {/* Render sub-items if this is a dropdown and it's open */}
-                {item.isDropdown && item.isOpen && !collapsed && (
-                  <div className="ml-6 mt-1 space-y-1">
-                    {item.subItems?.map((subItem) => {
-                      const isSubItemActive = pathname === subItem.href
-                      return (
-                        <Link
-                          key={subItem.title}
-                          href={subItem.href}
-                          className={cn(
-                            "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
-                            isSubItemActive
-                              ? "bg-green-50 text-green-700"
-                              : "text-gray-600 hover:bg-gray-100 hover:text-gray-900",
-                          )}
-                        >
-                          <span>{subItem.title}</span>
-                        </Link>
-                      )
-                    })}
-                  </div>
-                )}
-              </div>
-            )
-          })}
-
-          {/* Setup Section */}
-          <div className="mt-6 pt-6 border-t border-gray-200">
-            <h3
-              className={cn(
-                "px-3 text-xs font-semibold text-gray-500 uppercase tracking-wider",
-                collapsed ? "text-center" : "",
-              )}
-            >
-              {!collapsed && "System Setup"}
-            </h3>
-            <div className="mt-2 space-y-1">
-              {setupItems.map((item) => {
-                const isActive =
-                  pathname === "/admin/setup" &&
-                  item.href.includes(new URL(item.href, "http://localhost").searchParams.get("tab") || "")
-                return (
-                  <Tooltip key={item.href} delayDuration={collapsed ? 100 : 1000000}>
-                    <TooltipTrigger asChild>
-                      <Link
-                        href={item.href}
-                        className={cn(
-                          "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
-                          isActive
-                            ? "bg-amber-50 text-amber-700"
-                            : "text-amber-600 hover:bg-amber-50 hover:text-amber-800",
-                        )}
-                      >
-                        <item.icon className={cn("h-5 w-5", isActive ? "text-amber-700" : "text-amber-500")} />
-                        {!collapsed && <span className="ml-3">{item.title}</span>}
-                      </Link>
-                    </TooltipTrigger>
-                    {collapsed && <TooltipContent side="right">{item.title}</TooltipContent>}
-                  </Tooltip>
-                )
-              })}
-            </div>
-          </div>
-        </TooltipProvider>
-      </nav>
-
-      <div className="px-2 space-y-1 mt-6">
-        <TooltipProvider delayDuration={0}>
-          <Tooltip delayDuration={collapsed ? 100 : 1000000}>
-            <TooltipTrigger asChild>
-              <Link
-                href="/admin/logout"
-                className="flex items-center px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100 hover:text-gray-900 transition-colors"
-              >
-                <LogOut className="h-5 w-5 text-gray-500" />
-                {!collapsed && <span className="ml-3">Logout</span>}
-              </Link>
-            </TooltipTrigger>
-            {collapsed && <TooltipContent side="right">Logout</TooltipContent>}
-          </Tooltip>
-        </TooltipProvider>
-      </div>
-    </div>
-  )
+  const isSubmenuActive = (submenu: MenuItem[] | undefined) => {
+    if (!submenu) return false
+    return submenu.some((item) => pathname === item.href)
+  }
 
   return (
-    <>
-      {isMobile ? (
-        <Sheet>
-          <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="ml-2">
-              <Menu className="h-5 w-5" />
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="left" className="p-0">
-            <div className="flex flex-col h-full">
-              <div className="p-4 border-b border-gray-200 flex items-center justify-start">
-                <Image src="/images/ippis-logo.jpeg" width={40} height={40} alt="IPPIS Logo" className="h-8 w-auto" />
-                <span className="ml-2 font-bold text-lg">IPPIS Admin</span>
-              </div>
-              {sidebarContent}
-            </div>
-          </SheetContent>
-        </Sheet>
-      ) : (
-        <div
-          className={cn(
-            "bg-white border-r border-gray-200 flex flex-col transition-all duration-300 ease-in-out hidden md:flex",
-            collapsed ? "w-[70px]" : "w-[250px]",
-          )}
-        >
-          <div className="p-4 border-b border-gray-200 flex items-center justify-between">
-            <div className={cn("flex items-center", collapsed ? "justify-center w-full" : "justify-start")}>
-              <Image src="/images/ippis-logo.jpeg" width={32} height={32} alt="IPPIS Logo" className="h-8 w-auto" />
-              {!collapsed && <span className="ml-2 font-bold text-lg">IPPIS Admin</span>}
-            </div>
-            {!collapsed && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => setCollapsed(true)}
-                aria-label="Collapse sidebar"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-            )}
-            {collapsed && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 mt-2"
-                onClick={() => setCollapsed(false)}
-                aria-label="Expand sidebar"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            )}
-          </div>
-          {sidebarContent}
-        </div>
-      )}
-    </>
+    <div className="h-full w-64 bg-white border-r border-gray-200 overflow-y-auto">
+      <div className="p-4">
+        <h2 className="text-xl font-bold text-gray-800">Admin Dashboard</h2>
+      </div>
+      <nav className="mt-2">
+        <ul className="space-y-1">
+          {menuItems.map((item) => (
+            <li key={item.name}>
+              {item.submenu ? (
+                <div>
+                  <button
+                    onClick={() => toggleSubmenu(item.name)}
+                    className={`flex items-center w-full px-4 py-2 text-left text-sm ${
+                      isSubmenuActive(item.submenu)
+                        ? "bg-gray-100 text-gray-900 font-medium"
+                        : "text-gray-700 hover:bg-gray-50"
+                    }`}
+                  >
+                    <span className="mr-2">{item.icon}</span>
+                    <span>{item.name}</span>
+                    <span className="ml-auto">
+                      {openMenus[item.name] ? (
+                        <ChevronDown className="h-4 w-4" />
+                      ) : (
+                        <ChevronRight className="h-4 w-4" />
+                      )}
+                    </span>
+                  </button>
+                  {openMenus[item.name] && (
+                    <ul className="pl-10 mt-1 space-y-1">
+                      {item.submenu.map((subItem) => (
+                        <li key={subItem.name}>
+                          <Link
+                            href={subItem.href}
+                            className={`flex items-center px-2 py-1.5 text-sm rounded-md ${
+                              isActive(subItem.href)
+                                ? "bg-gray-100 text-gray-900 font-medium"
+                                : "text-gray-700 hover:bg-gray-50"
+                            }`}
+                          >
+                            <span className="mr-2">{subItem.icon}</span>
+                            <span>{subItem.name}</span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              ) : (
+                <Link
+                  href={item.href}
+                  className={`flex items-center px-4 py-2 text-sm ${
+                    isActive(item.href) ? "bg-gray-100 text-gray-900 font-medium" : "text-gray-700 hover:bg-gray-50"
+                  }`}
+                >
+                  <span className="mr-2">{item.icon}</span>
+                  <span>{item.name}</span>
+                </Link>
+              )}
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </div>
   )
 }
