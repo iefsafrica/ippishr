@@ -268,3 +268,6 @@ export class AwardService {
     }
   }
 }
+
+// Create and export a singleton instance
+export const awardService = new AwardService()
