@@ -1,5 +1,4 @@
 import { neon } from "@neondatabase/serverless"
-import { db } from "@/lib/db"
 
 export interface Termination {
   id: number
@@ -12,12 +11,12 @@ export interface Termination {
 }
 
 export class TerminationService {
-  async setupTerminationsTable() {
-    const sql = neon(process.env.DATABASE_URL!)
+  private sql = neon(process.env.DATABASE_URL!)
 
+  async setupTerminationsTable() {
     try {
       // Check if table exists
-      const tableExists = await sql`
+      const tableExists = await this.sql`
         SELECT EXISTS (
           SELECT FROM information_schema.tables 
           WHERE table_schema = 'public'
@@ -27,7 +26,7 @@ export class TerminationService {
 
       if (!tableExists[0].exists) {
         // Create table if it doesn't exist
-        await sql`
+        await this.sql`
           CREATE TABLE terminations (
             id SERIAL PRIMARY KEY,
             employee_id VARCHAR(255) NOT NULL,
@@ -50,11 +49,11 @@ export class TerminationService {
 
   async getAllTerminations() {
     try {
-      const result = await db.query(`
+      const terminations = await this.sql`
         SELECT * FROM terminations
         ORDER BY created_at DESC
-      `)
-      return { success: true, data: result.rows }
+      `
+      return { success: true, data: terminations }
     } catch (error) {
       console.error("Error fetching terminations:", error)
       return { success: false, message: "Failed to fetch terminations" }
@@ -63,19 +62,16 @@ export class TerminationService {
 
   async getTerminationById(id: number) {
     try {
-      const result = await db.query(
-        `
+      const terminations = await this.sql`
         SELECT * FROM terminations
-        WHERE id = $1
-      `,
-        [id],
-      )
+        WHERE id = ${id}
+      `
 
-      if (result.rows.length === 0) {
+      if (terminations.length === 0) {
         return { success: false, message: "Termination not found" }
       }
 
-      return { success: true, data: result.rows[0] }
+      return { success: true, data: terminations[0] }
     } catch (error) {
       console.error("Error fetching termination:", error)
       return { success: false, message: "Failed to fetch termination" }
@@ -84,22 +80,20 @@ export class TerminationService {
 
   async createTermination(termination: Omit<Termination, "id" | "created_at">) {
     try {
-      const result = await db.query(
-        `
-        INSERT INTO terminations (employee_id, company, notice_date, termination_date, reason)
-        VALUES ($1, $2, $3, $4, $5)
+      const result = await this.sql`
+        INSERT INTO terminations (
+          employee_id, company, notice_date, termination_date, reason
+        ) VALUES (
+          ${termination.employee_id}, 
+          ${termination.company}, 
+          ${termination.notice_date}, 
+          ${termination.termination_date}, 
+          ${termination.reason}
+        )
         RETURNING *
-      `,
-        [
-          termination.employee_id,
-          termination.company,
-          termination.notice_date,
-          termination.termination_date,
-          termination.reason,
-        ],
-      )
+      `
 
-      return { success: true, data: result.rows[0] }
+      return { success: true, data: result[0] }
     } catch (error) {
       console.error("Error creating termination:", error)
       return { success: false, message: "Failed to create termination" }
@@ -108,56 +102,49 @@ export class TerminationService {
 
   async updateTermination(id: number, termination: Partial<Omit<Termination, "id" | "created_at">>) {
     try {
-      const updateFields = []
-      const values = []
-      let paramIndex = 1
+      // Build the SET part of the query dynamically
+      const updates = []
 
       if (termination.employee_id !== undefined) {
-        updateFields.push(`employee_id = $${paramIndex++}`)
-        values.push(termination.employee_id)
+        updates.push(this.sql`employee_id = ${termination.employee_id}`)
       }
 
       if (termination.company !== undefined) {
-        updateFields.push(`company = $${paramIndex++}`)
-        values.push(termination.company)
+        updates.push(this.sql`company = ${termination.company}`)
       }
 
       if (termination.notice_date !== undefined) {
-        updateFields.push(`notice_date = $${paramIndex++}`)
-        values.push(termination.notice_date)
+        updates.push(this.sql`notice_date = ${termination.notice_date}`)
       }
 
       if (termination.termination_date !== undefined) {
-        updateFields.push(`termination_date = $${paramIndex++}`)
-        values.push(termination.termination_date)
+        updates.push(this.sql`termination_date = ${termination.termination_date}`)
       }
 
       if (termination.reason !== undefined) {
-        updateFields.push(`reason = $${paramIndex++}`)
-        values.push(termination.reason)
+        updates.push(this.sql`reason = ${termination.reason}`)
       }
 
-      if (updateFields.length === 0) {
+      if (updates.length === 0) {
         return { success: false, message: "No fields to update" }
       }
 
-      values.push(id)
+      // Join the updates with commas
+      const setClause = updates.join(", ")
 
-      const result = await db.query(
-        `
+      // Execute the update query
+      const result = await this.sql`
         UPDATE terminations
-        SET ${updateFields.join(", ")}
-        WHERE id = $${paramIndex}
+        SET ${this.sql.unsafe(setClause)}
+        WHERE id = ${id}
         RETURNING *
-      `,
-        values,
-      )
+      `
 
-      if (result.rows.length === 0) {
+      if (result.length === 0) {
         return { success: false, message: "Termination not found" }
       }
 
-      return { success: true, data: result.rows[0] }
+      return { success: true, data: result[0] }
     } catch (error) {
       console.error("Error updating termination:", error)
       return { success: false, message: "Failed to update termination" }
@@ -166,20 +153,17 @@ export class TerminationService {
 
   async deleteTermination(id: number) {
     try {
-      const result = await db.query(
-        `
+      const result = await this.sql`
         DELETE FROM terminations
-        WHERE id = $1
+        WHERE id = ${id}
         RETURNING *
-      `,
-        [id],
-      )
+      `
 
-      if (result.rows.length === 0) {
+      if (result.length === 0) {
         return { success: false, message: "Termination not found" }
       }
 
-      return { success: true, data: result.rows[0] }
+      return { success: true, data: result[0] }
     } catch (error) {
       console.error("Error deleting termination:", error)
       return { success: false, message: "Failed to delete termination" }
@@ -188,18 +172,17 @@ export class TerminationService {
 
   async searchTerminations(query: string) {
     try {
-      const result = await db.query(
-        `
+      const searchPattern = `%${query}%`
+
+      const result = await this.sql`
         SELECT * FROM terminations
         WHERE 
-          employee_id ILIKE $1 OR
-          company ILIKE $1
+          employee_id ILIKE ${searchPattern} OR
+          company ILIKE ${searchPattern}
         ORDER BY created_at DESC
-      `,
-        [`%${query}%`],
-      )
+      `
 
-      return { success: true, data: result.rows }
+      return { success: true, data: result }
     } catch (error) {
       console.error("Error searching terminations:", error)
       return { success: false, message: "Failed to search terminations" }

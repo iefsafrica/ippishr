@@ -3,8 +3,16 @@
 import type React from "react"
 
 import { useState } from "react"
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
@@ -51,8 +59,9 @@ export default function AddTerminationDialog({ onTerminationAdded }: AddTerminat
       if (result.success) {
         toast({
           title: "Success",
-          description: "Termination added successfully",
+          description: "Termination record added successfully",
         })
+        setOpen(false)
         setFormData({
           employee_id: "",
           company: "",
@@ -60,12 +69,11 @@ export default function AddTerminationDialog({ onTerminationAdded }: AddTerminat
           termination_date: "",
           reason: "",
         })
-        setOpen(false)
         onTerminationAdded()
       } else {
         toast({
           title: "Error",
-          description: result.message || "Failed to add termination",
+          description: result.message || "Failed to add termination record",
           variant: "destructive",
         })
       }
@@ -73,7 +81,7 @@ export default function AddTerminationDialog({ onTerminationAdded }: AddTerminat
       console.error("Error adding termination:", error)
       toast({
         title: "Error",
-        description: "Failed to add termination",
+        description: "Failed to add termination record",
         variant: "destructive",
       })
     } finally {
@@ -90,65 +98,88 @@ export default function AddTerminationDialog({ onTerminationAdded }: AddTerminat
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[500px]">
-        <DialogHeader>
-          <DialogTitle>Add New Termination</DialogTitle>
-        </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4 mt-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="employee_id">Employee ID</Label>
+        <form onSubmit={handleSubmit}>
+          <DialogHeader>
+            <DialogTitle>Add New Termination</DialogTitle>
+            <DialogDescription>Enter the details for the new employee termination record.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="employee_id" className="text-right">
+                Employee ID
+              </Label>
               <Input
                 id="employee_id"
                 name="employee_id"
                 value={formData.employee_id}
                 onChange={handleChange}
+                className="col-span-3"
                 required
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="company">Company</Label>
-              <Input id="company" name="company" value={formData.company} onChange={handleChange} required />
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="company" className="text-right">
+                Company
+              </Label>
+              <Input
+                id="company"
+                name="company"
+                value={formData.company}
+                onChange={handleChange}
+                className="col-span-3"
+                required
+              />
             </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="notice_date">Notice Date</Label>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="notice_date" className="text-right">
+                Notice Date
+              </Label>
               <Input
                 id="notice_date"
                 name="notice_date"
                 type="date"
                 value={formData.notice_date}
                 onChange={handleChange}
+                className="col-span-3"
                 required
               />
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="termination_date">Termination Date</Label>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="termination_date" className="text-right">
+                Termination Date
+              </Label>
               <Input
                 id="termination_date"
                 name="termination_date"
                 type="date"
                 value={formData.termination_date}
                 onChange={handleChange}
+                className="col-span-3"
                 required
               />
             </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="reason" className="text-right">
+                Reason
+              </Label>
+              <Textarea
+                id="reason"
+                name="reason"
+                value={formData.reason}
+                onChange={handleChange}
+                className="col-span-3"
+                rows={3}
+              />
+            </div>
           </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="reason">Reason</Label>
-            <Textarea id="reason" name="reason" value={formData.reason} onChange={handleChange} rows={3} />
-          </div>
-
-          <div className="flex justify-end space-x-2">
+          <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
               Cancel
             </Button>
             <Button type="submit" disabled={isLoading}>
-              {isLoading ? "Adding..." : "Add Termination"}
+              {isLoading ? "Saving..." : "Save"}
             </Button>
-          </div>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

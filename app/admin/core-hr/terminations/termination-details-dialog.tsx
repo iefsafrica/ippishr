@@ -1,77 +1,56 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { useState } from "react"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { useToast } from "@/hooks/use-toast"
 import type { Termination } from "@/app/admin/services/termination-service"
 import { format } from "date-fns"
+import { AlertTriangle } from "lucide-react"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 
 interface TerminationDetailsDialogProps {
-  terminationId: number | null
+  termination: Termination | null
   open: boolean
   onOpenChange: (open: boolean) => void
   onTerminationDeleted: () => void
 }
 
 export default function TerminationDetailsDialog({
-  terminationId,
+  termination,
   open,
   onOpenChange,
   onTerminationDeleted,
 }: TerminationDetailsDialogProps) {
-  const [termination, setTermination] = useState<Termination | null>(null)
   const [isLoading, setIsLoading] = useState(false)
-  const [isDeleting, setIsDeleting] = useState(false)
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const { toast } = useToast()
 
-  useEffect(() => {
-    if (open && terminationId) {
-      fetchTerminationDetails()
-    }
-  }, [open, terminationId])
-
-  const fetchTerminationDetails = async () => {
-    if (!terminationId) return
+  const handleDelete = async () => {
+    if (!termination) return
 
     setIsLoading(true)
     try {
-      const response = await fetch(`/api/admin/terminations/${terminationId}`)
-      const result = await response.json()
-
-      if (result.success) {
-        setTermination(result.data)
-      } else {
-        toast({
-          title: "Error",
-          description: result.message || "Failed to fetch termination details",
-          variant: "destructive",
-        })
-      }
-    } catch (error) {
-      console.error("Error fetching termination details:", error)
-      toast({
-        title: "Error",
-        description: "Failed to fetch termination details",
-        variant: "destructive",
-      })
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  const handleDelete = async () => {
-    if (!terminationId) return
-
-    if (!confirm("Are you sure you want to delete this termination record?")) {
-      return
-    }
-
-    setIsDeleting(true)
-    try {
-      const response = await fetch(`/api/admin/terminations/${terminationId}`, {
+      const response = await fetch(`/api/admin/terminations/${termination.id}`, {
         method: "DELETE",
       })
+
       const result = await response.json()
 
       if (result.success) {
@@ -96,10 +75,14 @@ export default function TerminationDetailsDialog({
         variant: "destructive",
       })
     } finally {
-      setIsDeleting(false)
+      setIsLoading(false)
+      setShowDeleteConfirm(false)
     }
   }
 
+  if (!termination) return null
+
+  // Format dates for display
   const formatDate = (dateString: string) => {
     try {
       return format(new Date(dateString), "PPP")
@@ -109,56 +92,69 @@ export default function TerminationDetailsDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[500px]">
-        <DialogHeader>
-          <DialogTitle>Termination Details</DialogTitle>
-        </DialogHeader>
-
-        {isLoading ? (
-          <div className="flex justify-center py-8">Loading...</div>
-        ) : termination ? (
-          <div className="space-y-4 mt-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <h4 className="text-sm font-medium text-gray-500">Employee ID</h4>
-                <p className="mt-1">{termination.employee_id}</p>
-              </div>
-              <div>
-                <h4 className="text-sm font-medium text-gray-500">Company</h4>
-                <p className="mt-1">{termination.company}</p>
-              </div>
+    <>
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Termination Details</DialogTitle>
+            <DialogDescription>Details of the employee termination record.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid grid-cols-3 items-start gap-4">
+              <span className="font-medium">Employee ID:</span>
+              <span className="col-span-2">{termination.employee_id}</span>
             </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <h4 className="text-sm font-medium text-gray-500">Notice Date</h4>
-                <p className="mt-1">{formatDate(termination.notice_date)}</p>
-              </div>
-              <div>
-                <h4 className="text-sm font-medium text-gray-500">Termination Date</h4>
-                <p className="mt-1">{formatDate(termination.termination_date)}</p>
-              </div>
+            <div className="grid grid-cols-3 items-start gap-4">
+              <span className="font-medium">Company:</span>
+              <span className="col-span-2">{termination.company}</span>
             </div>
-
-            <div>
-              <h4 className="text-sm font-medium text-gray-500">Reason</h4>
-              <p className="mt-1 whitespace-pre-wrap">{termination.reason || "No reason provided"}</p>
+            <div className="grid grid-cols-3 items-start gap-4">
+              <span className="font-medium">Notice Date:</span>
+              <span className="col-span-2">{formatDate(termination.notice_date)}</span>
             </div>
-
-            <div className="flex justify-end space-x-2 pt-4">
-              <Button variant="destructive" onClick={handleDelete} disabled={isDeleting}>
-                {isDeleting ? "Deleting..." : "Delete"}
-              </Button>
-              <Button variant="outline" onClick={() => onOpenChange(false)}>
-                Close
-              </Button>
+            <div className="grid grid-cols-3 items-start gap-4">
+              <span className="font-medium">Termination Date:</span>
+              <span className="col-span-2">{formatDate(termination.termination_date)}</span>
+            </div>
+            <div className="grid grid-cols-3 items-start gap-4">
+              <span className="font-medium">Reason:</span>
+              <span className="col-span-2">{termination.reason || "N/A"}</span>
+            </div>
+            <div className="grid grid-cols-3 items-start gap-4">
+              <span className="font-medium">Created At:</span>
+              <span className="col-span-2">{formatDate(termination.created_at)}</span>
             </div>
           </div>
-        ) : (
-          <div className="py-4 text-center text-gray-500">Termination record not found</div>
-        )}
-      </DialogContent>
-    </Dialog>
+          <DialogFooter>
+            <Button variant="destructive" onClick={() => setShowDeleteConfirm(true)} disabled={isLoading}>
+              {isLoading ? "Deleting..." : "Delete"}
+            </Button>
+            <Button variant="outline" onClick={() => onOpenChange(false)}>
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center">
+              <AlertTriangle className="h-5 w-5 text-red-500 mr-2" />
+              Confirm Deletion
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this termination record? This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700">
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   )
 }

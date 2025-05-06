@@ -9,7 +9,7 @@ export default function SetupTerminationsTableButton() {
   const [isLoading, setIsLoading] = useState(false)
   const { toast } = useToast()
 
-  const handleSetupTable = async () => {
+  const handleSetup = async () => {
     setIsLoading(true)
     try {
       const result = await setupTerminationsTable()
@@ -39,7 +39,7 @@ export default function SetupTerminationsTableButton() {
   }
 
   return (
-    <Button onClick={handleSetupTable} disabled={isLoading} variant="outline" size="sm">
+    <Button onClick={handleSetup} disabled={isLoading} variant="outline" size="sm">
       {isLoading ? "Setting up..." : "Setup Terminations Table"}
     </Button>
   )
