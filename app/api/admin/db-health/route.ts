@@ -1,34 +1,22 @@
 import { NextResponse } from "next/server"
-import { testConnection } from "@/lib/db-connection"
-
-export const dynamic = "force-dynamic"
+import { checkDatabaseConnection } from "@/lib/db-connection"
 
 export async function GET() {
   try {
-    const result = await testConnection()
+    const result = await checkDatabaseConnection()
 
-    if (result.success) {
-      return NextResponse.json({
-        success: true,
-        message: result.message,
-        timestamp: result.timestamp,
-      })
+    if (result.connected) {
+      return NextResponse.json({ status: "ok", connected: true })
     } else {
       return NextResponse.json(
-        {
-          success: false,
-          error: result.error,
-        },
+        { status: "error", connected: false, error: result.error || "Unknown database error" },
         { status: 500 },
       )
     }
   } catch (error) {
-    console.error("Error in database health check:", error)
+    console.error("Error checking database health:", error)
     return NextResponse.json(
-      {
-        success: false,
-        error: error instanceof Error ? error.message : String(error),
-      },
+      { status: "error", connected: false, error: error instanceof Error ? error.message : String(error) },
       { status: 500 },
     )
   }
