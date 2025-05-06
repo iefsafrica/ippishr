@@ -1,257 +1,337 @@
 import { neon } from "@neondatabase/serverless"
-import { generateId } from "@/lib/utils"
 
 export interface Award {
   id: number
-  awardId: string
-  awardName: string
-  employeeId: string
-  employee: string
+  award_id: string
+  award_name: string
+  employee_id: number
+  employee_name: string
   company: string
   department: string
-  awardDate: Date
+  award_date: string
+  gift?: string
+  cash_price?: number
   description?: string
-  giftItem?: string
-  cashPrice?: string
-  createdBy?: string
-  createdAt: Date
-  updatedAt: Date
+  created_by?: string
+  created_at: string
 }
 
-export interface AwardInput {
-  awardName: string
-  employeeId: string
-  employee: string
-  company: string
-  department: string
-  awardDate: Date
-  description?: string
-  giftItem?: string
-  cashPrice?: string
-  createdBy?: string
+export interface AwardPagination {
+  total: number
+  totalPages: number
+  currentPage: number
+  limit: number
 }
 
-export interface AwardFilter {
-  search?: string
-  company?: string
-  department?: string
-  startDate?: Date
-  endDate?: Date
-  page?: number
-  limit?: number
+export interface AwardListResponse {
+  awards: Award[]
+  pagination: AwardPagination
 }
 
+// Add the missing AwardService export
 export class AwardService {
-  private sql
+  private sql: any
 
   constructor() {
     this.sql = neon(process.env.DATABASE_URL!)
   }
 
-  async createAward(awardData: AwardInput): Promise<Award> {
-    const awardId = generateId("award")
-
-    const query = `
-      INSERT INTO awards (
-        award_id, award_name, employee_id, employee, company, department, 
-        award_date, description, gift_item, cash_price, created_by
-      ) 
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-      RETURNING *
-    `
-
-    const values = [
-      awardId,
-      awardData.awardName,
-      awardData.employeeId,
-      awardData.employee,
-      awardData.company,
-      awardData.department,
-      awardData.awardDate,
-      awardData.description || null,
-      awardData.giftItem || null,
-      awardData.cashPrice || null,
-      awardData.createdBy || null,
-    ]
-
+  async getAwards(
+    page = 1,
+    limit = 10,
+    search?: string,
+    company?: string,
+    department?: string,
+    startDate?: string,
+    endDate?: string,
+  ): Promise<AwardListResponse> {
     try {
-      const result = await this.sql(query, values)
-      return this.mapAward(result[0])
-    } catch (error) {
-      console.error("Error creating award:", error)
-      throw new Error("Failed to create award")
-    }
-  }
+      const offset = (page - 1) * limit
 
-  async getAwards(filter: AwardFilter = {}): Promise<{ awards: Award[]; total: number }> {
-    const { search = "", company = "", department = "", startDate, endDate, page = 1, limit = 10 } = filter
+      // Build the WHERE clause based on filters
+      let whereClause = ""
+      const params: any[] = []
+      let paramIndex = 1
 
-    const offset = (page - 1) * limit
-
-    let whereClause = "1=1"
-    const params: any[] = []
-    let paramIndex = 1
-
-    if (search) {
-      whereClause += ` AND (
-        award_name ILIKE $${paramIndex} OR
-        employee ILIKE $${paramIndex} OR
-        company ILIKE $${paramIndex} OR
-        department ILIKE $${paramIndex}
-      )`
-      params.push(`%${search}%`)
-      paramIndex++
-    }
-
-    if (company) {
-      whereClause += ` AND company ILIKE $${paramIndex}`
-      params.push(`%${company}%`)
-      paramIndex++
-    }
-
-    if (department) {
-      whereClause += ` AND department ILIKE $${paramIndex}`
-      params.push(`%${department}%`)
-      paramIndex++
-    }
-
-    if (startDate) {
-      whereClause += ` AND award_date >= $${paramIndex}`
-      params.push(startDate)
-      paramIndex++
-    }
-
-    if (endDate) {
-      whereClause += ` AND award_date <= $${paramIndex}`
-      params.push(endDate)
-      paramIndex++
-    }
-
-    const countQuery = `SELECT COUNT(*) as total FROM awards WHERE ${whereClause}`
-    const dataQuery = `
-      SELECT * FROM awards 
-      WHERE ${whereClause} 
-      ORDER BY award_date DESC 
-      LIMIT $${paramIndex} OFFSET $${paramIndex + 1}
-    `
-
-    try {
-      const [countResult, dataResult] = await Promise.all([
-        this.sql(countQuery, params),
-        this.sql(dataQuery, [...params, limit, offset]),
-      ])
-
-      const total = Number.parseInt(countResult[0].total)
-      const awards = dataResult.map(this.mapAward)
-
-      return { awards, total }
-    } catch (error) {
-      console.error("Error fetching awards:", error)
-      throw new Error("Failed to fetch awards")
-    }
-  }
-
-  async getAwardById(awardId: string): Promise<Award | null> {
-    const query = "SELECT * FROM awards WHERE award_id = $1"
-
-    try {
-      const result = await this.sql(query, [awardId])
-
-      if (result.length === 0) {
-        return null
-      }
-
-      return this.mapAward(result[0])
-    } catch (error) {
-      console.error(`Error fetching award ${awardId}:`, error)
-      throw new Error("Failed to fetch award")
-    }
-  }
-
-  async updateAward(awardId: string, awardData: Partial<AwardInput>): Promise<Award | null> {
-    const updates: string[] = []
-    const values: any[] = []
-    let paramIndex = 1
-
-    // Build dynamic update query
-    for (const [key, value] of Object.entries(awardData)) {
-      if (value !== undefined) {
-        // Convert camelCase to snake_case for database column names
-        const columnName = key.replace(/([A-Z])/g, "_$1").toLowerCase()
-        updates.push(`${columnName} = $${paramIndex}`)
-        values.push(value)
+      if (search) {
+        whereClause += `(award_name ILIKE $${paramIndex} OR employee_name ILIKE $${paramIndex} OR description ILIKE $${paramIndex})`
+        params.push(`%${search}%`)
         paramIndex++
       }
+
+      if (company && company !== "all") {
+        if (whereClause) whereClause += " AND "
+        whereClause += `company = $${paramIndex}`
+        params.push(company)
+        paramIndex++
+      }
+
+      if (department && department !== "all") {
+        if (whereClause) whereClause += " AND "
+        whereClause += `department = $${paramIndex}`
+        params.push(department)
+        paramIndex++
+      }
+
+      if (startDate) {
+        if (whereClause) whereClause += " AND "
+        whereClause += `award_date >= $${paramIndex}`
+        params.push(startDate)
+        paramIndex++
+      }
+
+      if (endDate) {
+        if (whereClause) whereClause += " AND "
+        whereClause += `award_date <= $${paramIndex}`
+        params.push(endDate)
+        paramIndex++
+      }
+
+      // Construct the final query
+      const whereStatement = whereClause ? `WHERE ${whereClause}` : ""
+
+      // Get total count for pagination
+      const countQuery = `SELECT COUNT(*) FROM awards ${whereStatement}`
+      const countResult = await this.sql.raw(countQuery, params)
+      const total = Number.parseInt(countResult.rows[0].count)
+
+      // Get awards with pagination
+      const query = `
+        SELECT * FROM awards
+        ${whereStatement}
+        ORDER BY created_at DESC
+        LIMIT ${limit} OFFSET ${offset}
+      `
+      const result = await this.sql.raw(query, params)
+
+      const awards = result.rows.map((row: any) => ({
+        id: row.id,
+        award_id: row.award_id,
+        award_name: row.award_name,
+        employee_id: row.employee_id,
+        employee_name: row.employee_name,
+        company: row.company,
+        department: row.department,
+        award_date: row.award_date,
+        gift: row.gift,
+        cash_price: row.cash_price,
+        description: row.description,
+        created_by: row.created_by,
+        created_at: row.created_at,
+      }))
+
+      return {
+        awards,
+        pagination: {
+          total,
+          totalPages: Math.ceil(total / limit),
+          currentPage: page,
+          limit,
+        },
+      }
+    } catch (error) {
+      console.error("Error fetching awards:", error)
+      throw error
     }
+  }
 
-    // Add updated_at timestamp
-    updates.push(`updated_at = NOW()`)
-
-    if (updates.length === 0) {
-      return this.getAwardById(awardId)
-    }
-
-    const query = `
-      UPDATE awards 
-      SET ${updates.join(", ")} 
-      WHERE award_id = $${paramIndex} 
-      RETURNING *
-    `
-
+  async getAwardById(id: number): Promise<Award | null> {
     try {
-      const result = await this.sql(query, [...values, awardId])
+      const result = await this.sql`SELECT * FROM awards WHERE id = ${id}`
 
       if (result.length === 0) {
         return null
       }
 
-      return this.mapAward(result[0])
+      return {
+        id: result[0].id,
+        award_id: result[0].award_id,
+        award_name: result[0].award_name,
+        employee_id: result[0].employee_id,
+        employee_name: result[0].employee_name,
+        company: result[0].company,
+        department: result[0].department,
+        award_date: result[0].award_date,
+        gift: result[0].gift,
+        cash_price: result[0].cash_price,
+        description: result[0].description,
+        created_by: result[0].created_by,
+        created_at: result[0].created_at,
+      }
     } catch (error) {
-      console.error(`Error updating award ${awardId}:`, error)
-      throw new Error("Failed to update award")
+      console.error("Error fetching award by ID:", error)
+      throw error
     }
   }
 
-  async deleteAward(awardId: string): Promise<boolean> {
-    const query = "DELETE FROM awards WHERE award_id = $1 RETURNING id"
-
+  async createAward(awardData: Omit<Award, "id" | "created_at">): Promise<Award> {
     try {
-      const result = await this.sql(query, [awardId])
-      return result.length > 0
+      // Generate a unique award ID
+      const awardId = `AWD-${Date.now().toString().slice(-6)}-${Math.floor(Math.random() * 1000)}`
+
+      const result = await this.sql`
+        INSERT INTO awards (
+          award_id, award_name, employee_id, employee_name, 
+          company, department, award_date, gift, 
+          cash_price, description, created_by
+        ) VALUES (
+          ${awardId}, ${awardData.award_name}, ${awardData.employee_id}, ${awardData.employee_name},
+          ${awardData.company}, ${awardData.department}, ${awardData.award_date}, ${awardData.gift || null},
+          ${awardData.cash_price || null}, ${awardData.description || null}, ${awardData.created_by || null}
+        ) RETURNING *
+      `
+
+      return {
+        id: result[0].id,
+        award_id: result[0].award_id,
+        award_name: result[0].award_name,
+        employee_id: result[0].employee_id,
+        employee_name: result[0].employee_name,
+        company: result[0].company,
+        department: result[0].department,
+        award_date: result[0].award_date,
+        gift: result[0].gift,
+        cash_price: result[0].cash_price,
+        description: result[0].description,
+        created_by: result[0].created_by,
+        created_at: result[0].created_at,
+      }
     } catch (error) {
-      console.error(`Error deleting award ${awardId}:`, error)
-      throw new Error("Failed to delete award")
+      console.error("Error creating award:", error)
+      throw error
     }
   }
 
-  async getAwardsByEmployeeId(employeeId: string): Promise<Award[]> {
-    const query = "SELECT * FROM awards WHERE employee_id = $1 ORDER BY award_date DESC"
-
+  async updateAward(id: number, awardData: Partial<Award>): Promise<Award> {
     try {
-      const result = await this.sql(query, [employeeId])
-      return result.map(this.mapAward)
+      // Build the SET clause dynamically based on provided fields
+      const updateFields: string[] = []
+      const values: any[] = []
+
+      Object.entries(awardData).forEach(([key, value]) => {
+        // Skip id and created_at as they shouldn't be updated
+        if (key !== "id" && key !== "created_at" && key !== "award_id") {
+          updateFields.push(`${key} = $${updateFields.length + 1}`)
+          values.push(value === "" ? null : value)
+        }
+      })
+
+      if (updateFields.length === 0) {
+        throw new Error("No fields to update")
+      }
+
+      // Add the ID as the last parameter
+      values.push(id)
+
+      const query = `
+        UPDATE awards 
+        SET ${updateFields.join(", ")} 
+        WHERE id = $${values.length} 
+        RETURNING *
+      `
+
+      const result = await this.sql.raw(query, values)
+
+      if (result.rows.length === 0) {
+        throw new Error("Award not found")
+      }
+
+      const row = result.rows[0]
+      return {
+        id: row.id,
+        award_id: row.award_id,
+        award_name: row.award_name,
+        employee_id: row.employee_id,
+        employee_name: row.employee_name,
+        company: row.company,
+        department: row.department,
+        award_date: row.award_date,
+        gift: row.gift,
+        cash_price: row.cash_price,
+        description: row.description,
+        created_by: row.created_by,
+        created_at: row.created_at,
+      }
     } catch (error) {
-      console.error(`Error fetching awards for employee ${employeeId}:`, error)
-      throw new Error("Failed to fetch employee awards")
+      console.error("Error updating award:", error)
+      throw error
     }
   }
 
-  private mapAward(row: any): Award {
-    return {
-      id: row.id,
-      awardId: row.award_id,
-      awardName: row.award_name,
-      employeeId: row.employee_id,
-      employee: row.employee,
-      company: row.company,
-      department: row.department,
-      awardDate: new Date(row.award_date),
-      description: row.description,
-      giftItem: row.gift_item,
-      cashPrice: row.cash_price,
-      createdBy: row.created_by,
-      createdAt: new Date(row.created_at),
-      updatedAt: new Date(row.updated_at),
+  async deleteAward(id: number): Promise<void> {
+    try {
+      const result = await this.sql`DELETE FROM awards WHERE id = ${id}`
+
+      if (result.count === 0) {
+        throw new Error("Award not found")
+      }
+    } catch (error) {
+      console.error("Error deleting award:", error)
+      throw error
     }
   }
+
+  async getAwardsByEmployeeId(employeeId: number): Promise<Award[]> {
+    try {
+      const result = await this.sql`SELECT * FROM awards WHERE employee_id = ${employeeId} ORDER BY award_date DESC`
+
+      return result.map((row: any) => ({
+        id: row.id,
+        award_id: row.award_id,
+        award_name: row.award_name,
+        employee_id: row.employee_id,
+        employee_name: row.employee_name,
+        company: row.company,
+        department: row.department,
+        award_date: row.award_date,
+        gift: row.gift,
+        cash_price: row.cash_price,
+        description: row.description,
+        created_by: row.created_by,
+        created_at: row.created_at,
+      }))
+    } catch (error) {
+      console.error("Error fetching awards by employee ID:", error)
+      throw error
+    }
+  }
+}
+
+// Keep the existing functions for backward compatibility
+export async function getAwards(
+  page = 1,
+  limit = 10,
+  search?: string,
+  company?: string,
+  department?: string,
+  startDate?: string,
+  endDate?: string,
+): Promise<AwardListResponse> {
+  const awardService = new AwardService()
+  return awardService.getAwards(page, limit, search, company, department, startDate, endDate)
+}
+
+export async function getAwardById(id: number): Promise<Award | null> {
+  const awardService = new AwardService()
+  return awardService.getAwardById(id)
+}
+
+export async function createAward(awardData: Omit<Award, "id" | "created_at">): Promise<Award> {
+  const awardService = new AwardService()
+  return awardService.createAward(awardData)
+}
+
+export async function updateAward(id: number, awardData: Partial<Award>): Promise<Award> {
+  const awardService = new AwardService()
+  return awardService.updateAward(id, awardData)
+}
+
+export async function deleteAward(id: number): Promise<void> {
+  const awardService = new AwardService()
+  return awardService.deleteAward(id)
+}
+
+export async function getAwardsByEmployeeId(employeeId: number): Promise<Award[]> {
+  const awardService = new AwardService()
+  return awardService.getAwardsByEmployeeId(employeeId)
 }

@@ -2,33 +2,33 @@
 
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
-import { toast } from "@/components/ui/use-toast"
-import { Database } from "lucide-react"
+import { useToast } from "@/hooks/use-toast"
+import { setupAwardsTable } from "../../actions/setup-awards-table"
 
 export default function SetupAwardsTableButton() {
   const [isLoading, setIsLoading] = useState(false)
+  const { toast } = useToast()
 
   const handleSetupTable = async () => {
     setIsLoading(true)
 
     try {
-      const response = await fetch("/api/admin/setup-awards-table", {
-        method: "POST",
-      })
+      // Call the server action directly - no token needed in client code
+      const result = await setupAwardsTable()
 
-      if (!response.ok) {
-        throw new Error("Failed to set up awards table")
+      if (!result.success) {
+        throw new Error(result.error || "Failed to setup awards table")
       }
 
       toast({
         title: "Success",
-        description: "Awards table has been set up successfully.",
+        description: "Awards table has been successfully set up.",
       })
     } catch (error) {
       console.error("Error setting up awards table:", error)
       toast({
         title: "Error",
-        description: "Failed to set up awards table. Please try again.",
+        description: error instanceof Error ? error.message : "Failed to setup awards table. Please try again.",
         variant: "destructive",
       })
     } finally {
@@ -38,10 +38,12 @@ export default function SetupAwardsTableButton() {
 
   return (
     <div className="mb-4">
-      <Button variant="outline" size="sm" onClick={handleSetupTable} disabled={isLoading}>
-        <Database className="h-4 w-4 mr-2" />
+      <Button onClick={handleSetupTable} disabled={isLoading}>
         {isLoading ? "Setting up..." : "Setup Awards Table"}
       </Button>
+      <p className="text-sm text-muted-foreground mt-2">
+        Click this button to create the awards table in the database if it doesn't exist.
+      </p>
     </div>
   )
 }

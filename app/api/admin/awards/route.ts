@@ -1,69 +1,59 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { AwardService, type AwardInput } from "@/app/admin/services/award-service"
+import { AwardService } from "@/app/admin/services/award-service"
 
 export async function GET(request: NextRequest) {
-  const searchParams = request.nextUrl.searchParams
-  const search = searchParams.get("search") || ""
-  const company = searchParams.get("company") || ""
-  const department = searchParams.get("department") || ""
-  const startDateStr = searchParams.get("startDate")
-  const endDateStr = searchParams.get("endDate")
-  const page = Number.parseInt(searchParams.get("page") || "1")
-  const limit = Number.parseInt(searchParams.get("limit") || "10")
-
-  const startDate = startDateStr ? new Date(startDateStr) : undefined
-  const endDate = endDateStr ? new Date(endDateStr) : undefined
-
   try {
     const awardService = new AwardService()
-    const { awards, total } = await awardService.getAwards({
-      search,
-      company,
-      department,
-      startDate,
-      endDate,
-      page,
-      limit,
-    })
+    const searchParams = request.nextUrl.searchParams
+    const page = Number.parseInt(searchParams.get("page") || "1")
+    const limit = Number.parseInt(searchParams.get("limit") || "10")
+    const search = searchParams.get("search") || undefined
+    const company = searchParams.get("company") || undefined
+    const department = searchParams.get("department") || undefined
+    const startDate = searchParams.get("startDate") || undefined
+    const endDate = searchParams.get("endDate") || undefined
 
-    return NextResponse.json({
-      awards,
-      pagination: {
-        total,
-        page,
-        limit,
-        totalPages: Math.ceil(total / limit),
-      },
-    })
+    const result = await awardService.getAwards(page, limit, search, company, department, startDate, endDate)
+    return NextResponse.json(result)
   } catch (error) {
-    console.error("Error in GET /api/admin/awards:", error)
-    return NextResponse.json({ error: "Failed to fetch awards" }, { status: 500 })
+    console.error("Error fetching awards:", error)
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Failed to fetch awards" },
+      { status: 500 },
+    )
   }
 }
 
 export async function POST(request: NextRequest) {
   try {
+    const awardService = new AwardService()
     const data = await request.json()
 
     // Validate required fields
-    const requiredFields = ["awardName", "employeeId", "employee", "company", "department", "awardDate"]
-    for (const field of requiredFields) {
-      if (!data[field]) {
-        return NextResponse.json({ error: `Missing required field: ${field}` }, { status: 400 })
-      }
+    const requiredFields = ["award_name", "employee_id", "employee_name", "company", "department", "award_date"]
+    const missingFields = requiredFields.filter((field) => !data[field])
+
+    if (missingFields.length > 0) {
+      return NextResponse.json({ error: `Missing required fields: ${missingFields.join(", ")}` }, { status: 400 })
     }
 
-    // Parse date string to Date object
-    if (typeof data.awardDate === "string") {
-      data.awardDate = new Date(data.awardDate)
+    // Convert employee_id to number if it's a string
+    if (typeof data.employee_id === "string") {
+      data.employee_id = Number.parseInt(data.employee_id)
     }
 
-    const awardService = new AwardService()
-    const award = await awardService.createAward(data as AwardInput)
+    // Convert cash_price to number if it's a string and not empty
+    if (data.cash_price && typeof data.cash_price === "string") {
+      data.cash_price = Number.parseFloat(data.cash_price)
+    }
 
-    return NextResponse.json(award, { status: 201 })
+    const award = await awardService.createAward(data)
+    return NextResponse.json({ award }, { status: 201 })
   } catch (error) {
-    console.error("Error in POST /api/admin/awards:", error)
-    return NextResponse.json({ error: "Failed to create award" }, { status: 500 })
+    console.error("Error creating award:", error)
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Failed to create award" },
+      { status: 500 },
+    )
   }
 }

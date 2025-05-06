@@ -1,56 +1,20 @@
-import type React from "react"
-import type { Metadata } from "next"
-import { Inter } from "next/font/google"
-import "./globals.css"
-import { ThemeProvider } from "@/components/theme-provider"
-import ClientErrorHandler from "./client-error-handler"
-import Image from "next/image"
-
-const inter = Inter({ subsets: ["latin"] })
+import type { Metadata } from 'next'
+import './globals.css'
 
 export const metadata: Metadata = {
-  title: {
-    template: "%s | IPPIS Nigeria",
-    default: "IPPIS - Integrated Personnel and Payroll Information System",
-  },
-  description: "The official website of Nigeria's Integrated Personnel and Payroll Information System (IPPIS)",
-  keywords: ["IPPIS", "Nigeria", "payroll", "government", "personnel management", "civil service"],
-  authors: [{ name: "Federal Government of Nigeria" }],
-  creator: "Federal Government of Nigeria",
-  publisher: "Federal Government of Nigeria",
-  formatDetection: {
-    email: false,
-    address: false,
-    telephone: false,
-  },
-  icons: {
-    icon: "/favicon.ico",
-    shortcut: "/favicon.ico",
-    apple: "/favicon.ico",
-  },
-    generator: 'v0.dev'
+  title: 'v0 App',
+  description: 'Created with v0',
+  generator: 'v0.dev',
 }
 
 export default function RootLayout({
   children,
-}: {
+}: Readonly<{
   children: React.ReactNode
-}) {
+}>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <head />
-      <body className={inter.className}>
-        <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
-          <ClientErrorHandler />
-          {children}
-          <footer className="bg-white border-t border-gray-200 py-4">
-            <div className="container mx-auto flex items-center justify-center">
-              <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" width={60} height={60} className="mr-3" />
-              <p className="text-sm text-gray-600">© {new Date().getFullYear()} IPPIS Nigeria. All rights reserved.</p>
-            </div>
-          </footer>
-        </ThemeProvider>
-      </body>
+    <html lang="en">
+      <body>{children}</body>
     </html>
   )
 }
