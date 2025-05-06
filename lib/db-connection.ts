@@ -1,14 +1,64 @@
+/**
+ * Database connection and utility functions
+ */
+
 import { neon } from "@neondatabase/serverless"
+import { Pool } from "pg"
 
-// Create a reusable SQL client
-export const sql = neon(process.env.DATABASE_URL!)
+// Database connection configuration
+const connectionString = process.env.DATABASE_URL
 
-export async function checkDatabaseConnection() {
+if (!connectionString) {
+  console.error("DATABASE_URL environment variable is not set")
+}
+
+// Create a Neon SQL client
+const sql = neon(connectionString!)
+
+// Create a connection pool for backward compatibility
+// This ensures existing code that uses pool.query() continues to work
+const pool = new Pool({
+  connectionString,
+  ssl: process.env.NODE_ENV === "production" ? { rejectUnauthorized: false } : false,
+})
+
+// Test the connection
+pool.query("SELECT NOW()", (err, res) => {
+  if (err) {
+    console.error("Error connecting to database:", err)
+  } else {
+    console.log("Database connected successfully at:", res.rows[0].now)
+  }
+})
+
+// Helper function to run migrations
+async function runMigrations() {
+  console.log("Running database migrations (not implemented in this demo)")
+  // In a real application, this function would run database migrations
+  // using a tool like umzug or similar.
+}
+
+// Helper function to test the database connection
+async function testConnection(): Promise<{ success: boolean; message: string; timestamp: string }> {
   try {
-    const result = await sql`SELECT 1 as connected`
-    return { connected: result[0]?.connected === 1 }
+    await sql`SELECT 1`
+    return {
+      success: true,
+      message: "Database connection successful",
+      timestamp: new Date().toISOString(),
+    }
   } catch (error) {
-    console.error("Database connection error:", error)
-    return { connected: false, error: error instanceof Error ? error.message : String(error) }
+    console.error("Database connection test failed:", error)
+    return {
+      success: false,
+      message: error instanceof Error ? error.message : "Unknown error",
+      timestamp: new Date().toISOString(),
+    }
   }
 }
+
+// Export both the pool for backward compatibility and the sql client for new code
+export { pool, sql, runMigrations, testConnection }
+
+// Export the sql client as getSqlClient
+export const getSqlClient = () => sql

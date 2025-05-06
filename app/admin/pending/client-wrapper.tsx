@@ -1,0 +1,371 @@
+"use client"
+
+import { useState, useEffect } from "react"
+import { PendingContent } from "./pending-content"
+import { Loader2, AlertCircle, Database, Bug, RefreshCw } from "lucide-react"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import { useRouter } from "next/navigation"
+import { useToast } from "@/components/ui/use-toast"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+
+// Disable mock data fallback
+const USE_MOCK_FALLBACK = false
+
+export default function ClientWrapper() {
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [errorDetails, setErrorDetails] = useState<string | null>(null)
+  const [errorCode, setErrorCode] = useState<string | null>(null)
+  const [pendingEmployees, setPendingEmployees] = useState([])
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: 10,
+    total: 0,
+    totalPages: 0,
+  })
+  const [dbConnectionStatus, setDbConnectionStatus] = useState<"unknown" | "success" | "error">("unknown")
+  const [debugInfo, setDebugInfo] = useState<any>(null)
+  const [retryCount, setRetryCount] = useState(0)
+  const [isAuthenticated, setIsAuthenticated] = useState(false)
+  const router = useRouter()
+  const { toast } = useToast()
+
+  // Check authentication
+  useEffect(() => {
+    const checkAuth = () => {
+      // Check session storage first, then local storage
+      const sessionAuth = sessionStorage.getItem("isAuthenticated")
+      const localAuth = localStorage.getItem("isAuthenticated")
+
+      if (sessionAuth === "true" || localAuth === "true") {
+        setIsAuthenticated(true)
+        return true
+      }
+
+      return false
+    }
+
+    const isAuth = checkAuth()
+    if (!isAuth) {
+      // Redirect to login page
+      router.push("/admin/login")
+    } else {
+      // Load data if authenticated
+      loadPendingEmployees()
+    }
+  }, [router])
+
+  // Check database connection and debug info
+  const runDiagnostics = async () => {
+    try {
+      setLoading(true)
+      const response = await fetch("/api/admin/debug/pending", {
+        cache: "no-store",
+        headers: {
+          "Cache-Control": "no-cache, no-store, must-revalidate",
+          Pragma: "no-cache",
+          Expires: "0",
+        },
+      })
+      const data = await response.json()
+
+      setDebugInfo(data)
+
+      if (data.success) {
+        setDbConnectionStatus("success")
+        toast({
+          title: "Diagnostics Complete",
+          description: "Database connection is working properly.",
+        })
+        return true
+      } else {
+        setDbConnectionStatus("error")
+        setError(`Database diagnostic error: ${data.error}`)
+        setErrorDetails(data.details || null)
+        return false
+      }
+    } catch (err) {
+      setDbConnectionStatus("error")
+      setError("Failed to run diagnostics")
+      setErrorDetails(err instanceof Error ? err.message : String(err))
+      return false
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // Load pending employees from database
+  const loadPendingEmployees = async (page = 1, limit = 10, search = "", status = "all") => {
+    if (!isAuthenticated) return
+
+    setLoading(true)
+    setError(null)
+    setErrorDetails(null)
+    setErrorCode(null)
+    setRetryCount((prev) => prev + 1)
+
+    try {
+      // Build query parameters
+      const params = new URLSearchParams()
+      if (search) params.append("search", search)
+      if (status !== "all") params.append("status", status)
+      params.append("page", page.toString())
+      params.append("limit", limit.toString())
+
+      // Add cache-busting parameter
+      params.append("_t", Date.now().toString())
+
+      console.log(`Fetching pending employees: /api/admin/pending?${params.toString()}`)
+      const response = await fetch(`/api/admin/pending?${params.toString()}`, {
+        // Add cache control headers
+        cache: "no-store",
+        headers: {
+          "Cache-Control": "no-cache, no-store, must-revalidate",
+          Pragma: "no-cache",
+          Expires: "0",
+        },
+      })
+
+      // Log the response status
+      console.log(`Response status: ${response.status}`)
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.error || `Server error: ${response.status}`)
+      }
+
+      const data = await response.json()
+      console.log("Response data:", data)
+
+      if (data.success) {
+        // Check if data.data.pendingEmployees exists, otherwise use data.data directly
+        if (data.data && data.data.pendingEmployees) {
+          setPendingEmployees(data.data.pendingEmployees)
+          setPagination(data.data.pagination)
+        } else if (Array.isArray(data.data)) {
+          setPendingEmployees(data.data)
+          setPagination(pagination) // Keep existing pagination
+        } else {
+          console.warn("Unexpected data format:", data)
+          setPendingEmployees([])
+        }
+        setDbConnectionStatus("success")
+      } else {
+        setErrorCode(data.errorCode || null)
+        throw new Error(data.error || "Failed to fetch pending employees")
+      }
+    } catch (error) {
+      console.error("Failed to load pending employees:", error)
+      setError(error instanceof Error ? error.message : String(error))
+      setErrorDetails(error instanceof Error && error.stack ? error.stack : null)
+      setDbConnectionStatus("error")
+
+      // Show error toast
+      toast({
+        title: "Database Error",
+        description: "Failed to fetch data from database. Please check your database connection.",
+        variant: "destructive",
+      })
+
+      // Set empty data instead of using mock data
+      setPendingEmployees([])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleSetupTable = async () => {
+    try {
+      setLoading(true)
+      const response = await fetch("/api/admin/setup-pending-table", {
+        method: "POST",
+        cache: "no-store",
+        headers: {
+          "Cache-Control": "no-cache, no-store, must-revalidate",
+          Pragma: "no-cache",
+          Expires: "0",
+        },
+      })
+
+      const data = await response.json()
+
+      if (response.ok && data.success) {
+        toast({
+          title: "Success",
+          description: "Pending employees table created successfully",
+        })
+
+        // Reload the data
+        await loadPendingEmployees()
+      } else {
+        throw new Error(data.error || "Failed to create table")
+      }
+    } catch (error) {
+      console.error("Failed to setup table:", error)
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : String(error),
+        variant: "destructive",
+      })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleSeedData = async () => {
+    try {
+      setLoading(true)
+      const response = await fetch("/api/admin/seed-pending-employees", {
+        method: "POST",
+        cache: "no-store",
+        headers: {
+          "Cache-Control": "no-cache, no-store, must-revalidate",
+          Pragma: "no-cache",
+          Expires: "0",
+        },
+      })
+
+      const data = await response.json()
+
+      if (response.ok && data.success) {
+        toast({
+          title: "Success",
+          description: data.message || "Seeded pending employees successfully",
+        })
+
+        // Reload the data
+        await loadPendingEmployees()
+      } else {
+        throw new Error(data.error || "Failed to seed data")
+      }
+    } catch (error) {
+      console.error("Failed to seed data:", error)
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : String(error),
+        variant: "destructive",
+      })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className="flex justify-center items-center h-[400px]">
+        <div className="flex flex-col items-center gap-2">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <p className="text-sm text-muted-foreground">Checking authentication...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-6">
+        <Alert variant="destructive" className="mb-6">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Database Connection Error</AlertTitle>
+          <AlertDescription className="space-y-4">
+            <p>{error}</p>
+            <p>Unable to connect to the database. Please check your database connection settings.</p>
+          </AlertDescription>
+        </Alert>
+
+        <Tabs defaultValue="actions">
+          <TabsList>
+            <TabsTrigger value="actions">Actions</TabsTrigger>
+            <TabsTrigger value="diagnostics">Diagnostics</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="actions" className="space-y-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>Troubleshooting Actions</CardTitle>
+                <CardDescription>Try these actions to resolve the issue</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {errorCode === "TABLE_NOT_FOUND" && (
+                  <div className="rounded-md bg-amber-50 border border-amber-200 p-4">
+                    <div className="flex">
+                      <div className="flex-shrink-0">
+                        <Database className="h-5 w-5 text-amber-400" />
+                      </div>
+                      <div className="ml-3">
+                        <h3 className="text-sm font-medium text-amber-800">Table not found</h3>
+                        <div className="mt-2 text-sm text-amber-700">
+                          <p>The pending_employees table does not exist in your database.</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap gap-3">
+                  <Button onClick={() => loadPendingEmployees()} variant="default">
+                    <RefreshCw className="mr-2 h-4 w-4" /> Try Again
+                  </Button>
+                  <Button onClick={handleSetupTable} variant="outline">
+                    <Database className="mr-2 h-4 w-4" /> Create Table
+                  </Button>
+                  <Button onClick={handleSeedData} variant="outline">
+                    Seed Test Data
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="diagnostics">
+            <Card>
+              <CardHeader>
+                <CardTitle>Database Diagnostics</CardTitle>
+                <CardDescription>Check your database connection</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex flex-wrap gap-3">
+                  <Button onClick={runDiagnostics} variant="default">
+                    <Bug className="mr-2 h-4 w-4" /> Run Diagnostics
+                  </Button>
+                  <Button onClick={() => router.push("/admin/diagnostics")} variant="outline">
+                    Go to Diagnostics Page
+                  </Button>
+                </div>
+
+                {debugInfo && (
+                  <div className="mt-4 p-4 border rounded-md bg-slate-50">
+                    <h3 className="font-medium mb-2">Diagnostic Results</h3>
+                    <pre className="text-xs whitespace-pre-wrap">{JSON.stringify(debugInfo, null, 2)}</pre>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+      </div>
+    )
+  }
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center h-[400px]">
+        <div className="flex flex-col items-center gap-2">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <p className="text-sm text-muted-foreground">Loading pending employees from database...</p>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <PendingContent
+      pendingEmployees={pendingEmployees}
+      pagination={pagination}
+      onPageChange={(page) => loadPendingEmployees(page)}
+      onRefresh={loadPendingEmployees}
+    />
+  )
+}
