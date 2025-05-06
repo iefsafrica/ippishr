@@ -2,7 +2,7 @@ import { neon } from "@neondatabase/serverless"
 import fs from "fs"
 import path from "path"
 
-export async function setupAwardsTable() {
+async function setupAwardsTable() {
   try {
     const sql = neon(process.env.DATABASE_URL!)
 
@@ -16,10 +16,9 @@ export async function setupAwardsTable() {
     await sql(sqlContent)
 
     console.log("Awards table setup completed successfully.")
-    return { success: true }
   } catch (error) {
     console.error("Error setting up awards table:", error)
-    return { success: false, error }
+    throw error
   }
 }
 
@@ -32,3 +31,5 @@ if (require.main === module) {
       process.exit(1)
     })
 }
+
+export { setupAwardsTable }

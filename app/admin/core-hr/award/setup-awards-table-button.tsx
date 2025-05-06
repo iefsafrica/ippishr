@@ -2,11 +2,10 @@
 
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
-import { useToast } from "@/hooks/use-toast"
+import { toast } from "@/components/ui/use-toast"
 import { Database } from "lucide-react"
 
 export default function SetupAwardsTableButton() {
-  const { toast } = useToast()
   const [isLoading, setIsLoading] = useState(false)
 
   const handleSetupTable = async () => {

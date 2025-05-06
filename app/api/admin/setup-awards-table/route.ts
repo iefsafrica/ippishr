@@ -3,13 +3,8 @@ import { setupAwardsTable } from "@/scripts/setup-awards-table"
 
 export async function POST(request: NextRequest) {
   try {
-    const result = await setupAwardsTable()
-
-    if (result.success) {
-      return NextResponse.json({ message: "Awards table setup completed successfully" })
-    } else {
-      return NextResponse.json({ error: "Failed to set up awards table", details: result.error }, { status: 500 })
-    }
+    await setupAwardsTable()
+    return NextResponse.json({ success: true, message: "Awards table setup completed successfully" })
   } catch (error) {
     console.error("Error in POST /api/admin/setup-awards-table:", error)
     return NextResponse.json({ error: "Failed to set up awards table" }, { status: 500 })

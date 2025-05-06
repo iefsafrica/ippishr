@@ -2,8 +2,8 @@
 
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
-import { useToast } from "@/hooks/use-toast"
-import { Database } from "lucide-react"
+import { Loader2, Database } from "lucide-react"
+import { useToast } from "@/components/ui/use-toast"
 
 export function SetupDatabaseButton() {
   const [isLoading, setIsLoading] = useState(false)
@@ -11,25 +11,32 @@ export function SetupDatabaseButton() {
 
   const handleSetupDatabase = async () => {
     setIsLoading(true)
-
     try {
-      const response = await fetch("/api/admin/db-setup", {
+      const response = await fetch("/api/admin/setup-db", {
         method: "POST",
       })
 
       if (!response.ok) {
-        throw new Error("Failed to set up database tables")
+        const errorData = await response.json()
+        throw new Error(errorData.error || "Failed to set up database")
       }
+
+      const data = await response.json()
 
       toast({
         title: "Success",
-        description: "Database tables have been set up successfully.",
+        description: data.message || "Database setup completed successfully",
       })
+
+      // Reload the page after a short delay
+      setTimeout(() => {
+        window.location.reload()
+      }, 1500)
     } catch (error) {
-      console.error("Error setting up database tables:", error)
+      console.error("Database setup error:", error)
       toast({
         title: "Error",
-        description: "Failed to set up database tables. Please try again.",
+        description: error instanceof Error ? error.message : "Failed to set up database. Please try again.",
         variant: "destructive",
       })
     } finally {
@@ -38,11 +45,9 @@ export function SetupDatabaseButton() {
   }
 
   return (
-    <div className="mb-4">
-      <Button variant="outline" size="sm" onClick={handleSetupDatabase} disabled={isLoading}>
-        <Database className="h-4 w-4 mr-2" />
-        {isLoading ? "Setting up..." : "Setup Database Tables"}
-      </Button>
-    </div>
+    <Button onClick={handleSetupDatabase} disabled={isLoading} className="gap-2">
+      {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Database className="h-4 w-4" />}
+      {isLoading ? "Setting up..." : "Initialize Database"}
+    </Button>
   )
 }

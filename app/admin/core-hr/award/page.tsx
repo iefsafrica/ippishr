@@ -4,7 +4,6 @@ import SetupAwardsTableButton from "./setup-awards-table-button"
 
 export const metadata: Metadata = {
   title: "Employee Awards | IPPIS Admin",
-  description: "Manage employee awards and recognitions",
 }
 
 export default function AwardPage() {

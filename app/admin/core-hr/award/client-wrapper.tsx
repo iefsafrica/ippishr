@@ -125,8 +125,8 @@ export default function ClientWrapper() {
     fetchAwards()
   }
 
-  const handleAwardDeleted = (awardId: number) => {
-    setAwards(awards.filter((award) => award.id !== awardId))
+  const handleAwardDeleted = (awardId: string) => {
+    setAwards(awards.filter((award) => award.awardId !== awardId))
 
     // If we deleted the last item on the page, go to previous page
     if (awards.length === 1 && currentPage > 1) {
