@@ -92,6 +92,12 @@ async function checkTablesExist(sql: any) {
 
     const result = await sql.query(query)
 
+    // Check if result and result.rows exist before accessing length
+    if (!result || !result.rows) {
+      console.warn("Unexpected query result format:", result)
+      return false
+    }
+
     if (result.rows.length === 0) return false
 
     const { employees_exist, pending_employees_exist } = result.rows[0]
