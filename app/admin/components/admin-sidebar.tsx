@@ -1,0 +1,419 @@
+"use client"
+
+import { useState } from "react"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import Image from "next/image"
+import { cn } from "@/lib/utils"
+import {
+  LayoutDashboard,
+  Users,
+  UserCog,
+  Upload,
+  FileText,
+  BarChart3,
+  Settings,
+  Database,
+  ChevronLeft,
+  ChevronRight,
+  LogOut,
+  Menu,
+  Shield,
+  Server,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  DollarSign,
+  TrendingUp,
+  Calendar,
+  FileBarChart,
+  UserPlus,
+  GraduationCap,
+  CalendarClock,
+  FolderKanban,
+  TicketCheck,
+  Wallet,
+  Package,
+  FolderOpen,
+} from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
+import { useMobile } from "@/hooks/use-mobile"
+
+export function AdminSidebar() {
+  const pathname = usePathname()
+  const [collapsed, setCollapsed] = useState(false)
+  const { isMobile } = useMobile()
+  const [coreHROpen, setCoreHROpen] = useState(false)
+
+  const navItems = [
+    {
+      title: "Dashboard",
+      href: "/admin",
+      icon: LayoutDashboard,
+    },
+    {
+      title: "Employees List",
+      href: "/admin/employees",
+      icon: Users,
+    },
+    {
+      title: "Pending Employees",
+      href: "/admin/pending",
+      icon: UserCog,
+    },
+    {
+      title: "Import Employees",
+      href: "/admin/import",
+      icon: Upload,
+    },
+    {
+      title: "Core HR",
+      icon: Users,
+      isDropdown: true,
+      isOpen: coreHROpen,
+      toggle: () => setCoreHROpen(!coreHROpen),
+      subItems: [
+        {
+          title: "Promotion",
+          href: "/admin/core-hr/promotion",
+        },
+        {
+          title: "Award",
+          href: "/admin/core-hr/award",
+        },
+        {
+          title: "Travel",
+          href: "/admin/core-hr/travel",
+        },
+        {
+          title: "Transfer",
+          href: "/admin/core-hr/transfer",
+        },
+        {
+          title: "Resignations",
+          href: "/admin/core-hr/resignations",
+        },
+        {
+          title: "Complaints",
+          href: "/admin/core-hr/complaints",
+        },
+        {
+          title: "Warnings",
+          href: "/admin/core-hr/warnings",
+        },
+        {
+          title: "Terminations",
+          href: "/admin/core-hr/terminations",
+        },
+      ],
+    },
+    {
+      title: "Performance",
+      href: "/admin/performance",
+      icon: TrendingUp,
+    },
+    {
+      title: "Timesheets",
+      href: "/admin/timesheets",
+      icon: Clock,
+    },
+    {
+      title: "HR Calendar",
+      href: "/admin/hr-calendar",
+      icon: Calendar,
+    },
+    {
+      title: "HR Reports",
+      href: "/admin/hr-reports",
+      icon: FileBarChart,
+    },
+    {
+      title: "Recruitment",
+      href: "/admin/recruitment",
+      icon: UserPlus,
+    },
+    {
+      title: "Training",
+      href: "/admin/training",
+      icon: GraduationCap,
+    },
+    {
+      title: "Events & Meetings",
+      href: "/admin/events-meetings",
+      icon: CalendarClock,
+    },
+    {
+      title: "Payroll",
+      href: "/admin/payroll",
+      icon: DollarSign,
+    },
+    {
+      title: "Project Management",
+      href: "/admin/project-management",
+      icon: FolderKanban,
+    },
+    {
+      title: "Support Tickets",
+      href: "/admin/support-tickets",
+      icon: TicketCheck,
+    },
+    {
+      title: "Finance",
+      href: "/admin/finance",
+      icon: Wallet,
+    },
+    {
+      title: "Assets",
+      href: "/admin/assets",
+      icon: Package,
+    },
+    {
+      title: "File Manager",
+      href: "/admin/file-manager",
+      icon: FolderOpen,
+    },
+    {
+      title: "Diagnostics",
+      href: "/admin/diagnostics",
+      icon: Database,
+    },
+    {
+      title: "Documents",
+      href: "/admin/documents",
+      icon: FileText,
+    },
+    {
+      title: "Reports",
+      href: "/admin/reports",
+      icon: BarChart3,
+    },
+    {
+      title: "Settings",
+      href: "/admin/settings",
+      icon: Settings,
+    },
+    {
+      title: "Backup Database",
+      href: "/admin/backup",
+      icon: Database,
+    },
+  ]
+
+  const setupItems = [
+    {
+      title: "Database Setup",
+      href: "/admin/setup?tab=database",
+      icon: Database,
+    },
+    {
+      title: "Users Setup",
+      href: "/admin/setup?tab=users",
+      icon: Users,
+    },
+    {
+      title: "Permissions Setup",
+      href: "/admin/setup?tab=permissions",
+      icon: Shield,
+    },
+    {
+      title: "System Setup",
+      href: "/admin/setup?tab=system",
+      icon: Server,
+    },
+  ]
+
+  const sidebarContent = (
+    <div className="flex-1 py-6 flex flex-col justify-between">
+      <nav className="px-2 space-y-1">
+        <TooltipProvider delayDuration={0}>
+          {navItems.map((item) => {
+            const isActive = item.isDropdown
+              ? item.subItems?.some((subItem) => pathname === subItem.href)
+              : pathname === item.href
+
+            return (
+              <div key={item.title}>
+                <Tooltip delayDuration={collapsed ? 100 : 1000000}>
+                  <TooltipTrigger asChild>
+                    {item.isDropdown ? (
+                      <button
+                        onClick={item.toggle}
+                        className={cn(
+                          "flex items-center justify-between w-full px-3 py-2 rounded-md text-sm font-medium transition-colors",
+                          isActive
+                            ? "bg-green-50 text-green-700"
+                            : "text-gray-700 hover:bg-gray-100 hover:text-gray-900",
+                        )}
+                      >
+                        <div className="flex items-center">
+                          <item.icon className={cn("h-5 w-5", isActive ? "text-green-700" : "text-gray-500")} />
+                          {!collapsed && <span className="ml-3">{item.title}</span>}
+                        </div>
+                        {!collapsed &&
+                          (item.isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />)}
+                      </button>
+                    ) : (
+                      <Link
+                        href={item.href}
+                        className={cn(
+                          "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
+                          isActive
+                            ? "bg-green-50 text-green-700"
+                            : "text-gray-700 hover:bg-gray-100 hover:text-gray-900",
+                        )}
+                      >
+                        <item.icon className={cn("h-5 w-5", isActive ? "text-green-700" : "text-gray-500")} />
+                        {!collapsed && <span className="ml-3">{item.title}</span>}
+                      </Link>
+                    )}
+                  </TooltipTrigger>
+                  {collapsed && <TooltipContent side="right">{item.title}</TooltipContent>}
+                </Tooltip>
+
+                {/* Render sub-items if this is a dropdown and it's open */}
+                {item.isDropdown && item.isOpen && !collapsed && (
+                  <div className="ml-6 mt-1 space-y-1">
+                    {item.subItems?.map((subItem) => {
+                      const isSubItemActive = pathname === subItem.href
+                      return (
+                        <Link
+                          key={subItem.title}
+                          href={subItem.href}
+                          className={cn(
+                            "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
+                            isSubItemActive
+                              ? "bg-green-50 text-green-700"
+                              : "text-gray-600 hover:bg-gray-100 hover:text-gray-900",
+                          )}
+                        >
+                          <span>{subItem.title}</span>
+                        </Link>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            )
+          })}
+
+          {/* Setup Section */}
+          <div className="mt-6 pt-6 border-t border-gray-200">
+            <h3
+              className={cn(
+                "px-3 text-xs font-semibold text-gray-500 uppercase tracking-wider",
+                collapsed ? "text-center" : "",
+              )}
+            >
+              {!collapsed && "System Setup"}
+            </h3>
+            <div className="mt-2 space-y-1">
+              {setupItems.map((item) => {
+                const isActive =
+                  pathname === "/admin/setup" &&
+                  item.href.includes(new URL(item.href, "http://localhost").searchParams.get("tab") || "")
+                return (
+                  <Tooltip key={item.href} delayDuration={collapsed ? 100 : 1000000}>
+                    <TooltipTrigger asChild>
+                      <Link
+                        href={item.href}
+                        className={cn(
+                          "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
+                          isActive
+                            ? "bg-amber-50 text-amber-700"
+                            : "text-amber-600 hover:bg-amber-50 hover:text-amber-800",
+                        )}
+                      >
+                        <item.icon className={cn("h-5 w-5", isActive ? "text-amber-700" : "text-amber-500")} />
+                        {!collapsed && <span className="ml-3">{item.title}</span>}
+                      </Link>
+                    </TooltipTrigger>
+                    {collapsed && <TooltipContent side="right">{item.title}</TooltipContent>}
+                  </Tooltip>
+                )
+              })}
+            </div>
+          </div>
+        </TooltipProvider>
+      </nav>
+
+      <div className="px-2 space-y-1 mt-6">
+        <TooltipProvider delayDuration={0}>
+          <Tooltip delayDuration={collapsed ? 100 : 1000000}>
+            <TooltipTrigger asChild>
+              <Link
+                href="/admin/logout"
+                className="flex items-center px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100 hover:text-gray-900 transition-colors"
+              >
+                <LogOut className="h-5 w-5 text-gray-500" />
+                {!collapsed && <span className="ml-3">Logout</span>}
+              </Link>
+            </TooltipTrigger>
+            {collapsed && <TooltipContent side="right">Logout</TooltipContent>}
+          </Tooltip>
+        </TooltipProvider>
+      </div>
+    </div>
+  )
+
+  return (
+    <>
+      {isMobile ? (
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button variant="ghost" size="icon" className="ml-2">
+              <Menu className="h-5 w-5" />
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="left" className="p-0">
+            <div className="flex flex-col h-full">
+              <div className="p-4 border-b border-gray-200 flex items-center justify-start">
+                <Image src="/images/ippis-logo.jpeg" width={40} height={40} alt="IPPIS Logo" className="h-8 w-auto" />
+                <span className="ml-2 font-bold text-lg">IPPIS Admin</span>
+              </div>
+              {sidebarContent}
+            </div>
+          </SheetContent>
+        </Sheet>
+      ) : (
+        <div
+          className={cn(
+            "bg-white border-r border-gray-200 flex flex-col transition-all duration-300 ease-in-out hidden md:flex",
+            collapsed ? "w-[70px]" : "w-[250px]",
+          )}
+        >
+          <div className="p-4 border-b border-gray-200 flex items-center justify-between">
+            <div className={cn("flex items-center", collapsed ? "justify-center w-full" : "justify-start")}>
+              <Image src="/images/ippis-logo.jpeg" width={32} height={32} alt="IPPIS Logo" className="h-8 w-auto" />
+              {!collapsed && <span className="ml-2 font-bold text-lg">IPPIS Admin</span>}
+            </div>
+            {!collapsed && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => setCollapsed(true)}
+                aria-label="Collapse sidebar"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+            )}
+            {collapsed && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 mt-2"
+                onClick={() => setCollapsed(false)}
+                aria-label="Expand sidebar"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            )}
+          </div>
+          {sidebarContent}
+        </div>
+      )}
+    </>
+  )
+}
