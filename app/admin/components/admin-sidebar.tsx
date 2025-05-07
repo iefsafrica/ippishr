@@ -1,542 +1,419 @@
 "use client"
 
+import { useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useState, useEffect } from "react"
+import Image from "next/image"
+import { cn } from "@/lib/utils"
 import {
-  ChevronDown,
-  ChevronRight,
   LayoutDashboard,
   Users,
-  Settings,
-  FileText,
-  Database,
+  UserCog,
   Upload,
-  Award,
-  Plane,
-  ArrowRightLeft,
+  FileText,
+  BarChart3,
+  Settings,
+  Database,
+  ChevronLeft,
+  ChevronRight,
   LogOut,
-  UserMinus,
-  MessageSquare,
-  AlertTriangle,
-  UserX,
-  TrendingUp,
+  Menu,
+  Shield,
+  Server,
+  ChevronDown,
+  ChevronUp,
   Clock,
+  DollarSign,
+  TrendingUp,
   Calendar,
   FileBarChart,
   UserPlus,
   GraduationCap,
   CalendarClock,
-  DollarSign,
   FolderKanban,
   TicketCheck,
   Wallet,
   Package,
   FolderOpen,
-  Menu,
-  X,
-  FileCheck,
 } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
+import { useMobile } from "@/hooks/use-mobile"
 
-const useIsMobile = () => {
-  const [isMobile, setIsMobile] = useState(false)
-
-  useEffect(() => {
-    const checkIsMobile = () => {
-      setIsMobile(window.innerWidth < 768)
-    }
-
-    checkIsMobile()
-    window.addEventListener("resize", checkIsMobile)
-
-    return () => {
-      window.removeEventListener("resize", checkIsMobile)
-    }
-  }, [])
-
-  return isMobile
-}
-
-export default function AdminSidebar() {
+export function AdminSidebar() {
   const pathname = usePathname()
-  const [isCoreHROpen, setIsCoreHROpen] = useState(false)
-  const [isEmployeesOpen, setIsEmployeesOpen] = useState(false)
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true)
-  const isMobile = useIsMobile()
+  const [collapsed, setCollapsed] = useState(false)
+  const { isMobile } = useMobile()
+  const [coreHROpen, setCoreHROpen] = useState(false)
 
-  useEffect(() => {
-    // Check if the current path is under Core HR and open the submenu
-    if (pathname?.includes("/admin/core-hr")) {
-      setIsCoreHROpen(true)
-    }
+  const navItems = [
+    {
+      title: "Dashboard",
+      href: "/admin",
+      icon: LayoutDashboard,
+    },
+    {
+      title: "Employees List",
+      href: "/admin/employees",
+      icon: Users,
+    },
+    {
+      title: "Pending Employees",
+      href: "/admin/pending",
+      icon: UserCog,
+    },
+    {
+      title: "Import Employees",
+      href: "/admin/import",
+      icon: Upload,
+    },
+    {
+      title: "Core HR",
+      icon: Users,
+      isDropdown: true,
+      isOpen: coreHROpen,
+      toggle: () => setCoreHROpen(!coreHROpen),
+      subItems: [
+        {
+          title: "Promotion",
+          href: "/admin/core-hr/promotion",
+        },
+        {
+          title: "Award",
+          href: "/admin/core-hr/award",
+        },
+        {
+          title: "Travel",
+          href: "/admin/core-hr/travel",
+        },
+        {
+          title: "Transfer",
+          href: "/admin/core-hr/transfer",
+        },
+        {
+          title: "Resignations",
+          href: "/admin/core-hr/resignations",
+        },
+        {
+          title: "Complaints",
+          href: "/admin/core-hr/complaints",
+        },
+        {
+          title: "Warnings",
+          href: "/admin/core-hr/warnings",
+        },
+        {
+          title: "Terminations",
+          href: "/admin/core-hr/terminations",
+        },
+      ],
+    },
+    {
+      title: "Performance",
+      href: "/admin/performance",
+      icon: TrendingUp,
+    },
+    {
+      title: "Timesheets",
+      href: "/admin/timesheets",
+      icon: Clock,
+    },
+    {
+      title: "HR Calendar",
+      href: "/admin/hr-calendar",
+      icon: Calendar,
+    },
+    {
+      title: "HR Reports",
+      href: "/admin/hr-reports",
+      icon: FileBarChart,
+    },
+    {
+      title: "Recruitment",
+      href: "/admin/recruitment",
+      icon: UserPlus,
+    },
+    {
+      title: "Training",
+      href: "/admin/training",
+      icon: GraduationCap,
+    },
+    {
+      title: "Events & Meetings",
+      href: "/admin/events-meetings",
+      icon: CalendarClock,
+    },
+    {
+      title: "Payroll",
+      href: "/admin/payroll",
+      icon: DollarSign,
+    },
+    {
+      title: "Project Management",
+      href: "/admin/project-management",
+      icon: FolderKanban,
+    },
+    {
+      title: "Support Tickets",
+      href: "/admin/support-tickets",
+      icon: TicketCheck,
+    },
+    {
+      title: "Finance",
+      href: "/admin/finance",
+      icon: Wallet,
+    },
+    {
+      title: "Assets",
+      href: "/admin/assets",
+      icon: Package,
+    },
+    {
+      title: "File Manager",
+      href: "/admin/file-manager",
+      icon: FolderOpen,
+    },
+    {
+      title: "Diagnostics",
+      href: "/admin/diagnostics",
+      icon: Database,
+    },
+    {
+      title: "Documents",
+      href: "/admin/documents",
+      icon: FileText,
+    },
+    {
+      title: "Reports",
+      href: "/admin/reports",
+      icon: BarChart3,
+    },
+    {
+      title: "Settings",
+      href: "/admin/settings",
+      icon: Settings,
+    },
+    {
+      title: "Backup Database",
+      href: "/admin/backup",
+      icon: Database,
+    },
+  ]
 
-    // Check if the current path is under Employees and open the submenu
-    if (
-      pathname?.includes("/admin/employees") ||
-      pathname?.includes("/admin/pending") ||
-      pathname?.includes("/admin/import") ||
-      pathname?.includes("/admin/documents")
-    ) {
-      setIsEmployeesOpen(true)
-    }
+  const setupItems = [
+    {
+      title: "Database Setup",
+      href: "/admin/setup?tab=database",
+      icon: Database,
+    },
+    {
+      title: "Users Setup",
+      href: "/admin/setup?tab=users",
+      icon: Users,
+    },
+    {
+      title: "Permissions Setup",
+      href: "/admin/setup?tab=permissions",
+      icon: Shield,
+    },
+    {
+      title: "System Setup",
+      href: "/admin/setup?tab=system",
+      icon: Server,
+    },
+  ]
 
-    // On mobile, close the sidebar by default
-    if (isMobile) {
-      setIsSidebarOpen(false)
-    } else {
-      setIsSidebarOpen(true)
-    }
-  }, [pathname, isMobile])
+  const sidebarContent = (
+    <div className="flex-1 py-6 flex flex-col justify-between">
+      <nav className="px-2 space-y-1">
+        <TooltipProvider delayDuration={0}>
+          {navItems.map((item) => {
+            const isActive = item.isDropdown
+              ? item.subItems?.some((subItem) => pathname === subItem.href)
+              : pathname === item.href
 
-  const toggleSidebar = () => {
-    setIsSidebarOpen(!isSidebarOpen)
-  }
+            return (
+              <div key={item.title}>
+                <Tooltip delayDuration={collapsed ? 100 : 1000000}>
+                  <TooltipTrigger asChild>
+                    {item.isDropdown ? (
+                      <button
+                        onClick={item.toggle}
+                        className={cn(
+                          "flex items-center justify-between w-full px-3 py-2 rounded-md text-sm font-medium transition-colors",
+                          isActive
+                            ? "bg-green-50 text-green-700"
+                            : "text-gray-700 hover:bg-gray-100 hover:text-gray-900",
+                        )}
+                      >
+                        <div className="flex items-center">
+                          <item.icon className={cn("h-5 w-5", isActive ? "text-green-700" : "text-gray-500")} />
+                          {!collapsed && <span className="ml-3">{item.title}</span>}
+                        </div>
+                        {!collapsed &&
+                          (item.isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />)}
+                      </button>
+                    ) : (
+                      <Link
+                        href={item.href}
+                        className={cn(
+                          "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
+                          isActive
+                            ? "bg-green-50 text-green-700"
+                            : "text-gray-700 hover:bg-gray-100 hover:text-gray-900",
+                        )}
+                      >
+                        <item.icon className={cn("h-5 w-5", isActive ? "text-green-700" : "text-gray-500")} />
+                        {!collapsed && <span className="ml-3">{item.title}</span>}
+                      </Link>
+                    )}
+                  </TooltipTrigger>
+                  {collapsed && <TooltipContent side="right">{item.title}</TooltipContent>}
+                </Tooltip>
 
-  const isActive = (path: string) => {
-    return pathname === path
-  }
+                {/* Render sub-items if this is a dropdown and it's open */}
+                {item.isDropdown && item.isOpen && !collapsed && (
+                  <div className="ml-6 mt-1 space-y-1">
+                    {item.subItems?.map((subItem) => {
+                      const isSubItemActive = pathname === subItem.href
+                      return (
+                        <Link
+                          key={subItem.title}
+                          href={subItem.href}
+                          className={cn(
+                            "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
+                            isSubItemActive
+                              ? "bg-green-50 text-green-700"
+                              : "text-gray-600 hover:bg-gray-100 hover:text-gray-900",
+                          )}
+                        >
+                          <span>{subItem.title}</span>
+                        </Link>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            )
+          })}
 
-  const isActiveSubPath = (path: string) => {
-    return pathname?.startsWith(path)
-  }
+          {/* Setup Section */}
+          <div className="mt-6 pt-6 border-t border-gray-200">
+            <h3
+              className={cn(
+                "px-3 text-xs font-semibold text-gray-500 uppercase tracking-wider",
+                collapsed ? "text-center" : "",
+              )}
+            >
+              {!collapsed && "System Setup"}
+            </h3>
+            <div className="mt-2 space-y-1">
+              {setupItems.map((item) => {
+                const isActive =
+                  pathname === "/admin/setup" &&
+                  item.href.includes(new URL(item.href, "http://localhost").searchParams.get("tab") || "")
+                return (
+                  <Tooltip key={item.href} delayDuration={collapsed ? 100 : 1000000}>
+                    <TooltipTrigger asChild>
+                      <Link
+                        href={item.href}
+                        className={cn(
+                          "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
+                          isActive
+                            ? "bg-amber-50 text-amber-700"
+                            : "text-amber-600 hover:bg-amber-50 hover:text-amber-800",
+                        )}
+                      >
+                        <item.icon className={cn("h-5 w-5", isActive ? "text-amber-700" : "text-amber-500")} />
+                        {!collapsed && <span className="ml-3">{item.title}</span>}
+                      </Link>
+                    </TooltipTrigger>
+                    {collapsed && <TooltipContent side="right">{item.title}</TooltipContent>}
+                  </Tooltip>
+                )
+              })}
+            </div>
+          </div>
+        </TooltipProvider>
+      </nav>
+
+      <div className="px-2 space-y-1 mt-6">
+        <TooltipProvider delayDuration={0}>
+          <Tooltip delayDuration={collapsed ? 100 : 1000000}>
+            <TooltipTrigger asChild>
+              <Link
+                href="/admin/logout"
+                className="flex items-center px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100 hover:text-gray-900 transition-colors"
+              >
+                <LogOut className="h-5 w-5 text-gray-500" />
+                {!collapsed && <span className="ml-3">Logout</span>}
+              </Link>
+            </TooltipTrigger>
+            {collapsed && <TooltipContent side="right">Logout</TooltipContent>}
+          </Tooltip>
+        </TooltipProvider>
+      </div>
+    </div>
+  )
 
   return (
     <>
-      {/* Mobile menu button */}
-      <button
-        onClick={toggleSidebar}
-        className="fixed top-4 left-4 z-50 p-2 bg-primary text-white rounded-md md:hidden"
-      >
-        {isSidebarOpen ? <X size={20} /> : <Menu size={20} />}
-      </button>
-
-      {/* Sidebar overlay for mobile */}
-      {isMobile && isSidebarOpen && (
-        <div className="fixed inset-0 bg-black/50 z-40" onClick={() => setIsSidebarOpen(false)} />
-      )}
-
-      {/* Sidebar */}
-      <aside
-        className={`fixed top-0 left-0 z-40 h-screen bg-white border-r border-gray-200 transition-all duration-300 ${
-          isSidebarOpen ? "w-64" : "w-0"
-        } ${isMobile ? "md:w-64" : ""} overflow-hidden`}
-      >
-        <div className="h-full px-3 py-4 overflow-y-auto">
-          <div className="flex items-center justify-center mb-5 pt-2">
-            <img src="/images/ippis-logo.jpeg" alt="IPPIS Logo" className="h-12 w-auto" />
+      {isMobile ? (
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button variant="ghost" size="icon" className="ml-2">
+              <Menu className="h-5 w-5" />
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="left" className="p-0">
+            <div className="flex flex-col h-full">
+              <div className="p-4 border-b border-gray-200 flex items-center justify-start">
+                <Image src="/images/ippis-logo.jpeg" width={40} height={40} alt="IPPIS Logo" className="h-8 w-auto" />
+                <span className="ml-2 font-bold text-lg">IPPIS Admin</span>
+              </div>
+              {sidebarContent}
+            </div>
+          </SheetContent>
+        </Sheet>
+      ) : (
+        <div
+          className={cn(
+            "bg-white border-r border-gray-200 flex flex-col transition-all duration-300 ease-in-out hidden md:flex",
+            collapsed ? "w-[70px]" : "w-[250px]",
+          )}
+        >
+          <div className="p-4 border-b border-gray-200 flex items-center justify-between">
+            <div className={cn("flex items-center", collapsed ? "justify-center w-full" : "justify-start")}>
+              <Image src="/images/ippis-logo.jpeg" width={32} height={32} alt="IPPIS Logo" className="h-8 w-auto" />
+              {!collapsed && <span className="ml-2 font-bold text-lg">IPPIS Admin</span>}
+            </div>
+            {!collapsed && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => setCollapsed(true)}
+                aria-label="Collapse sidebar"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+            )}
+            {collapsed && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 mt-2"
+                onClick={() => setCollapsed(false)}
+                aria-label="Expand sidebar"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            )}
           </div>
-
-          <ul className="space-y-2 font-medium">
-            <li>
-              <Link
-                href="/admin"
-                className={`flex items-center p-2 rounded-lg hover:bg-gray-100 group ${
-                  isActive("/admin") ? "bg-gray-100 text-primary" : "text-gray-700"
-                }`}
-              >
-                <LayoutDashboard className="w-5 h-5" />
-                <span className="ml-3">Dashboard</span>
-              </Link>
-            </li>
-
-            {/* Employees with submenu */}
-            <li>
-              <button
-                type="button"
-                className={`flex items-center w-full p-2 rounded-lg hover:bg-gray-100 group ${
-                  isActiveSubPath("/admin/employees") ||
-                  isActiveSubPath("/admin/pending") ||
-                  isActiveSubPath("/admin/import") ||
-                  isActiveSubPath("/admin/documents")
-                    ? "bg-gray-100 text-primary"
-                    : "text-gray-700"
-                }`}
-                onClick={() => setIsEmployeesOpen(!isEmployeesOpen)}
-              >
-                <Users className="w-5 h-5" />
-                <span className="flex-1 ml-3 text-left whitespace-nowrap">Employees</span>
-                {isEmployeesOpen ? <ChevronDown className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
-              </button>
-              {isEmployeesOpen && (
-                <ul className="py-2 space-y-2 pl-6">
-                  <li>
-                    <Link
-                      href="/admin/employees"
-                      className={`flex items-center p-2 rounded-lg hover:bg-gray-100 group ${
-                        isActive("/admin/employees") ? "bg-gray-100 text-primary" : "text-gray-700"
-                      }`}
-                    >
-                      <Users className="w-4 h-4" />
-                      <span className="ml-3">Employees List</span>
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/admin/pending"
-                      className={`flex items-center p-2 rounded-lg hover:bg-gray-100 group ${
-                        isActive("/admin/pending") ? "bg-gray-100 text-primary" : "text-gray-700"
-                      }`}
-                    >
-                      <FileCheck className="w-4 h-4" />
-                      <span className="ml-3">Pending Employees</span>
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/admin/import"
-                      className={`flex items-center p-2 rounded-lg hover:bg-gray-100 group ${
-                        isActive("/admin/import") ? "bg-gray-100 text-primary" : "text-gray-700"
-                      }`}
-                    >
-                      <Upload className="w-4 h-4" />
-                      <span className="ml-3">Import Employees</span>
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/admin/documents"
-                      className={`flex items-center p-2 rounded-lg hover:bg-gray-100 group ${
-                        isActive("/admin/documents") ? "bg-gray-100 text-primary" : "text-gray-700"
-                      }`}
-                    >
-                      <FileText className="w-4 h-4" />
-                      <span className="ml-3">Documents</span>
-                    </Link>
-                  </li>
-                </ul>
-              )}
-            </li>
-
-            {/* Core HR with submenu */}
-            <li>
-              <button
-                type="button"
-                className={`flex items-center w-full p-2 rounded-lg hover:bg-gray-100 group ${
-                  isActiveSubPath("/admin/core-hr") ? "bg-gray-100 text-primary" : "text-gray-700"
-                }`}
-                onClick={() => setIsCoreHROpen(!isCoreHROpen)}
-              >
-                <Database className="w-5 h-5" />
-                <span className="flex-1 ml-3 text-left whitespace-nowrap">Core HR</span>
-                {isCoreHROpen ? <ChevronDown className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
-              </button>
-              {isCoreHROpen && (
-                <ul className="py-2 space-y-2 pl-6">
-                  <li>
-                    <Link
-                      href="/admin/core-hr/promotion"
-                      className={`flex items-center p-2 rounded-lg hover:bg-gray-100 group ${
-                        isActive("/admin/core-hr/promotion") ? "bg-gray-100 text-primary" : "text-gray-700"
-                      }`}
-                    >
-                      <TrendingUp className="w-4 h-4" />
-                      <span className="ml-3">Promotion</span>
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/admin/core-hr/award"
-                      className={`flex items-center p-2 rounded-lg hover:bg-gray-100 group ${
-                        isActive("/admin/core-hr/award") ? "bg-gray-100 text-primary" : "text-gray-700"
-                      }`}
-                    >
-                      <Award className="w-4 h-4" />
-                      <span className="ml-3">Award</span>
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/admin/core-hr/travel"
-                      className={`flex items-center p-2 rounded-lg hover:bg-gray-100 group ${
-                        isActive("/admin/core-hr/travel") ? "bg-gray-100 text-primary" : "text-gray-700"
-                      }`}
-                    >
-                      <Plane className="w-4 h-4" />
-                      <span className="ml-3">Travel</span>
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/admin/core-hr/transfer"
-                      className={`flex items-center p-2 rounded-lg hover:bg-gray-100 group ${
-                        isActive("/admin/core-hr/transfer") ? "bg-gray-100 text-primary" : "text-gray-700"
-                      }`}
-                    >
-                      <ArrowRightLeft className="w-4 h-4" />
-                      <span className="ml-3">Transfer</span>
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/admin/core-hr/resignations"
-                      className={`flex items-center p-2 rounded-lg hover:bg-gray-100 group ${
-                        isActive("/admin/core-hr/resignations") ? "bg-gray-100 text-primary" : "text-gray-700"
-                      }`}
-                    >
-                      <UserMinus className="w-4 h-4" />
-                      <span className="ml-3">Resignations</span>
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/admin/core-hr/complaints"
-                      className={`flex items-center p-2 rounded-lg hover:bg-gray-100 group ${
-                        isActive("/admin/core-hr/complaints") ? "bg-gray-100 text-primary" : "text-gray-700"
-                      }`}
-                    >
-                      <MessageSquare className="w-4 h-4" />
-                      <span className="ml-3">Complaints</span>
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/admin/core-hr/warnings"
-                      className={`flex items-center p-2 rounded-lg hover:bg-gray-100 group ${
-                        isActive("/admin/core-hr/warnings") ? "bg-gray-100 text-primary" : "text-gray-700"
-                      }`}
-                    >
-                      <AlertTriangle className="w-4 h-4" />
-                      <span className="ml-3">Warnings</span>
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="/admin/core-hr/terminations"
-                      className={`flex items-center p-2 rounded-lg hover:bg-gray-100 group ${
-                        isActive("/admin/core-hr/terminations") ? "bg-gray-100 text-primary" : "text-gray-700"
-                      }`}
-                    >
-                      <UserX className="w-4 h-4" />
-                      <span className="ml-3">Terminations</span>
-                    </Link>
-                  </li>
-                </ul>
-              )}
-            </li>
-
-            {/* Performance */}
-            <li>
-              <Link
-                href="/admin/performance"
-                className={`flex items-center p-2 rounded-lg hover:bg-gray-100 group ${
-                  isActive("/admin/performance") ? "bg-gray-100 text-primary" : "text-gray-700"
-                }`}
-              >
-                <TrendingUp className="w-5 h-5" />
-                <span className="ml-3">Performance</span>
-              </Link>
-            </li>
-
-            {/* Timesheets */}
-            <li>
-              <Link
-                href="/admin/timesheets"
-                className={`flex items-center p-2 rounded-lg hover:bg-gray-100 group ${
-                  isActive("/admin/timesheets") ? "bg-gray-100 text-primary" : "text-gray-700"
-                }`}
-              >
-                <Clock className="w-5 h-5" />
-                <span className="ml-3">Timesheets</span>
-              </Link>
-            </li>
-
-            {/* HR Calendar */}
-            <li>
-              <Link
-                href="/admin/hr-calendar"
-                className={`flex items-center p-2 rounded-lg hover:bg-gray-100 group ${
-                  isActive("/admin/hr-calendar") ? "bg-gray-100 text-primary" : "text-gray-700"
-                }`}
-              >
-                <Calendar className="w-5 h-5" />
-                <span className="ml-3">HR Calendar</span>
-              </Link>
-            </li>
-
-            {/* HR Reports */}
-            <li>
-              <Link
-                href="/admin/hr-reports"
-                className={`flex items-center p-2 rounded-lg hover:bg-gray-100 group ${
-                  isActive("/admin/hr-reports") ? "bg-gray-100 text-primary" : "text-gray-700"
-                }`}
-              >
-                <FileBarChart className="w-5 h-5" />
-                <span className="ml-3">HR Reports</span>
-              </Link>
-            </li>
-
-            {/* Recruitment */}
-            <li>
-              <Link
-                href="/admin/recruitment"
-                className={`flex items-center p-2 rounded-lg hover:bg-gray-100 group ${
-                  isActive("/admin/recruitment") ? "bg-gray-100 text-primary" : "text-gray-700"
-                }`}
-              >
-                <UserPlus className="w-5 h-5" />
-                <span className="ml-3">Recruitment</span>
-              </Link>
-            </li>
-
-            {/* Training */}
-            <li>
-              <Link
-                href="/admin/training"
-                className={`flex items-center p-2 rounded-lg hover:bg-gray-100 group ${
-                  isActive("/admin/training") ? "bg-gray-100 text-primary" : "text-gray-700"
-                }`}
-              >
-                <GraduationCap className="w-5 h-5" />
-                <span className="ml-3">Training</span>
-              </Link>
-            </li>
-
-            {/* Events & Meetings */}
-            <li>
-              <Link
-                href="/admin/events-meetings"
-                className={`flex items-center p-2 rounded-lg hover:bg-gray-100 group ${
-                  isActive("/admin/events-meetings") ? "bg-gray-100 text-primary" : "text-gray-700"
-                }`}
-              >
-                <CalendarClock className="w-5 h-5" />
-                <span className="ml-3">Events & Meetings</span>
-              </Link>
-            </li>
-
-            {/* Payroll */}
-            <li>
-              <Link
-                href="/admin/payroll"
-                className={`flex items-center p-2 rounded-lg hover:bg-gray-100 group ${
-                  isActive("/admin/payroll") ? "bg-gray-100 text-primary" : "text-gray-700"
-                }`}
-              >
-                <DollarSign className="w-5 h-5" />
-                <span className="ml-3">Payroll</span>
-              </Link>
-            </li>
-
-            {/* Project Management */}
-            <li>
-              <Link
-                href="/admin/project-management"
-                className={`flex items-center p-2 rounded-lg hover:bg-gray-100 group ${
-                  isActive("/admin/project-management") ? "bg-gray-100 text-primary" : "text-gray-700"
-                }`}
-              >
-                <FolderKanban className="w-5 h-5" />
-                <span className="ml-3">Project Management</span>
-              </Link>
-            </li>
-
-            {/* Support Tickets */}
-            <li>
-              <Link
-                href="/admin/support-tickets"
-                className={`flex items-center p-2 rounded-lg hover:bg-gray-100 group ${
-                  isActive("/admin/support-tickets") ? "bg-gray-100 text-primary" : "text-gray-700"
-                }`}
-              >
-                <TicketCheck className="w-5 h-5" />
-                <span className="ml-3">Support Tickets</span>
-              </Link>
-            </li>
-
-            {/* Finance */}
-            <li>
-              <Link
-                href="/admin/finance"
-                className={`flex items-center p-2 rounded-lg hover:bg-gray-100 group ${
-                  isActive("/admin/finance") ? "bg-gray-100 text-primary" : "text-gray-700"
-                }`}
-              >
-                <Wallet className="w-5 h-5" />
-                <span className="ml-3">Finance</span>
-              </Link>
-            </li>
-
-            {/* Assets */}
-            <li>
-              <Link
-                href="/admin/assets"
-                className={`flex items-center p-2 rounded-lg hover:bg-gray-100 group ${
-                  isActive("/admin/assets") ? "bg-gray-100 text-primary" : "text-gray-700"
-                }`}
-              >
-                <Package className="w-5 h-5" />
-                <span className="ml-3">Assets</span>
-              </Link>
-            </li>
-
-            {/* File Manager */}
-            <li>
-              <Link
-                href="/admin/file-manager"
-                className={`flex items-center p-2 rounded-lg hover:bg-gray-100 group ${
-                  isActive("/admin/file-manager") ? "bg-gray-100 text-primary" : "text-gray-700"
-                }`}
-              >
-                <FolderOpen className="w-5 h-5" />
-                <span className="ml-3">File Manager</span>
-              </Link>
-            </li>
-
-            {/* Reports */}
-            <li>
-              <Link
-                href="/admin/reports"
-                className={`flex items-center p-2 rounded-lg hover:bg-gray-100 group ${
-                  isActive("/admin/reports") ? "bg-gray-100 text-primary" : "text-gray-700"
-                }`}
-              >
-                <FileBarChart className="w-5 h-5" />
-                <span className="ml-3">Reports</span>
-              </Link>
-            </li>
-
-            {/* Settings */}
-            <li>
-              <Link
-                href="/admin/settings"
-                className={`flex items-center p-2 rounded-lg hover:bg-gray-100 group ${
-                  isActive("/admin/settings") ? "bg-gray-100 text-primary" : "text-gray-700"
-                }`}
-              >
-                <Settings className="w-5 h-5" />
-                <span className="ml-3">Settings</span>
-              </Link>
-            </li>
-
-            {/* Backup */}
-            <li>
-              <Link
-                href="/admin/backup"
-                className={`flex items-center p-2 rounded-lg hover:bg-gray-100 group ${
-                  isActive("/admin/backup") ? "bg-gray-100 text-primary" : "text-gray-700"
-                }`}
-              >
-                <Database className="w-5 h-5" />
-                <span className="ml-3">Backup</span>
-              </Link>
-            </li>
-
-            {/* Logout */}
-            <li>
-              <Link
-                href="/admin/logout"
-                className={`flex items-center p-2 rounded-lg hover:bg-gray-100 group ${
-                  isActive("/admin/logout") ? "bg-gray-100 text-primary" : "text-gray-700"
-                }`}
-              >
-                <LogOut className="w-5 h-5" />
-                <span className="ml-3">Logout</span>
-              </Link>
-            </li>
-          </ul>
+          {sidebarContent}
         </div>
-      </aside>
+      )}
     </>
   )
 }
