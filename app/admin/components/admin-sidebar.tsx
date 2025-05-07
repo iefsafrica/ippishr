@@ -31,7 +31,7 @@ import {
   GraduationCap,
   CalendarClock,
   FolderKanban,
-  TicketCheck,
+  LifeBuoy,
   Wallet,
   Package,
   FolderOpen,
@@ -215,7 +215,7 @@ export function AdminSidebar() {
     {
       title: "Support Tickets",
       href: "/admin/support-tickets",
-      icon: TicketCheck,
+      icon: LifeBuoy,
     },
     {
       title: "Finance",
