@@ -1,24 +1,25 @@
 "use client"
 
+import type React from "react"
+
 import { useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import Image from "next/image"
 import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
+import { ScrollArea } from "@/components/ui/scroll-area"
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
+import useIsMobile from "@/hooks/use-mobile" // Fixed import
 import {
+  ChevronDown,
+  ChevronRight,
   LayoutDashboard,
   Users,
-  UserCog,
-  Upload,
+  FileText,
+  Settings,
   Database,
-  ChevronLeft,
-  ChevronRight,
-  LogOut,
-  Menu,
-  Shield,
-  Server,
-  ChevronDown,
-  ChevronUp,
+  Upload,
+  ArrowLeftRight,
   Clock,
   DollarSign,
   TrendingUp,
@@ -32,360 +33,357 @@ import {
   Wallet,
   Package,
   FolderOpen,
+  Award,
+  Plane,
+  LogOut,
+  AlertTriangle,
+  UserMinus,
+  UserCheck,
+  Menu,
 } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
-import { useMobile } from "@/hooks/use-mobile"
 
-export function AdminSidebar() {
+interface SidebarProps extends React.HTMLAttributes<HTMLDivElement> {}
+
+export function AdminSidebar({ className }: SidebarProps) {
   const pathname = usePathname()
-  const [collapsed, setCollapsed] = useState(false)
-  const { isMobile } = useMobile()
-  const [coreHROpen, setCoreHROpen] = useState(false)
+  const isMobile = useIsMobile() // Fixed usage
+  const [open, setOpen] = useState(false)
 
-  const navItems = [
-    {
-      title: "Dashboard",
-      href: "/admin",
-      icon: LayoutDashboard,
-    },
-    {
-      title: "Employees List",
-      href: "/admin/employees",
-      icon: Users,
-    },
-    {
-      title: "Pending Employees",
-      href: "/admin/pending",
-      icon: UserCog,
-    },
-    {
-      title: "Timesheets",
-      href: "/admin/timesheets",
-      icon: Clock,
-    },
-    {
-      title: "Payroll",
-      href: "/admin/payroll",
-      icon: DollarSign,
-    },
-    {
-      title: "Performance",
-      href: "/admin/performance",
-      icon: TrendingUp,
-    },
-    {
-      title: "HR Calendar",
-      href: "/admin/hr-calendar",
-      icon: Calendar,
-    },
-    {
-      title: "HR Reports",
-      href: "/admin/hr-reports",
-      icon: FileBarChart,
-    },
-    {
-      title: "Recruitment",
-      href: "/admin/recruitment",
-      icon: UserPlus,
-    },
-    {
-      title: "Training",
-      href: "/admin/training",
-      icon: GraduationCap,
-    },
-    {
-      title: "Events & Meetings",
-      href: "/admin/events",
-      icon: CalendarClock,
-    },
-    {
-      title: "Project Management",
-      href: "/admin/projects",
-      icon: FolderKanban,
-    },
-    {
-      title: "Support Tickets",
-      href: "/admin/tickets",
-      icon: TicketCheck,
-    },
-    {
-      title: "Finance",
-      href: "/admin/finance",
-      icon: Wallet,
-    },
-    {
-      title: "Assets",
-      href: "/admin/assets",
-      icon: Package,
-    },
-    {
-      title: "File Manager",
-      href: "/admin/files",
-      icon: FolderOpen,
-    },
-    {
-      title: "Import Employees",
-      href: "/admin/import",
-      icon: Upload,
-    },
-    {
-      title: "Core HR",
-      icon: Users,
-      isDropdown: true,
-      isOpen: coreHROpen,
-      toggle: () => setCoreHROpen(!coreHROpen),
-      subItems: [
-        {
-          title: "Promotion",
-          href: "/admin/core-hr/promotion",
-        },
-        {
-          title: "Award",
-          href: "/admin/core-hr/award",
-        },
-        {
-          title: "Travel",
-          href: "/admin/core-hr/travel",
-        },
-        {
-          title: "Transfer",
-          href: "/admin/core-hr/transfer",
-        },
-        {
-          title: "Resignations",
-          href: "/admin/core-hr/resignations",
-        },
-        {
-          title: "Complaints",
-          href: "/admin/core-hr/complaints",
-        },
-        {
-          title: "Warnings",
-          href: "/admin/core-hr/warnings",
-        },
-        {
-          title: "Terminations",
-          href: "/admin/core-hr/terminations",
-        },
-      ],
-    },
-  ]
+  // Track expanded state for each collapsible menu
+  const [expandedMenus, setExpandedMenus] = useState<Record<string, boolean>>({
+    "core-hr": false,
+    employees: false,
+  })
 
-  const setupItems = [
-    {
-      title: "Database Setup",
-      href: "/admin/setup?tab=database",
-      icon: Database,
-    },
-    {
-      title: "Users Setup",
-      href: "/admin/setup?tab=users",
-      icon: Users,
-    },
-    {
-      title: "Permissions Setup",
-      href: "/admin/setup?tab=permissions",
-      icon: Shield,
-    },
-    {
-      title: "System Setup",
-      href: "/admin/setup?tab=system",
-      icon: Server,
-    },
-  ]
+  const toggleMenu = (menu: string) => {
+    setExpandedMenus((prev) => ({
+      ...prev,
+      [menu]: !prev[menu],
+    }))
+  }
+
+  const isActive = (path: string) => {
+    return pathname === path || pathname?.startsWith(`${path}/`)
+  }
 
   const sidebarContent = (
-    <div className="flex-1 py-6 flex flex-col justify-between">
-      <nav className="px-2 space-y-1">
-        <TooltipProvider delayDuration={0}>
-          {navItems.map((item) => {
-            const isActive = item.isDropdown
-              ? item.subItems?.some((subItem) => pathname === subItem.href)
-              : pathname === item.href
-
-            return (
-              <div key={item.title}>
-                <Tooltip delayDuration={collapsed ? 100 : 1000000}>
-                  <TooltipTrigger asChild>
-                    {item.isDropdown ? (
-                      <button
-                        onClick={item.toggle}
-                        className={cn(
-                          "flex items-center justify-between w-full px-3 py-2 rounded-md text-sm font-medium transition-colors",
-                          isActive
-                            ? "bg-green-50 text-green-700"
-                            : "text-gray-700 hover:bg-gray-100 hover:text-gray-900",
-                        )}
-                      >
-                        <div className="flex items-center">
-                          <item.icon className={cn("h-5 w-5", isActive ? "text-green-700" : "text-gray-500")} />
-                          {!collapsed && <span className="ml-3">{item.title}</span>}
-                        </div>
-                        {!collapsed &&
-                          (item.isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />)}
-                      </button>
-                    ) : (
-                      <Link
-                        href={item.href}
-                        className={cn(
-                          "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
-                          isActive
-                            ? "bg-green-50 text-green-700"
-                            : "text-gray-700 hover:bg-gray-100 hover:text-gray-900",
-                        )}
-                      >
-                        <item.icon className={cn("h-5 w-5", isActive ? "text-green-700" : "text-gray-500")} />
-                        {!collapsed && <span className="ml-3">{item.title}</span>}
-                      </Link>
-                    )}
-                  </TooltipTrigger>
-                  {collapsed && <TooltipContent side="right">{item.title}</TooltipContent>}
-                </Tooltip>
-
-                {/* Render sub-items if this is a dropdown and it's open */}
-                {item.isDropdown && item.isOpen && !collapsed && (
-                  <div className="ml-6 mt-1 space-y-1">
-                    {item.subItems?.map((subItem) => {
-                      const isSubItemActive = pathname === subItem.href
-                      return (
-                        <Link
-                          key={subItem.title}
-                          href={subItem.href}
-                          className={cn(
-                            "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
-                            isSubItemActive
-                              ? "bg-green-50 text-green-700"
-                              : "text-gray-600 hover:bg-gray-100 hover:text-gray-900",
-                          )}
-                        >
-                          <span>{subItem.title}</span>
-                        </Link>
-                      )
-                    })}
-                  </div>
-                )}
-              </div>
-            )
-          })}
-
-          {/* Setup Section */}
-          <div className="mt-6 pt-6 border-t border-gray-200">
-            <h3
-              className={cn(
-                "px-3 text-xs font-semibold text-gray-500 uppercase tracking-wider",
-                collapsed ? "text-center" : "",
-              )}
-            >
-              {!collapsed && "System Setup"}
-            </h3>
-            <div className="mt-2 space-y-1">
-              {setupItems.map((item) => {
-                const isActive =
-                  pathname === "/admin/setup" &&
-                  item.href.includes(new URL(item.href, "http://localhost").searchParams.get("tab") || "")
-                return (
-                  <Tooltip key={item.href} delayDuration={collapsed ? 100 : 1000000}>
-                    <TooltipTrigger asChild>
-                      <Link
-                        href={item.href}
-                        className={cn(
-                          "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
-                          isActive
-                            ? "bg-amber-50 text-amber-700"
-                            : "text-amber-600 hover:bg-amber-50 hover:text-amber-800",
-                        )}
-                      >
-                        <item.icon className={cn("h-5 w-5", isActive ? "text-amber-700" : "text-amber-500")} />
-                        {!collapsed && <span className="ml-3">{item.title}</span>}
-                      </Link>
-                    </TooltipTrigger>
-                    {collapsed && <TooltipContent side="right">{item.title}</TooltipContent>}
-                  </Tooltip>
-                )
-              })}
-            </div>
-          </div>
-        </TooltipProvider>
-      </nav>
-
-      <div className="px-2 space-y-1 mt-6">
-        <TooltipProvider delayDuration={0}>
-          <Tooltip delayDuration={collapsed ? 100 : 1000000}>
-            <TooltipTrigger asChild>
-              <Link
-                href="/admin/logout"
-                className="flex items-center px-3 py-2 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100 hover:text-gray-900 transition-colors"
+    <div className={cn("pb-12 h-full flex flex-col", className)}>
+      <div className="space-y-4 py-4 flex-1">
+        <div className="px-3 py-2">
+          <h2 className="mb-2 px-4 text-lg font-semibold tracking-tight">Admin Dashboard</h2>
+          <div className="space-y-1">
+            <Link href="/admin" passHref>
+              <Button
+                variant={
+                  isActive("/admin") && !isActive("/admin/employees") && !pathname?.includes("/admin/core-hr")
+                    ? "secondary"
+                    : "ghost"
+                }
+                className="w-full justify-start"
               >
-                <LogOut className="h-5 w-5 text-gray-500" />
-                {!collapsed && <span className="ml-3">Logout</span>}
-              </Link>
-            </TooltipTrigger>
-            {collapsed && <TooltipContent side="right">Logout</TooltipContent>}
-          </Tooltip>
-        </TooltipProvider>
+                <LayoutDashboard className="mr-2 h-4 w-4" />
+                Dashboard
+              </Button>
+            </Link>
+
+            {/* Employees Menu with Submenu */}
+            <div>
+              <Button variant="ghost" className="w-full justify-start" onClick={() => toggleMenu("employees")}>
+                <Users className="mr-2 h-4 w-4" />
+                <span className="flex-1 text-left">Employees</span>
+                {expandedMenus["employees"] ? (
+                  <ChevronDown className="h-4 w-4" />
+                ) : (
+                  <ChevronRight className="h-4 w-4" />
+                )}
+              </Button>
+
+              {expandedMenus["employees"] && (
+                <div className="ml-6 mt-1 space-y-1">
+                  <Link href="/admin/employees" passHref>
+                    <Button
+                      variant={isActive("/admin/employees") ? "secondary" : "ghost"}
+                      className="w-full justify-start"
+                      size="sm"
+                    >
+                      <Users className="mr-2 h-4 w-4" />
+                      Employees List
+                    </Button>
+                  </Link>
+                  <Link href="/admin/pending" passHref>
+                    <Button
+                      variant={isActive("/admin/pending") ? "secondary" : "ghost"}
+                      className="w-full justify-start"
+                      size="sm"
+                    >
+                      <Clock className="mr-2 h-4 w-4" />
+                      Pending Employees
+                    </Button>
+                  </Link>
+                  <Link href="/admin/import" passHref>
+                    <Button
+                      variant={isActive("/admin/import") ? "secondary" : "ghost"}
+                      className="w-full justify-start"
+                      size="sm"
+                    >
+                      <Upload className="mr-2 h-4 w-4" />
+                      Import Employees
+                    </Button>
+                  </Link>
+                </div>
+              )}
+            </div>
+
+            <Link href="/admin/documents" passHref>
+              <Button variant={isActive("/admin/documents") ? "secondary" : "ghost"} className="w-full justify-start">
+                <FileText className="mr-2 h-4 w-4" />
+                Documents
+              </Button>
+            </Link>
+
+            {/* Core HR Menu with Submenu */}
+            <div>
+              <Button variant="ghost" className="w-full justify-start" onClick={() => toggleMenu("core-hr")}>
+                <Users className="mr-2 h-4 w-4" />
+                <span className="flex-1 text-left">Core HR</span>
+                {expandedMenus["core-hr"] ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+              </Button>
+
+              {expandedMenus["core-hr"] && (
+                <div className="ml-6 mt-1 space-y-1">
+                  <Link href="/admin/core-hr/promotion" passHref>
+                    <Button
+                      variant={isActive("/admin/core-hr/promotion") ? "secondary" : "ghost"}
+                      className="w-full justify-start"
+                      size="sm"
+                    >
+                      <UserCheck className="mr-2 h-4 w-4" />
+                      Promotion
+                    </Button>
+                  </Link>
+                  <Link href="/admin/core-hr/award" passHref>
+                    <Button
+                      variant={isActive("/admin/core-hr/award") ? "secondary" : "ghost"}
+                      className="w-full justify-start"
+                      size="sm"
+                    >
+                      <Award className="mr-2 h-4 w-4" />
+                      Award
+                    </Button>
+                  </Link>
+                  <Link href="/admin/core-hr/travel" passHref>
+                    <Button
+                      variant={isActive("/admin/core-hr/travel") ? "secondary" : "ghost"}
+                      className="w-full justify-start"
+                      size="sm"
+                    >
+                      <Plane className="mr-2 h-4 w-4" />
+                      Travel
+                    </Button>
+                  </Link>
+                  <Link href="/admin/core-hr/transfer" passHref>
+                    <Button
+                      variant={isActive("/admin/core-hr/transfer") ? "secondary" : "ghost"}
+                      className="w-full justify-start"
+                      size="sm"
+                    >
+                      <ArrowLeftRight className="mr-2 h-4 w-4" />
+                      Transfer
+                    </Button>
+                  </Link>
+                  <Link href="/admin/core-hr/resignations" passHref>
+                    <Button
+                      variant={isActive("/admin/core-hr/resignations") ? "secondary" : "ghost"}
+                      className="w-full justify-start"
+                      size="sm"
+                    >
+                      <LogOut className="mr-2 h-4 w-4" />
+                      Resignations
+                    </Button>
+                  </Link>
+                  <Link href="/admin/core-hr/complaints" passHref>
+                    <Button
+                      variant={isActive("/admin/core-hr/complaints") ? "secondary" : "ghost"}
+                      className="w-full justify-start"
+                      size="sm"
+                    >
+                      <AlertTriangle className="mr-2 h-4 w-4" />
+                      Complaints
+                    </Button>
+                  </Link>
+                  <Link href="/admin/core-hr/warnings" passHref>
+                    <Button
+                      variant={isActive("/admin/core-hr/warnings") ? "secondary" : "ghost"}
+                      className="w-full justify-start"
+                      size="sm"
+                    >
+                      <AlertTriangle className="mr-2 h-4 w-4" />
+                      Warnings
+                    </Button>
+                  </Link>
+                  <Link href="/admin/core-hr/terminations" passHref>
+                    <Button
+                      variant={isActive("/admin/core-hr/terminations") ? "secondary" : "ghost"}
+                      className="w-full justify-start"
+                      size="sm"
+                    >
+                      <UserMinus className="mr-2 h-4 w-4" />
+                      Terminations
+                    </Button>
+                  </Link>
+                </div>
+              )}
+            </div>
+
+            {/* New menu items */}
+            <Link href="/admin/timesheets" passHref>
+              <Button variant={isActive("/admin/timesheets") ? "secondary" : "ghost"} className="w-full justify-start">
+                <Clock className="mr-2 h-4 w-4" />
+                Timesheets
+              </Button>
+            </Link>
+
+            <Link href="/admin/payroll" passHref>
+              <Button variant={isActive("/admin/payroll") ? "secondary" : "ghost"} className="w-full justify-start">
+                <DollarSign className="mr-2 h-4 w-4" />
+                Payroll
+              </Button>
+            </Link>
+
+            <Link href="/admin/performance" passHref>
+              <Button variant={isActive("/admin/performance") ? "secondary" : "ghost"} className="w-full justify-start">
+                <TrendingUp className="mr-2 h-4 w-4" />
+                Performance
+              </Button>
+            </Link>
+
+            <Link href="/admin/hr-calendar" passHref>
+              <Button variant={isActive("/admin/hr-calendar") ? "secondary" : "ghost"} className="w-full justify-start">
+                <Calendar className="mr-2 h-4 w-4" />
+                HR Calendar
+              </Button>
+            </Link>
+
+            <Link href="/admin/hr-reports" passHref>
+              <Button variant={isActive("/admin/hr-reports") ? "secondary" : "ghost"} className="w-full justify-start">
+                <FileBarChart className="mr-2 h-4 w-4" />
+                HR Reports
+              </Button>
+            </Link>
+
+            <Link href="/admin/recruitment" passHref>
+              <Button variant={isActive("/admin/recruitment") ? "secondary" : "ghost"} className="w-full justify-start">
+                <UserPlus className="mr-2 h-4 w-4" />
+                Recruitment
+              </Button>
+            </Link>
+
+            <Link href="/admin/training" passHref>
+              <Button variant={isActive("/admin/training") ? "secondary" : "ghost"} className="w-full justify-start">
+                <GraduationCap className="mr-2 h-4 w-4" />
+                Training
+              </Button>
+            </Link>
+
+            <Link href="/admin/events-meetings" passHref>
+              <Button
+                variant={isActive("/admin/events-meetings") ? "secondary" : "ghost"}
+                className="w-full justify-start"
+              >
+                <CalendarClock className="mr-2 h-4 w-4" />
+                Events & Meetings
+              </Button>
+            </Link>
+
+            <Link href="/admin/project-management" passHref>
+              <Button
+                variant={isActive("/admin/project-management") ? "secondary" : "ghost"}
+                className="w-full justify-start"
+              >
+                <FolderKanban className="mr-2 h-4 w-4" />
+                Project Management
+              </Button>
+            </Link>
+
+            <Link href="/admin/support-tickets" passHref>
+              <Button
+                variant={isActive("/admin/support-tickets") ? "secondary" : "ghost"}
+                className="w-full justify-start"
+              >
+                <TicketCheck className="mr-2 h-4 w-4" />
+                Support Tickets
+              </Button>
+            </Link>
+
+            <Link href="/admin/finance" passHref>
+              <Button variant={isActive("/admin/finance") ? "secondary" : "ghost"} className="w-full justify-start">
+                <Wallet className="mr-2 h-4 w-4" />
+                Finance
+              </Button>
+            </Link>
+
+            <Link href="/admin/assets" passHref>
+              <Button variant={isActive("/admin/assets") ? "secondary" : "ghost"} className="w-full justify-start">
+                <Package className="mr-2 h-4 w-4" />
+                Assets
+              </Button>
+            </Link>
+
+            <Link href="/admin/file-manager" passHref>
+              <Button
+                variant={isActive("/admin/file-manager") ? "secondary" : "ghost"}
+                className="w-full justify-start"
+              >
+                <FolderOpen className="mr-2 h-4 w-4" />
+                File Manager
+              </Button>
+            </Link>
+
+            <Link href="/admin/reports" passHref>
+              <Button variant={isActive("/admin/reports") ? "secondary" : "ghost"} className="w-full justify-start">
+                <FileBarChart className="mr-2 h-4 w-4" />
+                Reports
+              </Button>
+            </Link>
+
+            <Link href="/admin/settings" passHref>
+              <Button variant={isActive("/admin/settings") ? "secondary" : "ghost"} className="w-full justify-start">
+                <Settings className="mr-2 h-4 w-4" />
+                Settings
+              </Button>
+            </Link>
+
+            <Link href="/admin/backup" passHref>
+              <Button variant={isActive("/admin/backup") ? "secondary" : "ghost"} className="w-full justify-start">
+                <Database className="mr-2 h-4 w-4" />
+                Backup
+              </Button>
+            </Link>
+          </div>
+        </div>
       </div>
     </div>
   )
 
+  if (isMobile) {
+    return (
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetTrigger asChild>
+          <Button variant="outline" size="icon" className="shrink-0">
+            <Menu className="h-5 w-5" />
+            <span className="sr-only">Toggle navigation menu</span>
+          </Button>
+        </SheetTrigger>
+        <SheetContent side="left" className="p-0 w-64">
+          <ScrollArea className="h-full">{sidebarContent}</ScrollArea>
+        </SheetContent>
+      </Sheet>
+    )
+  }
+
   return (
-    <>
-      {isMobile ? (
-        <Sheet>
-          <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="ml-2">
-              <Menu className="h-5 w-5" />
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="left" className="p-0">
-            <div className="flex flex-col h-full">
-              <div className="p-4 border-b border-gray-200 flex items-center justify-start">
-                <Image src="/images/ippis-logo.jpeg" width={40} height={40} alt="IPPIS Logo" className="h-8 w-auto" />
-                <span className="ml-2 font-bold text-lg">IPPIS Admin</span>
-              </div>
-              {sidebarContent}
-            </div>
-          </SheetContent>
-        </Sheet>
-      ) : (
-        <div
-          className={cn(
-            "bg-white border-r border-gray-200 flex flex-col transition-all duration-300 ease-in-out hidden md:flex",
-            collapsed ? "w-[70px]" : "w-[250px]",
-          )}
-        >
-          <div className="p-4 border-b border-gray-200 flex items-center justify-between">
-            <div className={cn("flex items-center", collapsed ? "justify-center w-full" : "justify-start")}>
-              <Image src="/images/ippis-logo.jpeg" width={32} height={32} alt="IPPIS Logo" className="h-8 w-auto" />
-              {!collapsed && <span className="ml-2 font-bold text-lg">IPPIS Admin</span>}
-            </div>
-            {!collapsed && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                onClick={() => setCollapsed(true)}
-                aria-label="Collapse sidebar"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-            )}
-            {collapsed && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 mt-2"
-                onClick={() => setCollapsed(false)}
-                aria-label="Expand sidebar"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            )}
-          </div>
-          {sidebarContent}
-        </div>
-      )}
-    </>
+    <div className="hidden lg:block">
+      <ScrollArea className="h-screen py-2 w-64">{sidebarContent}</ScrollArea>
+    </div>
   )
 }
