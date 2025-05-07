@@ -22,9 +22,23 @@ export async function GET() {
         FROM information_schema.tables 
         WHERE table_schema = 'public'
       `
-      const tablesResult = await sql.query(tablesQuery)
-      const tables = tablesResult.rows.map((row) => row.table_name)
-      console.log("Available tables:", tables)
+
+      // Add proper error handling for the database query
+      let tables = []
+      try {
+        const tablesResult = await sql.query(tablesQuery)
+
+        // Check if tablesResult and tablesResult.rows exist before mapping
+        if (tablesResult && Array.isArray(tablesResult.rows)) {
+          tables = tablesResult.rows.map((row) => row.table_name)
+          console.log("Available tables:", tables)
+        } else {
+          console.warn("Query returned unexpected result format:", tablesResult)
+        }
+      } catch (queryError) {
+        console.error("Error querying tables:", queryError)
+        // Continue with empty tables array
+      }
 
       // Build dynamic queries based on available tables
       const queries = []
@@ -73,7 +87,7 @@ export async function GET() {
       for (const query of queries) {
         try {
           const result = await sql.query(query)
-          if (result.rows.length > 0) {
+          if (result && result.rows && result.rows.length > 0) {
             const row = result.rows[0]
 
             // Update stats with actual values
