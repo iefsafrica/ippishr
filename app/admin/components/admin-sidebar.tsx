@@ -47,6 +47,7 @@ export function AdminSidebar() {
   const { isMobile } = useMobile()
   const [coreHROpen, setCoreHROpen] = useState(false)
   const [performanceOpen, setPerformanceOpen] = useState(false)
+  const [timesheetsOpen, setTimesheetsOpen] = useState(false)
 
   const navItems = [
     {
@@ -137,8 +138,44 @@ export function AdminSidebar() {
     },
     {
       title: "Timesheets",
-      href: "/admin/timesheets",
       icon: Clock,
+      isDropdown: true,
+      isOpen: timesheetsOpen,
+      toggle: () => setTimesheetsOpen(!timesheetsOpen),
+      subItems: [
+        {
+          title: "Attendances",
+          href: "/admin/timesheets/attendances",
+        },
+        {
+          title: "Date wise Attendances",
+          href: "/admin/timesheets/date-wise-attendances",
+        },
+        {
+          title: "Monthly Attendances",
+          href: "/admin/timesheets/monthly-attendances",
+        },
+        {
+          title: "Update Attendances",
+          href: "/admin/timesheets/update-attendances",
+        },
+        {
+          title: "Import Attendances",
+          href: "/admin/timesheets/import-attendances",
+        },
+        {
+          title: "Office Shift",
+          href: "/admin/timesheets/office-shift",
+        },
+        {
+          title: "Manage Holiday",
+          href: "/admin/timesheets/manage-holiday",
+        },
+        {
+          title: "Manage Leaves",
+          href: "/admin/timesheets/manage-leaves",
+        },
+      ],
     },
     {
       title: "HR Calendar",
