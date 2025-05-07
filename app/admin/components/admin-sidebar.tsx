@@ -10,9 +10,6 @@ import {
   Users,
   UserCog,
   Upload,
-  FileText,
-  BarChart3,
-  Settings,
   Database,
   ChevronLeft,
   ChevronRight,
@@ -22,6 +19,19 @@ import {
   Server,
   ChevronDown,
   ChevronUp,
+  Clock,
+  DollarSign,
+  TrendingUp,
+  Calendar,
+  FileBarChart,
+  UserPlus,
+  GraduationCap,
+  CalendarClock,
+  FolderKanban,
+  TicketCheck,
+  Wallet,
+  Package,
+  FolderOpen,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
@@ -49,6 +59,71 @@ export function AdminSidebar() {
       title: "Pending Employees",
       href: "/admin/pending",
       icon: UserCog,
+    },
+    {
+      title: "Timesheets",
+      href: "/admin/timesheets",
+      icon: Clock,
+    },
+    {
+      title: "Payroll",
+      href: "/admin/payroll",
+      icon: DollarSign,
+    },
+    {
+      title: "Performance",
+      href: "/admin/performance",
+      icon: TrendingUp,
+    },
+    {
+      title: "HR Calendar",
+      href: "/admin/hr-calendar",
+      icon: Calendar,
+    },
+    {
+      title: "HR Reports",
+      href: "/admin/hr-reports",
+      icon: FileBarChart,
+    },
+    {
+      title: "Recruitment",
+      href: "/admin/recruitment",
+      icon: UserPlus,
+    },
+    {
+      title: "Training",
+      href: "/admin/training",
+      icon: GraduationCap,
+    },
+    {
+      title: "Events & Meetings",
+      href: "/admin/events",
+      icon: CalendarClock,
+    },
+    {
+      title: "Project Management",
+      href: "/admin/projects",
+      icon: FolderKanban,
+    },
+    {
+      title: "Support Tickets",
+      href: "/admin/tickets",
+      icon: TicketCheck,
+    },
+    {
+      title: "Finance",
+      href: "/admin/finance",
+      icon: Wallet,
+    },
+    {
+      title: "Assets",
+      href: "/admin/assets",
+      icon: Package,
+    },
+    {
+      title: "File Manager",
+      href: "/admin/files",
+      icon: FolderOpen,
     },
     {
       title: "Import Employees",
@@ -95,31 +170,6 @@ export function AdminSidebar() {
           href: "/admin/core-hr/terminations",
         },
       ],
-    },
-    {
-      title: "Diagnostics",
-      href: "/admin/diagnostics",
-      icon: Database,
-    },
-    {
-      title: "Documents",
-      href: "/admin/documents",
-      icon: FileText,
-    },
-    {
-      title: "Reports",
-      href: "/admin/reports",
-      icon: BarChart3,
-    },
-    {
-      title: "Settings",
-      href: "/admin/settings",
-      icon: Settings,
-    },
-    {
-      title: "Backup Database",
-      href: "/admin/backup",
-      icon: Database,
     },
   ]
 
