@@ -46,6 +46,7 @@ export function AdminSidebar() {
   const [collapsed, setCollapsed] = useState(false)
   const { isMobile } = useMobile()
   const [coreHROpen, setCoreHROpen] = useState(false)
+  const [performanceOpen, setPerformanceOpen] = useState(false)
 
   const navItems = [
     {
@@ -111,8 +112,28 @@ export function AdminSidebar() {
     },
     {
       title: "Performance",
-      href: "/admin/performance",
       icon: TrendingUp,
+      isDropdown: true,
+      isOpen: performanceOpen,
+      toggle: () => setPerformanceOpen(!performanceOpen),
+      subItems: [
+        {
+          title: "Goal Type",
+          href: "/admin/performance/goal-type",
+        },
+        {
+          title: "Goal Tracking",
+          href: "/admin/performance/goal-tracking",
+        },
+        {
+          title: "Indicator",
+          href: "/admin/performance/indicator",
+        },
+        {
+          title: "Appraisal",
+          href: "/admin/performance/appraisal",
+        },
+      ],
     },
     {
       title: "Timesheets",
