@@ -75,6 +75,12 @@ async function checkTablesExist(sql: any) {
 
     const result = await sql.query(query)
 
+    // Check if result and result.rows exist before accessing length
+    if (!result || !result.rows) {
+      console.warn("Unexpected query result format:", result)
+      return false
+    }
+
     if (result.rows.length === 0) return false
 
     return result.rows[0].activity_log_exist
