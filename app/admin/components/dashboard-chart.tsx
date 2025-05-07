@@ -20,33 +20,37 @@ export function DashboardChart({ data }: DashboardChartProps) {
   const chartInstance = useRef<any>(null)
 
   useEffect(() => {
-    // Clean up function to destroy chart instance
-    const cleanupChart = () => {
-      if (chartInstance.current) {
-        chartInstance.current.destroy()
-        chartInstance.current = null
-      }
-    }
+    let chartId: string | null = null
 
-    // Only proceed if we have data and a canvas reference
-    if (!data || !chartRef.current) return cleanupChart
+    const createChart = async () => {
+      // Only proceed if we have data and a canvas reference
+      if (!data || !chartRef.current) return
 
-    const ctx = chartRef.current.getContext("2d")
-    if (!ctx) return cleanupChart
+      const ctx = chartRef.current.getContext("2d")
+      if (!ctx) return
 
-    // Clean up any existing chart before creating a new one
-    cleanupChart()
-
-    // Use a unique ID for the chart
-    const chartId = `chart-${Date.now()}`
-
-    // Dynamically import Chart.js to avoid SSR issues
-    const initChart = async () => {
       try {
+        // Ensure any existing chart is destroyed first
+        if (chartInstance.current) {
+          chartInstance.current.destroy()
+          chartInstance.current = null
+        }
+
+        // Wait a small amount of time to ensure cleanup is complete
+        await new Promise((resolve) => setTimeout(resolve, 50))
+
+        // Generate a unique ID for this chart instance
+        chartId = `chart-${Math.random().toString(36).substring(2, 9)}`
+
         const ChartModule = await import("chart.js/auto")
         const Chart = ChartModule.default
 
-        // Create new chart with a unique ID
+        // Register the chart with the unique ID
+        Chart.register({
+          id: chartId,
+        })
+
+        // Create new chart
         chartInstance.current = new Chart(ctx, {
           type: "line",
           data: {
@@ -97,10 +101,31 @@ export function DashboardChart({ data }: DashboardChartProps) {
       }
     }
 
-    initChart()
+    // Create the chart
+    createChart()
 
-    // Clean up chart instance on unmount or when data changes
-    return cleanupChart
+    // Clean up function
+    return () => {
+      if (chartInstance.current) {
+        try {
+          chartInstance.current.destroy()
+          chartInstance.current = null
+        } catch (error) {
+          console.error("Error destroying chart:", error)
+        }
+      }
+
+      // Unregister the chart ID if it was created
+      if (chartId) {
+        try {
+          const ChartModule = require("chart.js/auto")
+          const Chart = ChartModule.default
+          Chart.unregister(chartId)
+        } catch (error) {
+          // Ignore errors during cleanup
+        }
+      }
+    }
   }, [data])
 
   if (!data) {
@@ -113,7 +138,9 @@ export function DashboardChart({ data }: DashboardChartProps) {
 
   return (
     <div className="h-[300px]">
-      <canvas ref={chartRef} />
+      <div key={data ? JSON.stringify(data) : "loading"} className="h-full w-full">
+        <canvas ref={chartRef} />
+      </div>
     </div>
   )
 }
