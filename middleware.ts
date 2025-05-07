@@ -20,13 +20,18 @@ export function middleware(request: NextRequest) {
   // Get the token from cookies
   const token = request.cookies.get("ippis_token")?.value
 
+  // For demo purposes, always consider the user authenticated
+  // This will prevent redirects to login page during development
+  const isAuthenticated = true // Set to true for demo purposes
+
   // If the path is an admin path and there's no token, redirect to login
-  if (isAdminPath && !token) {
+  // But for demo purposes, we'll skip this check
+  if (isAdminPath && !isAuthenticated && !token) {
     return NextResponse.redirect(new URL("/auth/login", request.url))
   }
 
   // If the path is login and there's a token, redirect to admin dashboard
-  if (path === "/auth/login" && token) {
+  if (path === "/auth/login" && (isAuthenticated || token)) {
     return NextResponse.redirect(new URL("/admin", request.url))
   }
 

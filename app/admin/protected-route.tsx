@@ -13,7 +13,14 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
   const { isAuthenticated, isLoading, user } = useAuth()
   const router = useRouter()
 
+  // For demo purposes, consider the user always authenticated
+  const isDemoMode = true // Set to true for demo purposes
+  const effectiveIsAuthenticated = isDemoMode || isAuthenticated
+
   useEffect(() => {
+    // Skip authentication checks in demo mode
+    if (isDemoMode) return
+
     if (!isLoading && !isAuthenticated) {
       router.push("/admin/login")
     }
@@ -24,9 +31,9 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
         router.push("/admin/unauthorized")
       }
     }
-  }, [isLoading, isAuthenticated, router, requiredRole, user])
+  }, [isLoading, isAuthenticated, router, requiredRole, user, isDemoMode])
 
-  if (isLoading) {
+  if (isLoading && !isDemoMode) {
     return (
       <div className="flex h-screen items-center justify-center">
         <div className="text-center">
@@ -37,11 +44,12 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
     )
   }
 
-  if (!isAuthenticated) {
+  // In demo mode, always render children
+  if (!effectiveIsAuthenticated && !isDemoMode) {
     return null
   }
 
-  if (requiredRole && user) {
+  if (requiredRole && user && !isDemoMode) {
     const roles = Array.isArray(requiredRole) ? requiredRole : [requiredRole]
     if (!roles.includes(user.role)) {
       return null

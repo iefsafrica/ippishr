@@ -48,28 +48,30 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     try {
       setLoading(true)
 
-      // For demo purposes, always set a mock user
-      const mockUser: User = {
-        id: "1",
-        name: "Admin User",
-        email: "admin@example.com",
-        role: "admin",
+      // Check if we have a token in cookies
+      const cookies = document.cookie.split(";")
+      const tokenCookie = cookies.find((cookie) => cookie.trim().startsWith("ippis_token="))
+
+      if (tokenCookie) {
+        // We have a token, so we're authenticated
+        // For demo purposes, set the mock user
+        const mockUser: User = {
+          id: "1",
+          name: "Admin User",
+          email: "admin@example.com",
+          role: "admin",
+        }
+
+        setUser(mockUser)
+        setError(null)
+        return
       }
 
-      setUser(mockUser)
-      setError(null)
+      // No token found, user is not authenticated
+      setUser(null)
     } catch (err) {
       console.error("Auth check error:", err)
-
-      // For demo purposes, still set a mock user
-      const mockUser: User = {
-        id: "1",
-        name: "Admin User",
-        email: "admin@example.com",
-        role: "admin",
-      }
-
-      setUser(mockUser)
+      setUser(null)
     } finally {
       setLoading(false)
     }

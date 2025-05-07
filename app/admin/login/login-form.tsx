@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Eye, EyeOff, User, Lock, Loader2 } from "lucide-react"
 import Link from "next/link"
+import { login } from "@/lib/auth" // Import the login function
 
 export default function LoginForm() {
   const [username, setUsername] = useState("")
@@ -16,36 +17,29 @@ export default function LoginForm() {
   const [showPassword, setShowPassword] = useState(false)
   const [rememberMe, setRememberMe] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>("")
   const router = useRouter()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setError(null)
     setIsLoading(true)
+    setError("")
 
     try {
-      // For demo purposes, accept any credentials
-      // In a real app, you would validate against your backend
-      if (username && password) {
-        // Store in session storage
-        sessionStorage.setItem("isAuthenticated", "true")
-        sessionStorage.setItem("adminUser", username)
+      const success = await login(username, password)
 
-        // If remember me is checked, store in local storage too
-        if (rememberMe) {
-          localStorage.setItem("isAuthenticated", "true")
-          localStorage.setItem("adminUser", username)
-        }
+      if (success) {
+        // Set a token cookie that will last for 8 hours
+        document.cookie = `ippis_token=demo-token; path=/; max-age=${60 * 60 * 8}`
 
         // Redirect to admin dashboard
         router.push("/admin")
       } else {
-        setError("Please enter both username and password")
+        setError("Invalid username or password")
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error("Login error:", err)
-      setError("Authentication failed. Please try again.")
+      setError(err.message || "An error occurred during login")
     } finally {
       setIsLoading(false)
     }
