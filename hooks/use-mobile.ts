@@ -2,25 +2,23 @@
 
 import { useState, useEffect } from "react"
 
-// Custom hook to detect if the viewport is mobile-sized
-export default function useIsMobile() {
+export function useMobile() {
   const [isMobile, setIsMobile] = useState(false)
 
   useEffect(() => {
-    // Function to check if the viewport width is less than 768px (typical mobile breakpoint)
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < 768)
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 768) // Adjust breakpoint as needed
     }
 
-    // Check on initial load
-    checkMobile()
+    // Set initial value
+    handleResize()
 
-    // Add event listener for window resize
-    window.addEventListener("resize", checkMobile)
+    // Listen for window resize events
+    window.addEventListener("resize", handleResize)
 
-    // Clean up event listener on component unmount
+    // Remove event listener on cleanup
     return () => {
-      window.removeEventListener("resize", checkMobile)
+      window.removeEventListener("resize", handleResize)
     }
   }, [])
 
