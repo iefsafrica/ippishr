@@ -22,6 +22,19 @@ import {
   Server,
   ChevronDown,
   ChevronUp,
+  Clock,
+  DollarSign,
+  TrendingUp,
+  Calendar,
+  FileBarChart,
+  UserPlus,
+  GraduationCap,
+  CalendarClock,
+  FolderKanban,
+  TicketCheck,
+  Wallet,
+  Package,
+  FolderOpen,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
@@ -95,6 +108,71 @@ export function AdminSidebar() {
           href: "/admin/core-hr/terminations",
         },
       ],
+    },
+    {
+      title: "Performance",
+      href: "/admin/performance",
+      icon: TrendingUp,
+    },
+    {
+      title: "Timesheets",
+      href: "/admin/timesheets",
+      icon: Clock,
+    },
+    {
+      title: "HR Calendar",
+      href: "/admin/hr-calendar",
+      icon: Calendar,
+    },
+    {
+      title: "HR Reports",
+      href: "/admin/hr-reports",
+      icon: FileBarChart,
+    },
+    {
+      title: "Recruitment",
+      href: "/admin/recruitment",
+      icon: UserPlus,
+    },
+    {
+      title: "Training",
+      href: "/admin/training",
+      icon: GraduationCap,
+    },
+    {
+      title: "Events & Meetings",
+      href: "/admin/events-meetings",
+      icon: CalendarClock,
+    },
+    {
+      title: "Payroll",
+      href: "/admin/payroll",
+      icon: DollarSign,
+    },
+    {
+      title: "Project Management",
+      href: "/admin/project-management",
+      icon: FolderKanban,
+    },
+    {
+      title: "Support Tickets",
+      href: "/admin/support-tickets",
+      icon: TicketCheck,
+    },
+    {
+      title: "Finance",
+      href: "/admin/finance",
+      icon: Wallet,
+    },
+    {
+      title: "Assets",
+      href: "/admin/assets",
+      icon: Package,
+    },
+    {
+      title: "File Manager",
+      href: "/admin/file-manager",
+      icon: FolderOpen,
     },
     {
       title: "Diagnostics",
