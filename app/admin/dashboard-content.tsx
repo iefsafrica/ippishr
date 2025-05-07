@@ -62,19 +62,69 @@ export default function DashboardContent() {
       // Fetch dashboard stats with error handling
       try {
         const statsResponse = await fetch("/api/admin/dashboard/stats")
+
+        // Check if the response is ok (status in the range 200-299)
         if (!statsResponse.ok) {
           console.warn(`Stats API returned ${statsResponse.status}`)
-          throw new Error(`Stats API returned ${statsResponse.status}`)
-        }
-        const statsData = await statsResponse.json()
-        if (statsData.success) {
-          setStats(statsData.data)
-          // Store debug info if available
-          if (statsData.debug) {
-            setDebugInfo(statsData.debug)
-          }
+
+          // Don't throw an error, just log it and continue
+          // This allows the dashboard to still load with other data
+          toast({
+            variant: "destructive",
+            title: "Stats Error",
+            description: `Failed to load dashboard statistics. Status: ${statsResponse.status}`,
+            duration: 5000,
+          })
+
+          // Use default stats
+          setStats({
+            totalEmployees: 0,
+            activeEmployees: 0,
+            pendingRegistrations: 0,
+            pendingDocuments: 0,
+            verifiedDocuments: 0,
+            rejectedDocuments: 0,
+          })
         } else {
-          throw new Error("Stats API returned unsuccessful response")
+          // Process successful response
+          try {
+            const statsData = await statsResponse.json()
+            if (statsData.success) {
+              setStats(statsData.data)
+              // Store debug info if available
+              if (statsData.debug) {
+                setDebugInfo(statsData.debug)
+              }
+            } else {
+              console.warn("Stats API returned unsuccessful response")
+              // Use default stats
+              setStats({
+                totalEmployees: 0,
+                activeEmployees: 0,
+                pendingRegistrations: 0,
+                pendingDocuments: 0,
+                verifiedDocuments: 0,
+                rejectedDocuments: 0,
+              })
+            }
+          } catch (parseError) {
+            console.error("Error parsing stats response:", parseError)
+            toast({
+              variant: "destructive",
+              title: "Stats Error",
+              description: "Failed to parse dashboard statistics response.",
+              duration: 5000,
+            })
+            // Use default stats
+            setStats({
+              totalEmployees: 0,
+              activeEmployees: 0,
+              pendingRegistrations: 0,
+              pendingDocuments: 0,
+              verifiedDocuments: 0,
+              rejectedDocuments: 0,
+            })
+          }
         }
       } catch (statsError) {
         console.error("Error fetching stats:", statsError)
@@ -83,6 +133,15 @@ export default function DashboardContent() {
           title: "Stats Error",
           description: "Failed to load dashboard statistics.",
           duration: 5000,
+        })
+        // Use default stats
+        setStats({
+          totalEmployees: 0,
+          activeEmployees: 0,
+          pendingRegistrations: 0,
+          pendingDocuments: 0,
+          verifiedDocuments: 0,
+          rejectedDocuments: 0,
         })
       }
 

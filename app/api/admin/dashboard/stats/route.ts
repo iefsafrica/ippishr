@@ -1,10 +1,8 @@
-import { NextResponse } from "next/server"
 import { neon } from "@neondatabase/serverless"
+import { NextResponse } from "next/server"
 
 export async function GET() {
   try {
-    const sql = neon(process.env.DATABASE_URL!)
-
     // Default values in case of database issues
     const stats = {
       totalEmployees: 0,
@@ -16,16 +14,28 @@ export async function GET() {
     }
 
     try {
-      // First, check which tables exist in the database
-      const tablesQuery = `
-        SELECT table_name 
-        FROM information_schema.tables 
-        WHERE table_schema = 'public'
-      `
+      // Safely create SQL client
+      let sql
+      try {
+        sql = neon(process.env.DATABASE_URL || "")
+      } catch (connError) {
+        console.error("Database connection error:", connError)
+        // Return early with default stats
+        return NextResponse.json({
+          success: true,
+          data: stats,
+          message: "Using default data due to connection error",
+        })
+      }
 
-      // Add proper error handling for the database query
+      // First, check which tables exist in the database
       let tables = []
       try {
+        const tablesQuery = `
+          SELECT table_name 
+          FROM information_schema.tables 
+          WHERE table_schema = 'public'
+        `
         const tablesResult = await sql.query(tablesQuery)
 
         // Check if tablesResult and tablesResult.rows exist before mapping
@@ -116,13 +126,14 @@ export async function GET() {
       // Continue with default values
     }
 
+    // Always return a successful response with the stats we have
     return NextResponse.json({
       success: true,
       data: stats,
     })
   } catch (error) {
-    console.error("Error fetching dashboard stats:", error)
-    // Return default data instead of an error
+    // Catch any unexpected errors and still return a valid response
+    console.error("Unexpected error in dashboard stats API:", error)
     return NextResponse.json({
       success: true,
       data: {
@@ -133,7 +144,7 @@ export async function GET() {
         verifiedDocuments: 0,
         rejectedDocuments: 0,
       },
-      message: "Using default data due to an error",
+      message: "Using default data due to an unexpected error",
     })
   }
 }
