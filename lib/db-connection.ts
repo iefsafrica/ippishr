@@ -41,7 +41,7 @@ async function runMigrations() {
 // Helper function to test the database connection
 async function testConnection(): Promise<{ success: boolean; message: string; timestamp: string }> {
   try {
-    await sql`SELECT 1`
+    const result = await sql`SELECT 1`
     return {
       success: true,
       message: "Database connection successful",

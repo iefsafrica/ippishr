@@ -7,37 +7,69 @@
  * - Proper error handling and transactions
  */
 
+import { neon } from "@neondatabase/serverless"
 import { Pool } from "pg"
 import type { Registration, VerificationData, PersonalInfo, EmploymentInfo, DocumentUploads } from "../types/database"
 
-// Create a connection pool
+// Initialize database connection
+const connectionString = process.env.DATABASE_URL
+
+// Create a SQL query executor using neon
+const sql = neon(connectionString!)
+
+// Create a connection pool for backward compatibility
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
+  connectionString,
   ssl: process.env.NODE_ENV === "production" ? { rejectUnauthorized: false } : false,
 })
 
 // Generate a unique registration ID
-export async function generateRegistrationId(): Promise<string> {
-  const prefix = "IPPIS"
-  const timestamp = Date.now().toString().slice(-6)
-  const random = Math.floor(Math.random() * 10000)
-    .toString()
-    .padStart(4, "0")
-  return `${prefix}-${timestamp}-${random}`
+export function generateRegistrationId() {
+  return `REG-${Date.now()}-${Math.floor(Math.random() * 10000)}`
 }
 
-// Create a new registration
-export async function createRegistration(): Promise<Registration> {
-  const registrationId = await generateRegistrationId()
+// Create a new registration record
+export async function createRegistration(registrationId: string) {
+  try {
+    const result = await sql`
+      INSERT INTO registrations (registration_id, status, created_at)
+      VALUES (${registrationId}, 'initialized', NOW())
+      RETURNING *
+    `
+    return { success: true, data: result[0] }
+  } catch (error) {
+    console.error("Error creating registration:", error)
+    return { success: false, error: "Failed to create registration record" }
+  }
+}
 
-  const query = `
-    INSERT INTO registrations (registration_id, status, current_step)
-    VALUES ($1, 'draft', 'verification')
-    RETURNING *
-  `
+// Get registration status
+export async function getRegistrationStatus(registrationId: string) {
+  try {
+    const result = await sql`
+      SELECT * FROM registrations WHERE registration_id = ${registrationId}
+    `
+    return result.length > 0 ? result[0] : null
+  } catch (error) {
+    console.error("Error getting registration status:", error)
+    return null
+  }
+}
 
-  const result = await pool.query(query, [registrationId])
-  return result.rows[0]
+// Update registration status
+export async function updateRegistrationStatus(registrationId: string, status: string) {
+  try {
+    const result = await sql`
+      UPDATE registrations
+      SET status = ${status}, updated_at = NOW()
+      WHERE registration_id = ${registrationId}
+      RETURNING *
+    `
+    return result.length > 0 ? result[0] : null
+  } catch (error) {
+    console.error("Error updating registration status:", error)
+    return null
+  }
 }
 
 // Save verification data
@@ -343,3 +375,5 @@ process.on("SIGINT", () => {
   pool.end()
   process.exit(0)
 })
+
+export { sql, pool }

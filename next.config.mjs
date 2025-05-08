@@ -7,12 +7,22 @@ const nextConfig = {
   },
   // Optimize font loading
   optimizeFonts: true,
-  // Improve CSS loading
+  // Remove experimental CSS optimization that requires critters
   experimental: {
-    optimizeCss: true,
+    // optimizeCss: true, // Removed this line as it requires critters package
   },
   // Fix for vendor prefixes
-  webpack: (config) => {
+  webpack: (config, { isServer }) => {
+    if (!isServer) {
+      // Don't resolve 'fs', 'net', 'dns' module on the client to prevent errors
+      config.resolve.fallback = {
+        fs: false,
+        net: false,
+        dns: false,
+        tls: false,
+        child_process: false,
+      };
+    }
     return config;
   },
   eslint: {
