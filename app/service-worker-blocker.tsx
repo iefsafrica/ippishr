@@ -7,22 +7,6 @@ export default function ServiceWorkerBlocker() {
     // This runs in the client after hydration
     if (typeof window !== "undefined" && typeof navigator !== "undefined") {
       try {
-        // Immediately unregister any existing service workers
-        if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
-          navigator.serviceWorker
-            .getRegistrations()
-            .then((registrations) => {
-              for (const registration of registrations) {
-                registration.unregister().catch(() => {
-                  // Silently continue if unregister fails
-                })
-              }
-            })
-            .catch(() => {
-              // Silently continue if getting registrations fails
-            })
-        }
-
         // Create a completely mocked serviceWorker object
         const mockServiceWorker = {
           register: () => {
@@ -63,8 +47,7 @@ export default function ServiceWorkerBlocker() {
         }
 
         // Prevent any service worker registration attempts
-        const originalRegister = window.navigator.serviceWorker?.register
-        if (originalRegister) {
+        if (window.navigator.serviceWorker) {
           window.navigator.serviceWorker.register = function mockRegister() {
             return Promise.resolve({
               scope: "/",
@@ -87,6 +70,43 @@ export default function ServiceWorkerBlocker() {
                 (typeof event.data === "object" && "source" in event.data && event.data.source === "service-worker"))
             ) {
               event.stopImmediatePropagation()
+            }
+          },
+          true,
+        )
+
+        // Add a global error handler specifically for service worker errors
+        window.addEventListener(
+          "error",
+          (event) => {
+            if (
+              event.message &&
+              (event.message.includes("ServiceWorker") ||
+                event.message.includes("service worker") ||
+                event.message.includes("Failed to register"))
+            ) {
+              event.preventDefault()
+              event.stopPropagation()
+              return true
+            }
+          },
+          true,
+        )
+
+        // Handle promise rejections related to service workers
+        window.addEventListener(
+          "unhandledrejection",
+          (event) => {
+            if (
+              event.reason &&
+              event.reason.message &&
+              (event.reason.message.includes("ServiceWorker") ||
+                event.reason.message.includes("service worker") ||
+                event.reason.message.includes("Failed to register"))
+            ) {
+              event.preventDefault()
+              event.stopPropagation()
+              return true
             }
           },
           true,

@@ -7,6 +7,7 @@ import ClientErrorHandler from "./client-error-handler"
 import Image from "next/image"
 import ServiceWorkerBlocker from "./service-worker-blocker"
 import GlobalErrorHandler from "./global-error-handler"
+import Script from "next/script"
 
 // Optimize font loading with display swap
 const inter = Inter({
@@ -36,6 +37,10 @@ export const metadata: Metadata = {
     shortcut: "/favicon.ico",
     apple: "/favicon.ico",
   },
+  // Add a meta tag to disable service workers
+  other: {
+    serviceworker: "false",
+  },
     generator: 'v0.dev'
 }
 
@@ -50,6 +55,36 @@ export default function RootLayout({
         {/* Preconnect to domains for faster loading */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+
+        {/* Disable service workers immediately */}
+        <Script id="disable-sw" strategy="beforeInteractive">{`
+          (function() {
+            // Disable service workers immediately
+            if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
+              // Replace serviceWorker with a dummy object
+              navigator.serviceWorker = {
+                register: function() { return Promise.resolve({ scope: '/' }); },
+                getRegistration: function() { return Promise.resolve(null); },
+                getRegistrations: function() { return Promise.resolve([]); },
+                ready: Promise.resolve({ scope: '/' }),
+                controller: null,
+                addEventListener: function() {},
+                removeEventListener: function() {}
+              };
+              
+              // Prevent any service worker messages
+              window.addEventListener('message', function(event) {
+                if (event.data && (
+                  event.data.type === 'SKIP_WAITING' || 
+                  event.data.type === 'WAITING_SKIP' ||
+                  (typeof event.data === 'object' && event.data.source === 'service-worker')
+                )) {
+                  event.stopImmediatePropagation();
+                }
+              }, true);
+            }
+          })();
+        `}</Script>
       </head>
       <body className={inter.className}>
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
