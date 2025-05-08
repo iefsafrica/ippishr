@@ -4,31 +4,54 @@ import { useEffect } from "react"
 
 export default function ClientErrorHandler() {
   useEffect(() => {
+    // Handle global errors
+    const originalOnError = window.onerror
+    window.onerror = (message, source, lineno, colno, error) => {
+      // Log the error but prevent it from breaking the app
+      console.error("Caught global error:", { message, source, lineno, colno, error })
+
+      // Specifically handle service worker errors
+      if (message && (message.toString().includes("service worker") || message.toString().includes("ServiceWorker"))) {
+        console.log("Suppressing service worker error")
+        return true // Prevents the error from propagating
+      }
+
+      // Call the original handler if it exists
+      if (originalOnError) {
+        return originalOnError(message, source, lineno, colno, error)
+      }
+
+      return false
+    }
+
     // Handle unhandled promise rejections
-    const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
-      console.error("Unhandled promise rejection:", event.reason)
-      // Prevent the default browser behavior (which would log the error)
-      event.preventDefault()
+    const originalOnUnhandledRejection = window.onunhandledrejection
+    window.onunhandledrejection = (event) => {
+      // Log the rejection but prevent it from breaking the app
+      console.error("Caught unhandled promise rejection:", event.reason)
+
+      // Specifically handle service worker related rejections
+      if (
+        event.reason &&
+        (event.reason.toString().includes("service worker") || event.reason.toString().includes("ServiceWorker"))
+      ) {
+        console.log("Suppressing service worker promise rejection")
+        event.preventDefault()
+        return
+      }
+
+      // Call the original handler if it exists
+      if (originalOnUnhandledRejection) {
+        originalOnUnhandledRejection(event)
+      }
     }
 
-    // Handle runtime errors
-    const handleError = (event: ErrorEvent) => {
-      console.error("Runtime error caught:", event.error)
-      // Prevent the default browser behavior (which would log the error)
-      event.preventDefault()
-    }
-
-    // Add event listeners
-    window.addEventListener("unhandledrejection", handleUnhandledRejection)
-    window.addEventListener("error", handleError)
-
-    // Clean up event listeners on unmount
     return () => {
-      window.removeEventListener("unhandledrejection", handleUnhandledRejection)
-      window.removeEventListener("error", handleError)
+      // Restore original handlers on cleanup
+      window.onerror = originalOnError
+      window.onunhandledrejection = originalOnUnhandledRejection
     }
   }, [])
 
-  // This component doesn't render anything
   return null
 }

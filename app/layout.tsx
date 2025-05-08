@@ -4,6 +4,7 @@ import { Inter } from "next/font/google"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import ClientErrorHandler from "./client-error-handler"
+import ServiceWorkerFix from "./service-worker-fix"
 import Image from "next/image"
 
 const inter = Inter({ subsets: ["latin"] })
@@ -41,6 +42,7 @@ export default function RootLayout({
       <head />
       <body className={inter.className}>
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
+          <ServiceWorkerFix />
           <ClientErrorHandler />
           {children}
           <footer className="bg-white border-t border-gray-200 py-4">
