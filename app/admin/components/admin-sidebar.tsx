@@ -48,6 +48,7 @@ export function AdminSidebar() {
   const [coreHROpen, setCoreHROpen] = useState(false)
   const [performanceOpen, setPerformanceOpen] = useState(false)
   const [timesheetsOpen, setTimesheetsOpen] = useState(false)
+  const [hrReportsOpen, setHrReportsOpen] = useState(false)
 
   const navItems = [
     {
@@ -184,8 +185,52 @@ export function AdminSidebar() {
     },
     {
       title: "HR Reports",
-      href: "/admin/hr-reports",
       icon: FileBarChart,
+      isDropdown: true,
+      isOpen: hrReportsOpen,
+      toggle: () => setHrReportsOpen(!hrReportsOpen),
+      subItems: [
+        {
+          title: "Attendance Report",
+          href: "/admin/hr-reports/attendance",
+        },
+        {
+          title: "Training Report",
+          href: "/admin/hr-reports/training",
+        },
+        {
+          title: "Project Report",
+          href: "/admin/hr-reports/project",
+        },
+        {
+          title: "Task Report",
+          href: "/admin/hr-reports/task",
+        },
+        {
+          title: "Employees Report",
+          href: "/admin/hr-reports/employees",
+        },
+        {
+          title: "Account Report",
+          href: "/admin/hr-reports/account",
+        },
+        {
+          title: "Expense Report",
+          href: "/admin/hr-reports/expense",
+        },
+        {
+          title: "Deposit Report",
+          href: "/admin/hr-reports/deposit",
+        },
+        {
+          title: "Transaction Report",
+          href: "/admin/hr-reports/transaction",
+        },
+        {
+          title: "Pension Report",
+          href: "/admin/hr-reports/pension",
+        },
+      ],
     },
     {
       title: "Recruitment",

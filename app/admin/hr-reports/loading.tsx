@@ -1,42 +1,18 @@
 export default function Loading() {
   return (
-    <div className="space-y-6">
-      <div className="h-8 w-48 bg-gray-200 rounded animate-pulse"></div>
-      <div className="grid gap-6">
-        <div className="rounded-lg border bg-card shadow-sm">
-          <div className="p-6">
-            <div className="h-8 w-64 bg-gray-200 rounded animate-pulse mb-4"></div>
-            <div className="h-4 w-full bg-gray-200 rounded animate-pulse mb-6"></div>
-            <div className="grid md:grid-cols-2 gap-6">
-              <div className="rounded-md border p-4">
-                <div className="h-6 w-40 bg-gray-200 rounded animate-pulse mb-2"></div>
-                <div className="h-[200px] bg-gray-200 rounded-md animate-pulse"></div>
-              </div>
-              <div className="rounded-md border p-4">
-                <div className="h-6 w-40 bg-gray-200 rounded animate-pulse mb-2"></div>
-                <div className="h-[200px] bg-gray-200 rounded-md animate-pulse"></div>
-              </div>
+    <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      {Array(10)
+        .fill(0)
+        .map((_, i) => (
+          <div key={i} className="border rounded-lg p-6 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="h-6 bg-gray-200 rounded w-1/2 animate-pulse"></div>
+              <div className="h-8 w-8 bg-gray-200 rounded animate-pulse"></div>
             </div>
+            <div className="h-4 bg-gray-200 rounded w-3/4 animate-pulse"></div>
+            <div className="h-4 bg-gray-200 rounded w-1/2 animate-pulse mt-4"></div>
           </div>
-        </div>
-
-        <div className="rounded-lg border bg-card shadow-sm">
-          <div className="p-6">
-            <div className="h-8 w-64 bg-gray-200 rounded animate-pulse mb-4"></div>
-            <div className="h-4 w-full bg-gray-200 rounded animate-pulse mb-6"></div>
-            <div className="grid md:grid-cols-2 gap-6">
-              <div className="rounded-md border p-4">
-                <div className="h-6 w-40 bg-gray-200 rounded animate-pulse mb-2"></div>
-                <div className="h-[200px] bg-gray-200 rounded-md animate-pulse"></div>
-              </div>
-              <div className="rounded-md border p-4">
-                <div className="h-6 w-40 bg-gray-200 rounded animate-pulse mb-2"></div>
-                <div className="h-[200px] bg-gray-200 rounded-md animate-pulse"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+        ))}
     </div>
   )
 }
