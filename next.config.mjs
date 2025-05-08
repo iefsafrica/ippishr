@@ -5,12 +5,7 @@ const nextConfig = {
     domains: ['v0.blob.vercel-storage.com'],
     unoptimized: true,
   },
-  // Optimize font loading
-  optimizeFonts: true,
-  // Remove experimental CSS optimization that requires critters
-  experimental: {
-    // optimizeCss: true, // Removed this line as it requires critters package
-  },
+  // Remove optimizeFonts as it's not recognized
   // Fix for vendor prefixes
   webpack: (config, { isServer }) => {
     if (!isServer) {

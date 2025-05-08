@@ -13,7 +13,7 @@ if (!connectionString) {
 }
 
 // Create a Neon SQL client
-const sql = neon(connectionString!)
+const sqlClient = neon(connectionString!)
 
 // Create a connection pool for backward compatibility
 // This ensures existing code that uses pool.query() continues to work
@@ -41,7 +41,7 @@ async function runMigrations() {
 // Helper function to test the database connection
 async function testConnection(): Promise<{ success: boolean; message: string; timestamp: string }> {
   try {
-    const result = await sql`SELECT 1`
+    const result = await sqlClient`SELECT 1`
     return {
       success: true,
       message: "Database connection successful",
@@ -57,8 +57,8 @@ async function testConnection(): Promise<{ success: boolean; message: string; ti
   }
 }
 
-// Export both the pool for backward compatibility and the sql client for new code
-export { pool, sql, runMigrations, testConnection }
+// Export both the pool for backward compatibility and the sqlClient for new code
+export { pool, sqlClient, runMigrations, testConnection }
 
-// Export the sql client as getSqlClient
-export const getSqlClient = () => sql
+// Export the sqlClient as getSqlClient
+export const getSqlClient = () => sqlClient

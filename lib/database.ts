@@ -15,7 +15,7 @@ import type { Registration, VerificationData, PersonalInfo, EmploymentInfo, Docu
 const connectionString = process.env.DATABASE_URL
 
 // Create a SQL query executor using neon
-const sql = neon(connectionString!)
+const sqlClient = neon(connectionString!)
 
 // Create a connection pool for backward compatibility
 const pool = new Pool({
@@ -31,7 +31,7 @@ export function generateRegistrationId() {
 // Create a new registration record
 export async function createRegistration(registrationId: string) {
   try {
-    const result = await sql`
+    const result = await sqlClient`
       INSERT INTO registrations (registration_id, status, created_at)
       VALUES (${registrationId}, 'initialized', NOW())
       RETURNING *
@@ -46,7 +46,7 @@ export async function createRegistration(registrationId: string) {
 // Get registration status
 export async function getRegistrationStatus(registrationId: string) {
   try {
-    const result = await sql`
+    const result = await sqlClient`
       SELECT * FROM registrations WHERE registration_id = ${registrationId}
     `
     return result.length > 0 ? result[0] : null
@@ -59,7 +59,7 @@ export async function getRegistrationStatus(registrationId: string) {
 // Update registration status
 export async function updateRegistrationStatus(registrationId: string, status: string) {
   try {
-    const result = await sql`
+    const result = await sqlClient`
       UPDATE registrations
       SET status = ${status}, updated_at = NOW()
       WHERE registration_id = ${registrationId}
@@ -376,4 +376,4 @@ process.on("SIGINT", () => {
   process.exit(0)
 })
 
-export { sql, pool }
+export { sqlClient, pool }
