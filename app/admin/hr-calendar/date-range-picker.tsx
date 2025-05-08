@@ -1,15 +1,17 @@
 "use client"
-import { format } from "date-fns"
+
 import { CalendarIcon } from "lucide-react"
+import { format } from "date-fns"
 import type { DateRange } from "react-day-picker"
+
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import { Calendar } from "@/components/ui/calendar"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Calendar } from "@/components/ui/calendar"
 
-interface DatePickerWithRangeProps {
+export interface DatePickerWithRangeProps {
   date: DateRange | undefined
-  setDate: (date: DateRange) => void
+  setDate: (date: DateRange | undefined) => void
 }
 
 export function DatePickerWithRange({ date, setDate }: DatePickerWithRangeProps) {
@@ -50,3 +52,6 @@ export function DatePickerWithRange({ date, setDate }: DatePickerWithRangeProps)
     </div>
   )
 }
+
+// Also export as DateRangePicker for backward compatibility
+export const DateRangePicker = DatePickerWithRange
