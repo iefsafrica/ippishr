@@ -7,10 +7,23 @@ import MobileNav from "./mobile-nav"
 import NewsSection from "./news-section"
 import TimelineSection from "./timeline-section"
 import FaqSection from "./faq-section"
+import Script from "next/script"
 
 export default function Home() {
   return (
     <div className="flex min-h-screen flex-col">
+      {/* Critical script to prevent service worker registration on the home page */}
+      <Script id="prevent-sw-home" strategy="beforeInteractive">{`
+        // Completely remove serviceWorker API on home page
+        if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+          Object.defineProperty(navigator, 'serviceWorker', {
+            value: null,
+            configurable: true,
+            enumerable: true,
+            writable: false
+          });
+        }
+      `}</Script>
       <header className="sticky top-0 z-40 border-b bg-white">
         <div className="container flex h-16 items-center justify-between py-4">
           <div className="flex items-center gap-2">

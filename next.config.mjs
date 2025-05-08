@@ -20,6 +20,7 @@ const nextConfig = {
   // Disable service worker generation
   experimental: {
     disableServiceWorkers: true,
+    swcMinify: true,
   },
   // Disable PWA features
   pwa: false,
@@ -47,6 +48,15 @@ const nextConfig = {
       worker_threads: false,
       process: false,
     };
+    
+    // Disable service worker generation
+    config.plugins = config.plugins || [];
+    config.plugins = config.plugins.filter(plugin => {
+      return plugin.constructor.name !== 'WorkboxPlugin' && 
+             plugin.constructor.name !== 'GenerateSW' && 
+             plugin.constructor.name !== 'InjectManifest';
+    });
+    
     return config;
   },
   // Disable service worker generation
@@ -59,10 +69,29 @@ const nextConfig = {
             key: 'Service-Worker-Allowed',
             value: 'false',
           },
+          {
+            key: 'Clear-Site-Data',
+            value: '"storage"',
+          },
+          {
+            key: 'Cache-Control',
+            value: 'no-store, no-cache, must-revalidate, proxy-revalidate',
+          },
+          {
+            key: 'Pragma',
+            value: 'no-cache',
+          },
+          {
+            key: 'Expires',
+            value: '0',
+          },
         ],
       },
     ];
   },
+  // Disable service workers at build time
+  swcMinify: true,
+  productionBrowserSourceMaps: false,
 };
 
 export default nextConfig;

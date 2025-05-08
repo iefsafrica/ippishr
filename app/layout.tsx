@@ -5,7 +5,6 @@ import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import ClientErrorHandler from "./client-error-handler"
 import Image from "next/image"
-import ServiceWorkerBlocker from "./service-worker-blocker"
 import GlobalErrorHandler from "./global-error-handler"
 import Script from "next/script"
 
@@ -56,39 +55,46 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
 
-        {/* Disable service workers immediately */}
-        <Script id="disable-sw" strategy="beforeInteractive">{`
-          (function() {
-            // Disable service workers immediately
-            if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
-              // Replace serviceWorker with a dummy object
-              navigator.serviceWorker = {
-                register: function() { return Promise.resolve({ scope: '/' }); },
-                getRegistration: function() { return Promise.resolve(null); },
-                getRegistrations: function() { return Promise.resolve([]); },
-                ready: Promise.resolve({ scope: '/' }),
-                controller: null,
-                addEventListener: function() {},
-                removeEventListener: function() {}
-              };
-              
-              // Prevent any service worker messages
-              window.addEventListener('message', function(event) {
-                if (event.data && (
-                  event.data.type === 'SKIP_WAITING' || 
-                  event.data.type === 'WAITING_SKIP' ||
-                  (typeof event.data === 'object' && event.data.source === 'service-worker')
-                )) {
-                  event.stopImmediatePropagation();
-                }
-              }, true);
+        {/* CRITICAL: Prevent service worker registration before it happens */}
+        <Script id="prevent-sw" strategy="beforeInteractive">{`
+          // Immediately prevent service worker registration
+          window.addEventListener('error', function(event) {
+            if (event.message && (
+              event.message.includes('ServiceWorker') || 
+              event.message.includes('service worker') ||
+              event.message.includes('Failed to register')
+            )) {
+              event.preventDefault();
+              event.stopPropagation();
+              return true;
             }
-          })();
+          }, true);
+
+          window.addEventListener('unhandledrejection', function(event) {
+            if (event.reason && event.reason.message && (
+              event.reason.message.includes('ServiceWorker') || 
+              event.reason.message.includes('service worker') ||
+              event.reason.message.includes('Failed to register')
+            )) {
+              event.preventDefault();
+              event.stopPropagation();
+              return true;
+            }
+          }, true);
+
+          // Create a completely empty serviceWorker object
+          if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+            Object.defineProperty(navigator, 'serviceWorker', {
+              value: null,
+              configurable: true,
+              enumerable: true,
+              writable: false
+            });
+          }
         `}</Script>
       </head>
       <body className={inter.className}>
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
-          <ServiceWorkerBlocker />
           <GlobalErrorHandler />
           <ClientErrorHandler />
           {children}
