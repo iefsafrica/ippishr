@@ -1,78 +1,185 @@
-import { ReportLayout } from "../components/report-layout"
-import { DateFilter } from "../components/date-filter"
+import { Briefcase, Users, Award, Book } from "lucide-react"
 
 export default function TrainingReportPage() {
   return (
-    <ReportLayout title="Training Report" description="Track training completion and effectiveness across departments">
-      <DateFilter />
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6">
+        <h3 className="text-xl font-semibold">Training Report</h3>
 
-      <div className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-green-50 border border-green-100 rounded-lg p-4">
-            <h3 className="text-lg font-medium text-green-700">Completed</h3>
-            <p className="text-3xl font-bold mt-2">76%</p>
-            <p className="text-sm text-green-600 mt-1">+5.3% from last quarter</p>
-          </div>
+        <div className="mt-4 sm:mt-0 flex space-x-2">
+          <select className="px-3 py-2 border border-gray-300 rounded-md text-sm">
+            <option value="monthly">Monthly</option>
+            <option value="quarterly">Quarterly</option>
+            <option value="yearly">Yearly</option>
+          </select>
 
-          <div className="bg-amber-50 border border-amber-100 rounded-lg p-4">
-            <h3 className="text-lg font-medium text-amber-700">In Progress</h3>
-            <p className="text-3xl font-bold mt-2">18%</p>
-            <p className="text-sm text-amber-600 mt-1">-2.1% from last quarter</p>
-          </div>
+          <button className="px-4 py-2 bg-blue-600 text-white rounded-md text-sm hover:bg-blue-700">Export</button>
+        </div>
+      </div>
 
-          <div className="bg-blue-50 border border-blue-100 rounded-lg p-4">
-            <h3 className="text-lg font-medium text-blue-700">Not Started</h3>
-            <p className="text-3xl font-bold mt-2">6%</p>
-            <p className="text-sm text-blue-600 mt-1">-3.2% from last quarter</p>
+      {/* Summary Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
+          <div className="flex items-center">
+            <div className="p-2 bg-blue-100 rounded-full mr-3">
+              <Briefcase className="h-5 w-5 text-blue-600" />
+            </div>
+            <div>
+              <p className="text-sm text-gray-500">Total Trainings</p>
+              <p className="text-xl font-semibold">24</p>
+            </div>
           </div>
         </div>
 
-        <div className="border rounded-lg p-4">
-          <h3 className="text-lg font-medium mb-4">Training Completion by Department</h3>
-          <div className="h-[300px] bg-gray-100 rounded-md flex items-center justify-center">
-            <p className="text-gray-500">Chart visualization will appear here</p>
+        <div className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
+          <div className="flex items-center">
+            <div className="p-2 bg-green-100 rounded-full mr-3">
+              <Users className="h-5 w-5 text-green-600" />
+            </div>
+            <div>
+              <p className="text-sm text-gray-500">Employees Trained</p>
+              <p className="text-xl font-semibold">87</p>
+            </div>
           </div>
         </div>
 
-        <div className="border rounded-lg p-4">
-          <h3 className="text-lg font-medium mb-4">Training Effectiveness</h3>
-          <div className="h-[300px] bg-gray-100 rounded-md flex items-center justify-center">
-            <p className="text-gray-500">Chart visualization will appear here</p>
+        <div className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
+          <div className="flex items-center">
+            <div className="p-2 bg-purple-100 rounded-full mr-3">
+              <Award className="h-5 w-5 text-purple-600" />
+            </div>
+            <div>
+              <p className="text-sm text-gray-500">Certifications</p>
+              <p className="text-xl font-semibold">42</p>
+            </div>
           </div>
         </div>
 
-        <div className="border rounded-lg overflow-hidden">
-          <h3 className="text-lg font-medium p-4 border-b">Training Programs</h3>
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="bg-gray-50">
-                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-500">Program Name</th>
-                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-500">Department</th>
-                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-500">Duration</th>
-                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-500">Participants</th>
-                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-500">Completion Rate</th>
-                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-500">Avg. Score</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {Array(5)
-                  .fill(0)
-                  .map((_, i) => (
-                    <tr key={i} className="hover:bg-gray-50">
-                      <td className="px-4 py-3 text-sm">Leadership Development</td>
-                      <td className="px-4 py-3 text-sm">All</td>
-                      <td className="px-4 py-3 text-sm">4 weeks</td>
-                      <td className="px-4 py-3 text-sm">42</td>
-                      <td className="px-4 py-3 text-sm">85%</td>
-                      <td className="px-4 py-3 text-sm">78/100</td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
+        <div className="bg-white p-4 rounded-lg border border-gray-200 shadow-sm">
+          <div className="flex items-center">
+            <div className="p-2 bg-yellow-100 rounded-full mr-3">
+              <Book className="h-5 w-5 text-yellow-600" />
+            </div>
+            <div>
+              <p className="text-sm text-gray-500">Training Hours</p>
+              <p className="text-xl font-semibold">356</p>
+            </div>
           </div>
         </div>
       </div>
-    </ReportLayout>
+
+      {/* Chart Placeholder */}
+      <div className="bg-white p-6 rounded-lg border border-gray-200 shadow-sm">
+        <h4 className="text-lg font-medium mb-4">Training Distribution</h4>
+        <div className="h-64 bg-gray-50 flex items-center justify-center border border-dashed border-gray-300 rounded-md">
+          <div className="text-center">
+            <Briefcase className="h-10 w-10 text-gray-400 mx-auto mb-2" />
+            <p className="text-gray-500">Training distribution chart will appear here</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Data Table */}
+      <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+        <div className="px-6 py-4 border-b border-gray-200">
+          <h4 className="text-lg font-medium">Training Details</h4>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50">
+              <tr>
+                <th
+                  scope="col"
+                  className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                >
+                  Training Name
+                </th>
+                <th
+                  scope="col"
+                  className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                >
+                  Department
+                </th>
+                <th
+                  scope="col"
+                  className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                >
+                  Participants
+                </th>
+                <th
+                  scope="col"
+                  className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                >
+                  Start Date
+                </th>
+                <th
+                  scope="col"
+                  className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                >
+                  End Date
+                </th>
+                <th
+                  scope="col"
+                  className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                >
+                  Status
+                </th>
+              </tr>
+            </thead>
+            <tbody className="bg-white divide-y divide-gray-200">
+              {[...Array(5)].map((_, index) => (
+                <tr key={index}>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="text-sm font-medium text-gray-900">
+                      {
+                        [
+                          "Leadership Skills",
+                          "Technical Writing",
+                          "Project Management",
+                          "Data Analysis",
+                          "Communication Skills",
+                        ][index]
+                      }
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {["All Departments", "IT", "Management", "Finance", "HR"][index]}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{[24, 12, 18, 15, 22][index]}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {["01 May 2023", "15 May 2023", "01 Jun 2023", "15 Jun 2023", "01 Jul 2023"][index]}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {["15 May 2023", "22 May 2023", "15 Jun 2023", "30 Jun 2023", "15 Jul 2023"][index]}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <span
+                      className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+                        index % 3 === 0
+                          ? "bg-green-100 text-green-800"
+                          : index % 3 === 1
+                            ? "bg-blue-100 text-blue-800"
+                            : "bg-yellow-100 text-yellow-800"
+                      }`}
+                    >
+                      {index % 3 === 0 ? "Completed" : index % 3 === 1 ? "In Progress" : "Scheduled"}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
+          <div className="text-sm text-gray-500">Showing 5 of 24 entries</div>
+          <div className="flex space-x-2">
+            <button className="px-3 py-1 border border-gray-300 rounded-md text-sm">Previous</button>
+            <button className="px-3 py-1 bg-blue-600 text-white rounded-md text-sm">Next</button>
+          </div>
+        </div>
+      </div>
+    </div>
   )
 }

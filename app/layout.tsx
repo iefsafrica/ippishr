@@ -58,38 +58,85 @@ export default function RootLayout({
         {/* CRITICAL: Prevent service worker registration before it happens */}
         <Script id="prevent-sw" strategy="beforeInteractive">{`
           // Immediately prevent service worker registration
-          window.addEventListener('error', function(event) {
-            if (event.message && (
-              event.message.includes('ServiceWorker') || 
-              event.message.includes('service worker') ||
-              event.message.includes('Failed to register')
-            )) {
-              event.preventDefault();
-              event.stopPropagation();
-              return true;
-            }
-          }, true);
+          try {
+            // Catch all service worker related errors
+            window.addEventListener('error', function(event) {
+              if (event.message && (
+                event.message.includes('ServiceWorker') || 
+                event.message.includes('service worker') ||
+                event.message.includes('Failed to register') ||
+                event.message.includes('navigator.serviceWorker is null')
+              )) {
+                event.preventDefault();
+                event.stopPropagation();
+                console.log('Service worker error intercepted');
+                return true;
+              }
+            }, true);
 
-          window.addEventListener('unhandledrejection', function(event) {
-            if (event.reason && event.reason.message && (
-              event.reason.message.includes('ServiceWorker') || 
-              event.reason.message.includes('service worker') ||
-              event.reason.message.includes('Failed to register')
-            )) {
-              event.preventDefault();
-              event.stopPropagation();
-              return true;
-            }
-          }, true);
+            window.addEventListener('unhandledrejection', function(event) {
+              if (event.reason && event.reason.message && (
+                event.reason.message.includes('ServiceWorker') || 
+                event.reason.message.includes('service worker') ||
+                event.reason.message.includes('Failed to register') ||
+                event.reason.message.includes('navigator.serviceWorker is null')
+              )) {
+                event.preventDefault();
+                event.stopPropagation();
+                console.log('Service worker promise rejection intercepted');
+                return true;
+              }
+            }, true);
 
-          // Create a completely empty serviceWorker object
-          if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
-            Object.defineProperty(navigator, 'serviceWorker', {
-              value: null,
-              configurable: true,
-              enumerable: true,
-              writable: false
-            });
+            // Create a safe serviceWorker object
+            if (typeof navigator !== 'undefined') {
+              // Only define if it doesn't exist yet
+              if (!navigator.serviceWorker) {
+                // Create a safe mock object
+                var mockServiceWorker = {
+                  register: function() { 
+                    return Promise.resolve({
+                      scope: '/',
+                      update: function() { return Promise.resolve(); },
+                      unregister: function() { return Promise.resolve(true); },
+                      active: null,
+                      installing: null,
+                      waiting: null,
+                      addEventListener: function() {},
+                      removeEventListener: function() {}
+                    });
+                  },
+                  getRegistration: function() { return Promise.resolve(null); },
+                  getRegistrations: function() { return Promise.resolve([]); },
+                  startMessages: function() {},
+                  controller: null,
+                  ready: Promise.resolve({
+                    scope: '/',
+                    update: function() { return Promise.resolve(); },
+                    unregister: function() { return Promise.resolve(true); },
+                    active: null,
+                    installing: null,
+                    waiting: null,
+                    addEventListener: function() {},
+                    removeEventListener: function() {}
+                  })
+                };
+                
+                // Try to define the property safely
+                try {
+                  Object.defineProperty(navigator, 'serviceWorker', {
+                    value: mockServiceWorker,
+                    configurable: true,
+                    enumerable: true,
+                    writable: false
+                  });
+                } catch (e) {
+                  console.log('Failed to define serviceWorker property, but that is okay');
+                }
+              }
+            }
+          } catch (e) {
+            console.log('Error in service worker prevention script, but continuing anyway');
           }
         `}</Script>
       </head>

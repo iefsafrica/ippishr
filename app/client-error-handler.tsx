@@ -4,55 +4,59 @@ import { useEffect } from "react"
 
 export default function ClientErrorHandler() {
   useEffect(() => {
-    // Handle unhandled promise rejections
-    const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
-      const reason = event.reason
-
-      // Check if this is a service worker error
-      if (
-        reason &&
-        (reason.name === "InvalidStateError" ||
-          (typeof reason.message === "string" &&
-            (reason.message.includes("ServiceWorker") || reason.message.includes("service worker"))))
-      ) {
-        console.log("Client error handler caught service worker rejection:", reason)
-        // Don't prevent default for v0 errors
-        if (!reason.message?.includes("Failed to initialize v0")) {
-          event.preventDefault()
-        }
-      }
-    }
-
-    // Handle runtime errors
+    // Handle global errors
     const handleError = (event: ErrorEvent) => {
-      const error = event.error
-
-      // Check if this is a service worker error
+      // Check if this is a service worker related error
       if (
-        error &&
-        (error.name === "InvalidStateError" ||
-          (typeof error.message === "string" &&
-            (error.message.includes("ServiceWorker") || error.message.includes("service worker"))))
+        event.message &&
+        (event.message.includes("ServiceWorker") ||
+          event.message.includes("service worker") ||
+          event.message.includes("Failed to register") ||
+          event.message.includes("navigator.serviceWorker is null"))
       ) {
-        console.log("Client error handler caught service worker error:", error)
-        // Don't prevent default for v0 errors
-        if (!error.message?.includes("Failed to initialize v0")) {
-          event.preventDefault()
-        }
+        // Prevent the error from propagating
+        event.preventDefault()
+        event.stopPropagation()
+        console.log("Service worker error handled by ClientErrorHandler")
+        return true
       }
+
+      // Log other errors
+      console.error("Client error:", event.message)
     }
 
-    // Add event listeners with capture to intercept events before they bubble
-    window.addEventListener("unhandledrejection", handleUnhandledRejection, true)
-    window.addEventListener("error", handleError, true)
+    // Handle unhandled promise rejections
+    const handleRejection = (event: PromiseRejectionEvent) => {
+      // Check if this is a service worker related rejection
+      if (
+        event.reason &&
+        event.reason.message &&
+        (event.reason.message.includes("ServiceWorker") ||
+          event.reason.message.includes("service worker") ||
+          event.reason.message.includes("Failed to register") ||
+          event.reason.message.includes("navigator.serviceWorker is null"))
+      ) {
+        // Prevent the rejection from propagating
+        event.preventDefault()
+        event.stopPropagation()
+        console.log("Service worker rejection handled by ClientErrorHandler")
+        return true
+      }
 
-    // Clean up event listeners on unmount
+      // Log other rejections
+      console.error("Unhandled promise rejection:", event.reason)
+    }
+
+    // Add event listeners
+    window.addEventListener("error", handleError, true)
+    window.addEventListener("unhandledrejection", handleRejection, true)
+
+    // Clean up
     return () => {
-      window.removeEventListener("unhandledrejection", handleUnhandledRejection, true)
       window.removeEventListener("error", handleError, true)
+      window.removeEventListener("unhandledrejection", handleRejection, true)
     }
   }, [])
 
-  // This component doesn't render anything
   return null
 }

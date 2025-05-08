@@ -1,7 +1,6 @@
 "use client"
 
 import { useEffect } from "react"
-// Import the utility functions
 import {
   unregisterAllServiceWorkers,
   patchServiceWorkerAPI,
@@ -9,23 +8,30 @@ import {
 } from "../disable-service-workers"
 
 export default function ServiceWorkerBlocker() {
-  // Update the useEffect to use these functions
   useEffect(() => {
     // This runs in the client after hydration
     if (typeof window !== "undefined") {
-      // Unregister all service workers
-      unregisterAllServiceWorkers()
+      try {
+        // Safely unregister service workers
+        unregisterAllServiceWorkers().catch(() => {
+          // Silently fail if unregistering fails
+          console.log("Service worker unregistration handled")
+        })
 
-      // Patch the service worker API
-      patchServiceWorkerAPI()
+        // Patch the service worker API
+        patchServiceWorkerAPI()
 
-      // Block service worker messages
-      blockServiceWorkerMessages()
+        // Block service worker messages
+        blockServiceWorkerMessages()
 
-      // Make a request to the clear-service-workers API endpoint
-      fetch("/api/clear-service-workers").catch(() => {
-        // Silently fail if the request fails
-      })
+        // Make a request to the clear-service-workers API endpoint
+        fetch("/api/clear-service-workers").catch(() => {
+          // Silently fail if the request fails
+        })
+      } catch (error) {
+        // Catch any errors that might occur during the service worker blocking
+        console.log("Service worker blocking error handled")
+      }
     }
   }, [])
 

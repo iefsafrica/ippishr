@@ -2,28 +2,34 @@
 
 // Function to unregister all service workers
 export async function unregisterAllServiceWorkers() {
-  if (typeof window === "undefined" || !navigator.serviceWorker) {
+  if (typeof window === "undefined") {
     return
   }
 
   try {
-    const registrations = await navigator.serviceWorker.getRegistrations()
-    for (const registration of registrations) {
-      await registration.unregister()
-      console.log("Unregistered service worker:", registration.scope)
+    // Check if navigator and serviceWorker exist before accessing
+    if (navigator && "serviceWorker" in navigator && navigator.serviceWorker) {
+      const registrations = await navigator.serviceWorker.getRegistrations()
+      for (const registration of registrations) {
+        await registration.unregister()
+        console.log("Unregistered service worker:", registration.scope)
+      }
     }
   } catch (error) {
-    console.error("Error unregistering service workers:", error)
+    console.log("Error unregistering service workers - handled gracefully")
   }
 }
 
 // Function to patch service worker API
 export function patchServiceWorkerAPI() {
-  if (typeof window === "undefined" || !navigator.serviceWorker) {
+  if (typeof window === "undefined") {
     return
   }
 
   try {
+    // Only proceed if navigator exists
+    if (!navigator) return
+
     // Create a mock registration object
     const mockRegistration = {
       scope: "/",
@@ -36,24 +42,33 @@ export function patchServiceWorkerAPI() {
       removeEventListener: () => {},
     }
 
-    // Replace the register method
-    navigator.serviceWorker.register = () => {
-      console.warn("Service Worker registration prevented")
-      return Promise.resolve(mockRegistration)
+    // Check if serviceWorker exists before trying to patch it
+    if ("serviceWorker" in navigator) {
+      // Use Object.defineProperty to safely replace the serviceWorker object
+      try {
+        Object.defineProperty(navigator, "serviceWorker", {
+          value: {
+            // Provide safe methods that won't throw errors
+            register: () => {
+              console.log("Service Worker registration prevented")
+              return Promise.resolve(mockRegistration)
+            },
+            getRegistration: () => Promise.resolve(null),
+            getRegistrations: () => Promise.resolve([]),
+            startMessages: () => {},
+            controller: null,
+            ready: Promise.resolve(mockRegistration),
+          },
+          configurable: true,
+          enumerable: true,
+          writable: false,
+        })
+      } catch (e) {
+        console.log("Error redefining serviceWorker - handled gracefully")
+      }
     }
-
-    // Replace other methods
-    navigator.serviceWorker.getRegistration = () => Promise.resolve(null)
-    navigator.serviceWorker.getRegistrations = () => Promise.resolve([])
-    navigator.serviceWorker.startMessages = () => {}
-
-    // Set controller to null
-    navigator.serviceWorker.controller = null
-
-    // Set ready to resolved promise
-    navigator.serviceWorker.ready = Promise.resolve(mockRegistration)
   } catch (error) {
-    console.error("Error patching service worker API:", error)
+    console.log("Error patching service worker API - handled gracefully")
   }
 }
 
@@ -82,11 +97,13 @@ export function blockServiceWorkerMessages() {
     window.addEventListener(
       "error",
       (event) => {
+        // Specifically catch service worker errors
         if (
           event.message &&
           (event.message.includes("ServiceWorker") ||
             event.message.includes("service worker") ||
-            event.message.includes("Failed to register"))
+            event.message.includes("Failed to register") ||
+            event.message.includes("navigator.serviceWorker is null"))
         ) {
           event.preventDefault()
           event.stopPropagation()
@@ -104,7 +121,8 @@ export function blockServiceWorkerMessages() {
           event.reason.message &&
           (event.reason.message.includes("ServiceWorker") ||
             event.reason.message.includes("service worker") ||
-            event.reason.message.includes("Failed to register"))
+            event.reason.message.includes("Failed to register") ||
+            event.reason.message.includes("navigator.serviceWorker is null"))
         ) {
           event.preventDefault()
           event.stopPropagation()
@@ -114,6 +132,6 @@ export function blockServiceWorkerMessages() {
       true,
     )
   } catch (error) {
-    console.error("Error setting up service worker message blocking:", error)
+    console.log("Error setting up service worker message blocking - handled gracefully")
   }
 }
