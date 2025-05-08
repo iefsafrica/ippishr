@@ -4,8 +4,8 @@ import { Inter } from "next/font/google"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import ClientErrorHandler from "./client-error-handler"
-import ServiceWorkerFix from "./service-worker-fix"
 import Image from "next/image"
+import Script from "next/script"
 
 const inter = Inter({ subsets: ["latin"] })
 
@@ -39,10 +39,42 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <head />
+      <head>
+        <Script
+          id="disable-service-worker"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{
+            __html: `
+              // Immediately disable service worker registration
+              if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
+                // Store original method
+                navigator._serviceWorkerRegister = navigator.serviceWorker.register;
+                
+                // Replace with no-op function
+                navigator.serviceWorker.register = function() {
+                  console.log('Service Worker registration prevented');
+                  return Promise.resolve({ scope: '/' });
+                };
+                
+                // Also try to unregister any existing service workers
+                if (navigator.serviceWorker.getRegistrations) {
+                  navigator.serviceWorker.getRegistrations().then(function(registrations) {
+                    for(let registration of registrations) {
+                      registration.unregister();
+                      console.log('Service Worker unregistered');
+                    }
+                  });
+                }
+                
+                // Prevent further modifications
+                Object.freeze(navigator.serviceWorker);
+              }
+            `,
+          }}
+        />
+      </head>
       <body className={inter.className}>
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
-          <ServiceWorkerFix />
           <ClientErrorHandler />
           {children}
           <footer className="bg-white border-t border-gray-200 py-4">
