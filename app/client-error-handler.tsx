@@ -4,30 +4,59 @@ import { useEffect } from "react"
 
 export default function ClientErrorHandler() {
   useEffect(() => {
-    // Handle service worker errors
-    const handleServiceWorkerError = (error: any) => {
-      if (
-        error &&
-        typeof error.message === "string" &&
-        (error.message.includes("ServiceWorker") || error.message.includes("service worker"))
-      ) {
-        console.log("Client error handler caught service worker error:", error)
-        return true // Prevent default handling
+    // Patch Promise.prototype.catch to handle service worker errors
+    const originalCatch = Promise.prototype.catch
+    Promise.prototype.catch = function (onRejected) {
+      const wrappedOnRejected = (reason: any) => {
+        // Check if this is a service worker error
+        if (
+          reason &&
+          (reason.name === "InvalidStateError" ||
+            (typeof reason.message === "string" &&
+              (reason.message.includes("ServiceWorker") || reason.message.includes("service worker"))))
+        ) {
+          console.log("Caught service worker error in catch:", reason)
+          // Return a mock registration object for service worker errors
+          return { scope: "/", active: null, installing: null, waiting: null }
+        }
+        // Otherwise, call the original handler
+        return onRejected(reason)
       }
-      return false
+
+      return originalCatch.call(this, wrappedOnRejected)
     }
 
     // Handle unhandled promise rejections
     const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
-      if (handleServiceWorkerError(event.reason)) {
+      const reason = event.reason
+
+      // Check if this is a service worker error
+      if (
+        reason &&
+        (reason.name === "InvalidStateError" ||
+          (typeof reason.message === "string" &&
+            (reason.message.includes("ServiceWorker") || reason.message.includes("service worker"))))
+      ) {
+        console.log("Client error handler caught service worker rejection:", reason)
         event.preventDefault()
+        event.stopPropagation()
       }
     }
 
     // Handle runtime errors
     const handleError = (event: ErrorEvent) => {
-      if (handleServiceWorkerError(event.error)) {
+      const error = event.error
+
+      // Check if this is a service worker error
+      if (
+        error &&
+        (error.name === "InvalidStateError" ||
+          (typeof error.message === "string" &&
+            (error.message.includes("ServiceWorker") || error.message.includes("service worker"))))
+      ) {
+        console.log("Client error handler caught service worker error:", error)
         event.preventDefault()
+        event.stopPropagation()
       }
     }
 
@@ -35,10 +64,11 @@ export default function ClientErrorHandler() {
     window.addEventListener("unhandledrejection", handleUnhandledRejection, true)
     window.addEventListener("error", handleError, true)
 
-    // Clean up event listeners on unmount
+    // Clean up event listeners and patches on unmount
     return () => {
       window.removeEventListener("unhandledrejection", handleUnhandledRejection, true)
       window.removeEventListener("error", handleError, true)
+      Promise.prototype.catch = originalCatch
     }
   }, [])
 

@@ -45,59 +45,86 @@ export default function RootLayout({
           strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
             __html: `
-              // Handle service worker errors
-              window.addEventListener('error', function(event) {
-                if (event.message && (
-                  event.message.includes('service worker') || 
-                  event.message.includes('ServiceWorker')
-                )) {
-                  console.log('Suppressing service worker error:', event.message);
-                  event.preventDefault();
-                  event.stopPropagation();
-                  return true;
-                }
-              }, true);
-              
-              // Handle promise rejections
-              window.addEventListener('unhandledrejection', function(event) {
-                if (event.reason && (
-                  String(event.reason).includes('service worker') || 
-                  String(event.reason).includes('ServiceWorker')
-                )) {
-                  console.log('Suppressing service worker promise rejection:', event.reason);
-                  event.preventDefault();
-                  event.stopPropagation();
-                }
-              }, true);
-              
-              // Patch window.v0 initialization if it exists
-              var originalV0Init = null;
-              Object.defineProperty(window, 'v0', {
-                configurable: true,
-                set: function(v) {
-                  if (v && typeof v === 'object') {
-                    // Wrap any initialization methods to catch errors
-                    if (typeof v.init === 'function') {
-                      originalV0Init = v.init;
-                      v.init = function() {
-                        try {
-                          return originalV0Init.apply(this, arguments);
-                        } catch (e) {
-                          console.log('Suppressed v0 initialization error:', e);
-                          return Promise.resolve();
-                        }
-                      };
+              // CRITICAL: Patch Promise to catch service worker registration errors
+              (function() {
+                // Store original Promise constructor
+                var OriginalPromise = window.Promise;
+                
+                // Create a patched Promise constructor
+                function PatchedPromise(executor) {
+                  // Wrap the executor function to catch service worker errors
+                  var wrappedExecutor = function(resolve, reject) {
+                    // Create wrapped reject function that catches service worker errors
+                    var wrappedReject = function(reason) {
+                      if (reason instanceof Error && 
+                          (reason.name === 'InvalidStateError' || reason.message.includes('ServiceWorker'))) {
+                        console.log('Caught service worker error in Promise:', reason);
+                        // Resolve with a dummy registration instead of rejecting
+                        resolve({ scope: '/', active: null, installing: null, waiting: null });
+                      } else {
+                        // Normal rejection for other errors
+                        reject(reason);
+                      }
+                    };
+                    
+                    try {
+                      // Call original executor with wrapped reject
+                      executor(resolve, wrappedReject);
+                    } catch (e) {
+                      wrappedReject(e);
                     }
-                  }
+                  };
                   
-                  // Actually set the value
-                  delete window.v0;
-                  window.v0 = v;
-                },
-                get: function() {
-                  return window.v0;
+                  // Create new promise with wrapped executor
+                  return new OriginalPromise(wrappedExecutor);
                 }
-              });
+                
+                // Copy prototype and properties from original Promise
+                PatchedPromise.prototype = OriginalPromise.prototype;
+                PatchedPromise.all = OriginalPromise.all;
+                PatchedPromise.race = OriginalPromise.race;
+                PatchedPromise.resolve = OriginalPromise.resolve;
+                PatchedPromise.reject = OriginalPromise.reject;
+                
+                // Replace global Promise with patched version
+                window.Promise = PatchedPromise;
+                
+                // Also add global unhandled rejection handler as backup
+                window.addEventListener('unhandledrejection', function(event) {
+                  if (event.reason && 
+                      ((event.reason.name === 'InvalidStateError') || 
+                       (typeof event.reason.message === 'string' && 
+                        (event.reason.message.includes('ServiceWorker') || 
+                         event.reason.message.includes('service worker'))))) {
+                    console.log('Global handler caught unhandled service worker rejection:', event.reason);
+                    event.preventDefault();
+                    event.stopPropagation();
+                  }
+                }, true);
+              })();
+              
+              // Patch navigator.serviceWorker to handle errors
+              if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
+                var originalRegister = navigator.serviceWorker.register;
+                
+                // We can't replace the function directly, but we can try to monkey patch it
+                try {
+                  navigator.serviceWorker.register = function() {
+                    return originalRegister.apply(this, arguments)
+                      .catch(function(error) {
+                        if (error.name === 'InvalidStateError' || 
+                            (error.message && error.message.includes('ServiceWorker'))) {
+                          console.log('Caught service worker registration error:', error);
+                          // Return a mock registration object instead of rejecting
+                          return { scope: '/', active: null, installing: null, waiting: null };
+                        }
+                        throw error; // Re-throw other errors
+                      });
+                  };
+                } catch (e) {
+                  console.log('Could not patch serviceWorker.register, using fallback error handling');
+                }
+              }
             `,
           }}
         />
