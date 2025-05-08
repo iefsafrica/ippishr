@@ -89,16 +89,21 @@ export default function RegisterForm() {
           },
         })
 
+        if (!response.ok) {
+          throw new Error(`Server responded with status: ${response.status}`)
+        }
+
         const data = await response.json()
 
         if (data.success) {
           setRegistrationId(data.registrationId)
         } else {
-          setError("Failed to initialize registration")
+          setError(data.error || "Failed to initialize registration")
+          console.error("Registration initialization failed:", data.details)
         }
       } catch (err) {
-        setError("An error occurred while initializing registration")
-        console.error(err)
+        setError("An error occurred while initializing registration. Please try again.")
+        console.error("Registration initialization error:", err)
       } finally {
         setLoading(false)
       }

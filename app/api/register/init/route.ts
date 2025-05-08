@@ -1,25 +1,14 @@
 import { NextResponse } from "next/server"
-import { db, generateRegistrationId } from "@/lib/db"
+import { createRegistration } from "@/lib/database"
 
 export async function POST() {
   try {
-    const registrationId = generateRegistrationId()
-
-    // Create a new registration
-    await db.execute(`
-      INSERT INTO registrations (registration_id, status, current_step)
-      VALUES ('${registrationId}', 'draft', 'verification')
-    `)
-
-    // Add to history
-    await db.execute(`
-      INSERT INTO registration_history (registration_id, action, details) 
-      VALUES ('${registrationId}', 'created', 'Registration initiated')
-    `)
+    // Create a new registration using the database utility function
+    const registration = await createRegistration()
 
     return NextResponse.json({
       success: true,
-      registrationId,
+      registrationId: registration.registrationId,
     })
   } catch (error) {
     console.error("Registration initialization error:", error)

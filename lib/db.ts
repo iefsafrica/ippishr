@@ -26,18 +26,37 @@ export async function generateRegistrationId(): Promise<string> {
   return `${prefix}-${timestamp}-${random}`
 }
 
+// Add better error handling to the createRegistration function
+
 // Create a new registration
 export async function createRegistration(): Promise<Registration> {
-  const registrationId = await generateRegistrationId()
+  try {
+    const registrationId = await generateRegistrationId()
 
-  const query = `
-    INSERT INTO registrations (registration_id, status, current_step)
-    VALUES ($1, 'draft', 'verification')
-    RETURNING *
-  `
+    const query = `
+      INSERT INTO registrations (registration_id, status, current_step)
+      VALUES ($1, 'draft', 'verification')
+      RETURNING *
+    `
 
-  const result = await pool.query(query, [registrationId])
-  return result.rows[0]
+    const result = await pool.query(query, [registrationId])
+
+    if (!result.rows || result.rows.length === 0) {
+      throw new Error("Failed to create registration record")
+    }
+
+    // Add to history
+    await pool.query(
+      `INSERT INTO registration_history (registration_id, action, details) 
+       VALUES ($1, 'created', 'Registration initiated')`,
+      [registrationId],
+    )
+
+    return result.rows[0]
+  } catch (error) {
+    console.error("Database error during registration creation:", error)
+    throw error
+  }
 }
 
 // Save verification data
