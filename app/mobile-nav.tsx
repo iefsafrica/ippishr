@@ -6,7 +6,7 @@ import Image from "next/image"
 import { Menu, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
-export function MobileNav() {
+export default function MobileNav() {
   const [isOpen, setIsOpen] = useState(false)
 
   return (

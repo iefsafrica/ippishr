@@ -2,7 +2,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Button } from "@/components/ui/button"
 import { CalendarDays } from "lucide-react"
 
-export function NewsSection() {
+export default function NewsSection() {
   return (
     <section id="news" className="w-full py-12 md:py-24 lg:py-32">
       <div className="container px-4 md:px-6">

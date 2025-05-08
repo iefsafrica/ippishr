@@ -4,48 +4,52 @@ import { useEffect } from "react"
 
 export default function ClientErrorHandler() {
   useEffect(() => {
-    // Create a global error boundary for the client
-    const handleGlobalError = (event: ErrorEvent) => {
-      // Log all errors for debugging
-      console.log("[ErrorHandler] Caught error:", event.error || event.message)
+    // Handle unhandled promise rejections
+    const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
+      const reason = event.reason
 
-      // Only prevent default for service worker errors
+      // Check if this is a service worker error
       if (
-        event.error &&
-        (event.error.name === "InvalidStateError" ||
-          (typeof event.error.message === "string" &&
-            (event.error.message.includes("ServiceWorker") || event.error.message.includes("service worker"))))
+        reason &&
+        (reason.name === "InvalidStateError" ||
+          (typeof reason.message === "string" &&
+            (reason.message.includes("ServiceWorker") || reason.message.includes("service worker"))))
       ) {
-        event.preventDefault()
-        event.stopPropagation()
+        console.log("Client error handler caught service worker rejection:", reason)
+        // Don't prevent default for v0 errors
+        if (!reason.message?.includes("Failed to initialize v0")) {
+          event.preventDefault()
+        }
       }
     }
 
-    // Handle unhandled promise rejections
-    const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
-      // Log all rejections for debugging
-      console.log("[ErrorHandler] Caught rejection:", event.reason)
+    // Handle runtime errors
+    const handleError = (event: ErrorEvent) => {
+      const error = event.error
 
-      // Only prevent default for service worker errors
+      // Check if this is a service worker error
       if (
-        event.reason &&
-        (event.reason.name === "InvalidStateError" ||
-          (typeof event.reason.message === "string" &&
-            (event.reason.message.includes("ServiceWorker") || event.reason.message.includes("service worker"))))
+        error &&
+        (error.name === "InvalidStateError" ||
+          (typeof error.message === "string" &&
+            (error.message.includes("ServiceWorker") || error.message.includes("service worker"))))
       ) {
-        event.preventDefault()
-        event.stopPropagation()
+        console.log("Client error handler caught service worker error:", error)
+        // Don't prevent default for v0 errors
+        if (!error.message?.includes("Failed to initialize v0")) {
+          event.preventDefault()
+        }
       }
     }
 
     // Add event listeners with capture to intercept events before they bubble
-    window.addEventListener("error", handleGlobalError, true)
     window.addEventListener("unhandledrejection", handleUnhandledRejection, true)
+    window.addEventListener("error", handleError, true)
 
     // Clean up event listeners on unmount
     return () => {
-      window.removeEventListener("error", handleGlobalError, true)
       window.removeEventListener("unhandledrejection", handleUnhandledRejection, true)
+      window.removeEventListener("error", handleError, true)
     }
   }, [])
 
