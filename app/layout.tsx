@@ -4,6 +4,7 @@ import { Inter } from "next/font/google"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import ClientErrorHandler from "./client-error-handler"
+import ServiceWorkerBlocker from "./service-worker-blocker"
 import Image from "next/image"
 import Script from "next/script"
 
@@ -41,96 +42,124 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <head>
         <Script
-          id="service-worker-error-handler"
+          id="service-worker-blocker"
           strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
             __html: `
-              // CRITICAL: Patch Promise to catch service worker registration errors
+              // Completely disable service worker functionality
               (function() {
-                // Store original Promise constructor
-                var OriginalPromise = window.Promise;
-                
-                // Create a patched Promise constructor
-                function PatchedPromise(executor) {
-                  // Wrap the executor function to catch service worker errors
-                  var wrappedExecutor = function(resolve, reject) {
-                    // Create wrapped reject function that catches service worker errors
-                    var wrappedReject = function(reason) {
-                      if (reason instanceof Error && 
-                          (reason.name === 'InvalidStateError' || reason.message.includes('ServiceWorker'))) {
-                        console.log('Caught service worker error in Promise:', reason);
-                        // Resolve with a dummy registration instead of rejecting
-                        resolve({ scope: '/', active: null, installing: null, waiting: null });
-                      } else {
-                        // Normal rejection for other errors
-                        reject(reason);
-                      }
-                    };
-                    
-                    try {
-                      // Call original executor with wrapped reject
-                      executor(resolve, wrappedReject);
-                    } catch (e) {
-                      wrappedReject(e);
-                    }
-                  };
+                // Create a mock service worker container
+                var mockServiceWorkerContainer = {
+                  // Mock register function that always resolves successfully
+                  register: function() {
+                    console.log('[ServiceWorker] Registration bypassed');
+                    return Promise.resolve({
+                      scope: '/',
+                      active: null,
+                      installing: null,
+                      waiting: null,
+                      unregister: function() { return Promise.resolve(true); },
+                      update: function() { return Promise.resolve(); },
+                      addEventListener: function() {},
+                      removeEventListener: function() {}
+                    });
+                  },
                   
-                  // Create new promise with wrapped executor
-                  return new OriginalPromise(wrappedExecutor);
+                  // Mock other methods
+                  getRegistration: function() {
+                    return Promise.resolve(null);
+                  },
+                  
+                  getRegistrations: function() {
+                    return Promise.resolve([]);
+                  },
+                  
+                  startMessages: function() {},
+                  
+                  // Add event listener methods that do nothing
+                  addEventListener: function() {},
+                  removeEventListener: function() {},
+                  
+                  // Make sure controller is null
+                  controller: null,
+                  
+                  ready: Promise.resolve({
+                    scope: '/',
+                    active: null,
+                    installing: null,
+                    waiting: null,
+                    unregister: function() { return Promise.resolve(true); },
+                    update: function() { return Promise.resolve(); }
+                  })
+                };
+                
+                // Replace the real serviceWorker with our mock if it exists
+                if (typeof navigator !== 'undefined') {
+                  try {
+                    // First try to unregister any existing service workers
+                    if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+                      navigator.serviceWorker.getRegistrations().then(function(registrations) {
+                        for (var i = 0; i < registrations.length; i++) {
+                          registrations[i].unregister().then(function() {
+                            console.log('[ServiceWorker] Unregistered successfully');
+                          }).catch(function() {
+                            console.log('[ServiceWorker] Failed to unregister, but continuing');
+                          });
+                        }
+                      }).catch(function() {
+                        console.log('[ServiceWorker] Failed to get registrations, but continuing');
+                      });
+                    }
+                    
+                    // Then replace the serviceWorker object
+                    Object.defineProperty(navigator, 'serviceWorker', {
+                      get: function() {
+                        return mockServiceWorkerContainer;
+                      },
+                      configurable: true
+                    });
+                    
+                    console.log('[ServiceWorker] Successfully disabled service worker functionality');
+                  } catch (e) {
+                    console.log('[ServiceWorker] Error while disabling:', e);
+                  }
                 }
                 
-                // Copy prototype and properties from original Promise
-                PatchedPromise.prototype = OriginalPromise.prototype;
-                PatchedPromise.all = OriginalPromise.all;
-                PatchedPromise.race = OriginalPromise.race;
-                PatchedPromise.resolve = OriginalPromise.resolve;
-                PatchedPromise.reject = OriginalPromise.reject;
-                
-                // Replace global Promise with patched version
-                window.Promise = PatchedPromise;
-                
-                // Also add global unhandled rejection handler as backup
+                // Also handle any unhandled promise rejections related to service workers
                 window.addEventListener('unhandledrejection', function(event) {
                   if (event.reason && 
-                      ((event.reason.name === 'InvalidStateError') || 
+                      (event.reason.name === 'InvalidStateError' || 
                        (typeof event.reason.message === 'string' && 
                         (event.reason.message.includes('ServiceWorker') || 
                          event.reason.message.includes('service worker'))))) {
-                    console.log('Global handler caught unhandled service worker rejection:', event.reason);
+                    console.log('[ServiceWorker] Caught unhandled rejection:', event.reason);
                     event.preventDefault();
                     event.stopPropagation();
+                    return true;
+                  }
+                }, true);
+                
+                // Handle any errors related to service workers
+                window.addEventListener('error', function(event) {
+                  if (event.error && 
+                      (event.error.name === 'InvalidStateError' || 
+                       (typeof event.error.message === 'string' && 
+                        (event.error.message.includes('ServiceWorker') || 
+                         event.error.message.includes('service worker'))))) {
+                    console.log('[ServiceWorker] Caught error event:', event.error);
+                    event.preventDefault();
+                    event.stopPropagation();
+                    return true;
                   }
                 }, true);
               })();
-              
-              // Patch navigator.serviceWorker to handle errors
-              if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
-                var originalRegister = navigator.serviceWorker.register;
-                
-                // We can't replace the function directly, but we can try to monkey patch it
-                try {
-                  navigator.serviceWorker.register = function() {
-                    return originalRegister.apply(this, arguments)
-                      .catch(function(error) {
-                        if (error.name === 'InvalidStateError' || 
-                            (error.message && error.message.includes('ServiceWorker'))) {
-                          console.log('Caught service worker registration error:', error);
-                          // Return a mock registration object instead of rejecting
-                          return { scope: '/', active: null, installing: null, waiting: null };
-                        }
-                        throw error; // Re-throw other errors
-                      });
-                  };
-                } catch (e) {
-                  console.log('Could not patch serviceWorker.register, using fallback error handling');
-                }
-              }
             `,
           }}
         />
       </head>
       <body className={inter.className}>
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
+          <ServiceWorkerBlocker />
           <ClientErrorHandler />
           {children}
           <footer className="bg-white border-t border-gray-200 py-4">
