@@ -6,7 +6,6 @@ import { AdminHeader } from "./components/admin-header"
 import { Suspense } from "react"
 import AdminLoading from "./loading"
 import GlobalPatch from "./global-patch"
-import Script from "next/script"
 
 export const metadata: Metadata = {
   title: "Admin Dashboard | IPPIS Nigeria",
@@ -21,22 +20,6 @@ export const metadata: Metadata = {
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
     <AuthProvider>
-      <Script
-        id="disable-service-worker-admin"
-        strategy="beforeInteractive"
-        dangerouslySetInnerHTML={{
-          __html: `
-            // Immediately disable service worker registration in admin
-            if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
-              // Replace with no-op function
-              navigator.serviceWorker.register = function() {
-                console.log('Service Worker registration prevented in admin');
-                return Promise.resolve({ scope: '/' });
-              };
-            }
-          `,
-        }}
-      />
       <div className="min-h-screen bg-gray-50 flex">
         {/* Apply global patches to fix initialization errors */}
         <GlobalPatch />

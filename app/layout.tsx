@@ -41,34 +41,63 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <head>
         <Script
-          id="disable-service-worker"
+          id="service-worker-error-handler"
           strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
             __html: `
-              // Immediately disable service worker registration
-              if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
-                // Store original method
-                navigator._serviceWorkerRegister = navigator.serviceWorker.register;
-                
-                // Replace with no-op function
-                navigator.serviceWorker.register = function() {
-                  console.log('Service Worker registration prevented');
-                  return Promise.resolve({ scope: '/' });
-                };
-                
-                // Also try to unregister any existing service workers
-                if (navigator.serviceWorker.getRegistrations) {
-                  navigator.serviceWorker.getRegistrations().then(function(registrations) {
-                    for(let registration of registrations) {
-                      registration.unregister();
-                      console.log('Service Worker unregistered');
-                    }
-                  });
+              // Handle service worker errors
+              window.addEventListener('error', function(event) {
+                if (event.message && (
+                  event.message.includes('service worker') || 
+                  event.message.includes('ServiceWorker')
+                )) {
+                  console.log('Suppressing service worker error:', event.message);
+                  event.preventDefault();
+                  event.stopPropagation();
+                  return true;
                 }
-                
-                // Prevent further modifications
-                Object.freeze(navigator.serviceWorker);
-              }
+              }, true);
+              
+              // Handle promise rejections
+              window.addEventListener('unhandledrejection', function(event) {
+                if (event.reason && (
+                  String(event.reason).includes('service worker') || 
+                  String(event.reason).includes('ServiceWorker')
+                )) {
+                  console.log('Suppressing service worker promise rejection:', event.reason);
+                  event.preventDefault();
+                  event.stopPropagation();
+                }
+              }, true);
+              
+              // Patch window.v0 initialization if it exists
+              var originalV0Init = null;
+              Object.defineProperty(window, 'v0', {
+                configurable: true,
+                set: function(v) {
+                  if (v && typeof v === 'object') {
+                    // Wrap any initialization methods to catch errors
+                    if (typeof v.init === 'function') {
+                      originalV0Init = v.init;
+                      v.init = function() {
+                        try {
+                          return originalV0Init.apply(this, arguments);
+                        } catch (e) {
+                          console.log('Suppressed v0 initialization error:', e);
+                          return Promise.resolve();
+                        }
+                      };
+                    }
+                  }
+                  
+                  // Actually set the value
+                  delete window.v0;
+                  window.v0 = v;
+                },
+                get: function() {
+                  return window.v0;
+                }
+              });
             `,
           }}
         />

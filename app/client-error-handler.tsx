@@ -4,45 +4,41 @@ import { useEffect } from "react"
 
 export default function ClientErrorHandler() {
   useEffect(() => {
-    // Disable service worker registration again just to be sure
-    if (typeof navigator !== "undefined" && navigator.serviceWorker) {
-      navigator.serviceWorker.register = () => {
-        console.log("Service Worker registration prevented by ClientErrorHandler")
-        return Promise.resolve({ scope: "/" })
+    // Handle service worker errors
+    const handleServiceWorkerError = (error: any) => {
+      if (
+        error &&
+        typeof error.message === "string" &&
+        (error.message.includes("ServiceWorker") || error.message.includes("service worker"))
+      ) {
+        console.log("Client error handler caught service worker error:", error)
+        return true // Prevent default handling
       }
+      return false
     }
 
     // Handle unhandled promise rejections
     const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
-      console.error("Unhandled promise rejection:", event.reason)
-
-      // Prevent the default browser behavior for service worker errors
-      if (
-        event.reason &&
-        (String(event.reason).includes("service") || String(event.reason).includes("ServiceWorker"))
-      ) {
+      if (handleServiceWorkerError(event.reason)) {
         event.preventDefault()
       }
     }
 
     // Handle runtime errors
     const handleError = (event: ErrorEvent) => {
-      console.error("Runtime error caught:", event.error)
-
-      // Prevent the default browser behavior for service worker errors
-      if (event.error && (String(event.error).includes("service") || String(event.error).includes("ServiceWorker"))) {
+      if (handleServiceWorkerError(event.error)) {
         event.preventDefault()
       }
     }
 
-    // Add event listeners
-    window.addEventListener("unhandledrejection", handleUnhandledRejection)
-    window.addEventListener("error", handleError)
+    // Add event listeners with capture to intercept events before they bubble
+    window.addEventListener("unhandledrejection", handleUnhandledRejection, true)
+    window.addEventListener("error", handleError, true)
 
     // Clean up event listeners on unmount
     return () => {
-      window.removeEventListener("unhandledrejection", handleUnhandledRejection)
-      window.removeEventListener("error", handleError)
+      window.removeEventListener("unhandledrejection", handleUnhandledRejection, true)
+      window.removeEventListener("error", handleError, true)
     }
   }, [])
 
