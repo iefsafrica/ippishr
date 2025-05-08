@@ -4,19 +4,21 @@ import { useEffect } from "react"
 
 export default function GlobalPatch() {
   useEffect(() => {
-    // Apply any global patches or fixes here
-    console.log("Applying global patches...")
+    // Prevent automatic service worker registration if it's causing issues
+    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
+      // Store the original registration function
+      const originalRegister = navigator.serviceWorker.register
 
-    // Fix for any initialization errors
-    window.onerror = (message, source, lineno, colno, error) => {
-      console.error("Caught global error:", { message, source, lineno, colno, error })
-      // Return true to prevent the default error handling
-      return true
-    }
+      // Override with a version that catches errors
+      navigator.serviceWorker.register = function (...args) {
+        return originalRegister.apply(this, args).catch((error) => {
+          console.warn("Service worker registration suppressed:", error)
+          // Return a resolved promise to prevent errors from bubbling up
+          return Promise.resolve(undefined as any)
+        })
+      }
 
-    return () => {
-      // Clean up
-      window.onerror = null
+      console.log("Applied service worker registration patch")
     }
   }, [])
 

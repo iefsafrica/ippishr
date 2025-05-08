@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
     <AuthProvider>
-      <HeadScript />
+      {/* Move HeadScript inside the main content to ensure document is ready */}
       <div className="min-h-screen bg-gray-50 flex">
         {/* Apply global patches to fix initialization errors */}
         <GlobalPatch />
@@ -34,6 +34,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </main>
         </div>
       </div>
+      {/* Place HeadScript at the end to ensure document is fully loaded */}
+      <HeadScript />
     </AuthProvider>
   )
 }

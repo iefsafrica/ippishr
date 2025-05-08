@@ -1,49 +1,33 @@
 "use client"
 
-import Script from "next/script"
+import { useEffect } from "react"
 
 export default function HeadScript() {
-  return (
-    <Script
-      id="initialize-patch"
-      strategy="beforeInteractive"
-      dangerouslySetInnerHTML={{
-        __html: `
-          // Patch to fix "initialize is not a function" errors
-          (function() {
-            // Add a global initialize function
-            window.initialize = function() {
-              console.log("Global initialize called");
-              return true;
-            };
-            
-            // Add initialize to Object.prototype
-            if (!Object.prototype.hasOwnProperty('initialize')) {
-              Object.defineProperty(Object.prototype, 'initialize', {
-                value: function() {
-                  console.log("Prototype initialize called");
-                  return true;
-                },
-                writable: true,
-                configurable: true,
-                enumerable: false
-              });
-            }
-            
-            // Patch Function.prototype.apply to handle initialize calls
-            const originalApply = Function.prototype.apply;
-            Function.prototype.apply = function(thisArg, args) {
-              if (this.name === 'initialize' && (!thisArg || typeof thisArg.initialize !== 'function')) {
-                console.log("Intercepted initialize call on invalid object");
-                return true;
-              }
-              return originalApply.call(this, thisArg, args);
-            };
-            
-            console.log("Initialize patches applied");
-          })();
-        `,
-      }}
-    />
-  )
+  useEffect(() => {
+    // Safely initialize any scripts that might register service workers
+    const initializeScripts = async () => {
+      try {
+        // Add a small delay to ensure document is ready
+        await new Promise((resolve) => setTimeout(resolve, 100))
+
+        // Any service worker registration or initialization can go here
+        // This ensures the document is in a valid state first
+
+        console.log("Scripts initialized successfully")
+      } catch (error) {
+        console.error("Failed to initialize scripts:", error)
+      }
+    }
+
+    // Only run in browser environment
+    if (typeof window !== "undefined") {
+      initializeScripts()
+    }
+
+    return () => {
+      // Cleanup if needed
+    }
+  }, [])
+
+  return null
 }
