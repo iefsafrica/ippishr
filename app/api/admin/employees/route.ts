@@ -126,12 +126,28 @@ export async function GET(request: Request) {
     `
 
     // Execute both queries in parallel
-    const [employeesResult, countResult] = await Promise.all([
-      sql.query(employeesQuery, ...params),
-      sql.query(countQuery, ...params),
-    ])
+    let employeesResult, countResult
+    try {
+      ;[employeesResult, countResult] = await Promise.all([
+        sql.query(employeesQuery, ...params),
+        sql.query(countQuery, ...params),
+      ])
 
-    const total = Number.parseInt(countResult.rows[0].total)
+      // Ensure we have valid results
+      if (!employeesResult || !employeesResult.rows) {
+        employeesResult = { rows: [] }
+      }
+
+      if (!countResult || !countResult.rows || !countResult.rows[0]) {
+        countResult = { rows: [{ total: "0" }] }
+      }
+    } catch (error) {
+      console.error("Error executing employees queries:", error)
+      employeesResult = { rows: [] }
+      countResult = { rows: [{ total: "0" }] }
+    }
+
+    const total = countResult.rows && countResult.rows[0] ? Number.parseInt(countResult.rows[0].total) : 0
     const totalPages = Math.ceil(total / limit)
 
     return NextResponse.json({

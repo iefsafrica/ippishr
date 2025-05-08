@@ -5,6 +5,8 @@ import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import ClientErrorHandler from "./client-error-handler"
 import Image from "next/image"
+import ServiceWorkerBlocker from "./service-worker-blocker"
+import GlobalErrorHandler from "./global-error-handler"
 
 // Optimize font loading with display swap
 const inter = Inter({
@@ -51,6 +53,8 @@ export default function RootLayout({
       </head>
       <body className={inter.className}>
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
+          <ServiceWorkerBlocker />
+          <GlobalErrorHandler />
           <ClientErrorHandler />
           {children}
           <footer className="bg-white border-t border-gray-200 py-4">

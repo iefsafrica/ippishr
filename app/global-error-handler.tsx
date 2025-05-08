@@ -4,29 +4,38 @@ import { useEffect } from "react"
 
 export default function GlobalErrorHandler() {
   useEffect(() => {
-    // Create a global error handler for the entire application
-    const originalOnError = window.onerror
-    window.onerror = function (message, source, lineno, colno, error) {
+    // Add a global error handler for service worker related errors
+    const handleServiceWorkerError = (event: Event) => {
+      const error = (event as ErrorEvent).error || (event as any).reason
+
       // Check if this is a service worker related error
       if (
-        message &&
-        typeof message === "string" &&
-        (message.includes("ServiceWorker") || message.includes("service worker"))
+        error &&
+        (error.name === "InvalidStateError" ||
+          (typeof error.message === "string" &&
+            (error.message.includes("ServiceWorker") ||
+              error.message.includes("service worker") ||
+              error.message.includes("Failed to register"))))
       ) {
-        console.log("Global error handler caught service worker error:", message)
-        return true // Prevent default handling
-      }
+        // Prevent the error from propagating
+        event.preventDefault()
+        event.stopPropagation()
 
-      // Fall back to original handler
-      if (originalOnError) {
-        return originalOnError.call(this, message, source, lineno, colno, error)
+        // Log the error silently (for debugging only)
+        console.debug("[ServiceWorker] Prevented error:", error.message)
+        return true
       }
       return false
     }
 
+    // Add event listeners for both error types
+    window.addEventListener("error", handleServiceWorkerError, true)
+    window.addEventListener("unhandledrejection", handleServiceWorkerError, true)
+
+    // Clean up on unmount
     return () => {
-      // Restore original handler
-      window.onerror = originalOnError
+      window.removeEventListener("error", handleServiceWorkerError, true)
+      window.removeEventListener("unhandledrejection", handleServiceWorkerError, true)
     }
   }, [])
 

@@ -5,12 +5,27 @@ import { useEffect } from "react"
 export default function ServiceWorkerBlocker() {
   useEffect(() => {
     // This runs in the client after hydration
-    if (typeof navigator !== "undefined" && navigator.serviceWorker) {
+    if (typeof window !== "undefined" && typeof navigator !== "undefined") {
       try {
+        // Immediately unregister any existing service workers
+        if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+          navigator.serviceWorker
+            .getRegistrations()
+            .then((registrations) => {
+              for (const registration of registrations) {
+                registration.unregister().catch(() => {
+                  // Silently continue if unregister fails
+                })
+              }
+            })
+            .catch(() => {
+              // Silently continue if getting registrations fails
+            })
+        }
+
         // Create a completely mocked serviceWorker object
         const mockServiceWorker = {
           register: () => {
-            console.log("[ServiceWorker] Client registration bypassed")
             return Promise.resolve({
               scope: "/",
               active: null,
@@ -38,58 +53,47 @@ export default function ServiceWorkerBlocker() {
           }),
         }
 
-        // Unregister any existing service workers
-        if (navigator.serviceWorker.getRegistrations) {
-          navigator.serviceWorker
-            .getRegistrations()
-            .then((registrations) => {
-              for (const registration of registrations) {
-                registration
-                  .unregister()
-                  .then(() => console.log("[ServiceWorker] Unregistered successfully"))
-                  .catch(() => console.log("[ServiceWorker] Failed to unregister, but continuing"))
-              }
-            })
-            .catch(() => console.log("[ServiceWorker] Failed to get registrations, but continuing"))
+        // Replace the serviceWorker object with our mock
+        if (navigator.serviceWorker) {
+          Object.defineProperty(navigator, "serviceWorker", {
+            value: mockServiceWorker,
+            writable: false,
+            configurable: true,
+          })
         }
 
-        // Replace the serviceWorker object with our mock
-        // This is a more aggressive approach that completely replaces the object
-        Object.defineProperty(navigator, "serviceWorker", {
-          value: mockServiceWorker,
-          writable: false,
-          configurable: true,
-        })
+        // Prevent any service worker registration attempts
+        const originalRegister = window.navigator.serviceWorker?.register
+        if (originalRegister) {
+          window.navigator.serviceWorker.register = function mockRegister() {
+            return Promise.resolve({
+              scope: "/",
+              unregister: () => Promise.resolve(true),
+              update: () => Promise.resolve(),
+              addEventListener: () => {},
+              removeEventListener: () => {},
+            })
+          }
+        }
 
-        console.log("[ServiceWorker] Successfully disabled service worker functionality in client")
+        // Prevent service worker message events
+        window.addEventListener(
+          "message",
+          (event) => {
+            if (
+              event.data &&
+              (event.data.type === "SKIP_WAITING" ||
+                event.data.type === "WAITING_SKIP" ||
+                (typeof event.data === "object" && "source" in event.data && event.data.source === "service-worker"))
+            ) {
+              event.stopImmediatePropagation()
+            }
+          },
+          true,
+        )
       } catch (e) {
-        console.log("[ServiceWorker] Error while disabling in client:", e)
+        // Silently continue if our prevention fails
       }
-    }
-
-    // Add a global error handler for any service worker related errors that might still occur
-    const handleServiceWorkerError = (event: Event) => {
-      const error = (event as ErrorEvent).error || (event as PromiseRejectionEvent).reason
-
-      if (
-        error &&
-        (error.name === "InvalidStateError" ||
-          (typeof error.message === "string" &&
-            (error.message.includes("ServiceWorker") || error.message.includes("service worker"))))
-      ) {
-        console.log("[ServiceWorker] Caught error in client handler:", error)
-        event.preventDefault()
-        event.stopPropagation()
-        return true
-      }
-    }
-
-    window.addEventListener("error", handleServiceWorkerError, true)
-    window.addEventListener("unhandledrejection", handleServiceWorkerError, true)
-
-    return () => {
-      window.removeEventListener("error", handleServiceWorkerError, true)
-      window.removeEventListener("unhandledrejection", handleServiceWorkerError, true)
     }
   }, [])
 
