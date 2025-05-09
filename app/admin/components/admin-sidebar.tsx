@@ -40,6 +40,7 @@ import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 import { useMobile } from "@/hooks/use-mobile"
+import { Badge } from "@/components/ui/badge"
 
 export function AdminSidebar() {
   const pathname = usePathname()
@@ -49,6 +50,21 @@ export function AdminSidebar() {
   const [performanceOpen, setPerformanceOpen] = useState(false)
   const [timesheetsOpen, setTimesheetsOpen] = useState(false)
   const [hrReportsOpen, setHrReportsOpen] = useState(false)
+
+  // Define which features are implemented and which are coming soon
+  const comingSoonFeatures = [
+    "/admin/recruitment",
+    "/admin/training",
+    "/admin/events-meetings",
+    "/admin/payroll",
+    "/admin/project-management",
+    "/admin/support-tickets",
+    "/admin/finance",
+    "/admin/assets",
+    "/admin/file-manager",
+  ]
+
+  const isComingSoon = (path: string) => comingSoonFeatures.includes(path)
 
   const navItems = [
     {
@@ -236,46 +252,55 @@ export function AdminSidebar() {
       title: "Recruitment",
       href: "/admin/recruitment",
       icon: UserPlus,
+      comingSoon: true,
     },
     {
       title: "Training",
       href: "/admin/training",
       icon: GraduationCap,
+      comingSoon: true,
     },
     {
       title: "Events & Meetings",
       href: "/admin/events-meetings",
       icon: CalendarClock,
+      comingSoon: true,
     },
     {
       title: "Payroll",
       href: "/admin/payroll",
       icon: DollarSign,
+      comingSoon: true,
     },
     {
       title: "Project Management",
       href: "/admin/project-management",
       icon: FolderKanban,
+      comingSoon: true,
     },
     {
       title: "Support Tickets",
       href: "/admin/support-tickets",
       icon: LifeBuoy,
+      comingSoon: true,
     },
     {
       title: "Finance",
       href: "/admin/finance",
       icon: Wallet,
+      comingSoon: true,
     },
     {
       title: "Assets",
       href: "/admin/assets",
       icon: Package,
+      comingSoon: true,
     },
     {
       title: "File Manager",
       href: "/admin/file-manager",
       icon: FolderOpen,
+      comingSoon: true,
     },
     {
       title: "Diagnostics",
@@ -368,11 +393,34 @@ export function AdminSidebar() {
                         )}
                       >
                         <item.icon className={cn("h-5 w-5", isActive ? "text-green-800" : "text-black")} />
-                        {!collapsed && <span className="ml-3">{item.title}</span>}
+                        {!collapsed && (
+                          <div className="ml-3 flex items-center justify-between w-full">
+                            <span>{item.title}</span>
+                            {item.comingSoon && (
+                              <Badge
+                                variant="outline"
+                                className="ml-2 text-xs bg-amber-50 text-amber-700 border-amber-200"
+                              >
+                                Soon
+                              </Badge>
+                            )}
+                          </div>
+                        )}
                       </Link>
                     )}
                   </TooltipTrigger>
-                  {collapsed && <TooltipContent side="right">{item.title}</TooltipContent>}
+                  {collapsed && (
+                    <TooltipContent side="right">
+                      <div className="flex items-center">
+                        {item.title}
+                        {item.comingSoon && (
+                          <Badge variant="outline" className="ml-2 text-xs bg-amber-50 text-amber-700 border-amber-200">
+                            Soon
+                          </Badge>
+                        )}
+                      </div>
+                    </TooltipContent>
+                  )}
                 </Tooltip>
 
                 {/* Render sub-items if this is a dropdown and it's open */}
@@ -380,6 +428,8 @@ export function AdminSidebar() {
                   <div className="ml-6 mt-1 space-y-1">
                     {item.subItems?.map((subItem) => {
                       const isSubItemActive = pathname === subItem.href
+                      const isSubItemComingSoon = isComingSoon(subItem.href)
+
                       return (
                         <Link
                           key={subItem.title}
@@ -391,7 +441,17 @@ export function AdminSidebar() {
                               : "text-black hover:bg-gray-100 hover:text-green-800",
                           )}
                         >
-                          <span>{subItem.title}</span>
+                          <div className="flex items-center justify-between w-full">
+                            <span>{subItem.title}</span>
+                            {isSubItemComingSoon && (
+                              <Badge
+                                variant="outline"
+                                className="ml-2 text-xs bg-amber-50 text-amber-700 border-amber-200"
+                              >
+                                Soon
+                              </Badge>
+                            )}
+                          </div>
                         </Link>
                       )
                     })}
