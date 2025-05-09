@@ -4,28 +4,23 @@ import { useEffect } from "react"
 
 export default function GlobalPatch() {
   useEffect(() => {
-    // Apply global patches or polyfills here
-    // This is useful for fixing browser inconsistencies or adding missing functionality
+    // Prevent automatic service worker registration if it's causing issues
+    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
+      // Store the original registration function
+      const originalRegister = navigator.serviceWorker.register
 
-    // Example: Add a polyfill for older browsers
-    if (!window.requestIdleCallback) {
-      window.requestIdleCallback = (callback) =>
-        setTimeout(() => {
-          const start = Date.now()
-          callback({
-            didTimeout: false,
-            timeRemaining: () => Math.max(0, 50 - (Date.now() - start)),
-          })
-        }, 1)
+      // Override with a version that catches errors
+      navigator.serviceWorker.register = function (...args) {
+        return originalRegister.apply(this, args).catch((error) => {
+          console.warn("Service worker registration suppressed:", error)
+          // Return a resolved promise to prevent errors from bubbling up
+          return Promise.resolve(undefined as any)
+        })
+      }
+
+      console.log("Applied service worker registration patch")
     }
-
-    // Example: Add global error handling
-    window.addEventListener("error", (event) => {
-      console.error("Global error caught:", event.error)
-      // You could send this to an error reporting service
-    })
   }, [])
 
-  // This component doesn't render anything
   return null
 }

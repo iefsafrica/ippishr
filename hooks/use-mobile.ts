@@ -2,31 +2,25 @@
 
 import { useState, useEffect } from "react"
 
-export function useMobile(breakpoint = 768): boolean {
+export function useMobile() {
   const [isMobile, setIsMobile] = useState(false)
 
   useEffect(() => {
-    // Check if window is defined (browser environment)
-    if (typeof window === "undefined") {
-      return
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 768) // Adjust breakpoint as needed
     }
 
-    // Function to update state based on window width
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < breakpoint)
-    }
+    // Set initial value
+    handleResize()
 
-    // Initial check
-    checkMobile()
+    // Listen for window resize events
+    window.addEventListener("resize", handleResize)
 
-    // Add event listener for window resize
-    window.addEventListener("resize", checkMobile)
-
-    // Clean up event listener on component unmount
+    // Remove event listener on cleanup
     return () => {
-      window.removeEventListener("resize", checkMobile)
+      window.removeEventListener("resize", handleResize)
     }
-  }, [breakpoint])
+  }, [])
 
   return isMobile
 }

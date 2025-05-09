@@ -1,89 +1,185 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts"
+import { useEffect, useRef, useState } from "react"
+import { Skeleton } from "@/components/ui/skeleton"
 
 interface ChartData {
   labels: string[]
   datasets: {
     label: string
     data: number[]
-    borderColor: string
-    backgroundColor: string
   }[]
 }
 
 interface DashboardChartProps {
-  data: ChartData
+  data: ChartData | null
 }
 
-export default function DashboardChart({ data }: DashboardChartProps) {
-  const [chartData, setChartData] = useState<any[]>([])
+export function DashboardChart({ data }: DashboardChartProps) {
+  const chartRef = useRef<HTMLCanvasElement>(null)
+  const chartInstance = useRef<any>(null)
   const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    try {
-      // Transform the data format for recharts
-      const transformedData = data.labels.map((label, index) => {
-        const dataPoint: any = { name: label }
-        data.datasets.forEach((dataset) => {
-          dataPoint[dataset.label] = dataset.data[index]
-        })
-        return dataPoint
-      })
+    let chartId: string | null = null
 
-      setChartData(transformedData)
-    } catch (err) {
-      console.error("Error transforming chart data:", err)
-      setError("Failed to load chart data")
+    const createChart = async () => {
+      // Only proceed if we have data and a canvas reference
+      if (!data || !chartRef.current) {
+        setLoading(false)
+        return
+      }
+
+      const ctx = chartRef.current.getContext("2d")
+      if (!ctx) {
+        setError("Could not get canvas context")
+        setLoading(false)
+        return
+      }
+
+      try {
+        // Ensure any existing chart is destroyed first
+        if (chartInstance.current) {
+          chartInstance.current.destroy()
+          chartInstance.current = null
+        }
+
+        // Wait a small amount of time to ensure cleanup is complete
+        await new Promise((resolve) => setTimeout(resolve, 50))
+
+        // Generate a unique ID for this chart instance
+        chartId = `chart-${Math.random().toString(36).substring(2, 9)}`
+
+        // Dynamically import Chart.js
+        const ChartModule = await import("chart.js/auto")
+        const Chart = ChartModule.default
+
+        // Create new chart with safe defaults
+        chartInstance.current = new Chart(ctx, {
+          type: "line",
+          data: {
+            labels: data.labels || ["Jan", "Feb", "Mar", "Apr", "May", "Jun"],
+            datasets: data.datasets.map((dataset, index) => ({
+              label: dataset.label || `Dataset ${index + 1}`,
+              data: dataset.data || [0, 0, 0, 0, 0, 0],
+              borderColor: index === 0 ? "rgb(59, 130, 246)" : "rgb(99, 102, 241)",
+              backgroundColor: index === 0 ? "rgba(59, 130, 246, 0.1)" : "rgba(99, 102, 241, 0.1)",
+              borderWidth: 2,
+              tension: 0.3,
+              fill: true,
+            })),
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                display: true,
+                position: "top",
+                labels: {
+                  color: "#000000",
+                  font: {
+                    weight: "bold",
+                  },
+                },
+              },
+              tooltip: {
+                mode: "index",
+                intersect: false,
+              },
+            },
+            scales: {
+              x: {
+                grid: {
+                  display: false,
+                },
+                ticks: {
+                  color: "#000000",
+                },
+              },
+              y: {
+                beginAtZero: true,
+                grid: {
+                  color: "rgba(0, 0, 0, 0.05)",
+                },
+                ticks: {
+                  precision: 0,
+                  color: "#000000",
+                },
+              },
+            },
+          },
+        })
+
+        setLoading(false)
+      } catch (error) {
+        console.error("Error initializing chart:", error)
+        setError("Failed to initialize chart")
+        setLoading(false)
+
+        // Create a fallback display
+        if (ctx) {
+          ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
+          ctx.font = "14px Arial"
+          ctx.fillStyle = "#000000"
+          ctx.textAlign = "center"
+          ctx.fillText("Chart could not be loaded", ctx.canvas.width / 2, ctx.canvas.height / 2)
+        }
+      }
+    }
+
+    // Create the chart
+    createChart()
+
+    // Clean up function
+    return () => {
+      if (chartInstance.current) {
+        try {
+          chartInstance.current.destroy()
+          chartInstance.current = null
+        } catch (error) {
+          console.error("Error destroying chart:", error)
+        }
+      }
+
+      // Unregister the chart ID if it was created
+      if (chartId) {
+        try {
+          const ChartModule = require("chart.js/auto")
+          const Chart = ChartModule.default
+          Chart.unregister(chartId)
+        } catch (error) {
+          // Ignore errors during cleanup
+        }
+      }
     }
   }, [data])
 
-  if (error) {
+  if (loading) {
     return (
-      <div className="flex items-center justify-center h-64 bg-gray-50 rounded-md border border-gray-200">
-        <p className="text-gray-500">Unable to load chart data. Please try again later.</p>
+      <div className="h-[300px] flex items-center justify-center">
+        <Skeleton className="h-[250px] w-full" />
       </div>
     )
   }
 
-  if (chartData.length === 0) {
+  if (error) {
     return (
-      <div className="flex items-center justify-center h-64 bg-gray-50 rounded-md border border-gray-200">
-        <p className="text-gray-500">Loading chart data...</p>
+      <div className="h-[300px] flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-red-500 font-medium">{error}</p>
+          <p className="text-sm text-gray-500 mt-2">Please try refreshing the page</p>
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="h-[300px] w-full">
-      <ResponsiveContainer width="100%" height="100%">
-        <LineChart
-          data={chartData}
-          margin={{
-            top: 5,
-            right: 30,
-            left: 20,
-            bottom: 5,
-          }}
-        >
-          <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-          <XAxis dataKey="name" stroke="#888888" fontSize={12} />
-          <YAxis stroke="#888888" fontSize={12} />
-          <Tooltip />
-          <Legend />
-          {data.datasets.map((dataset, index) => (
-            <Line
-              key={index}
-              type="monotone"
-              dataKey={dataset.label}
-              stroke={dataset.borderColor}
-              activeDot={{ r: 8 }}
-              strokeWidth={2}
-            />
-          ))}
-        </LineChart>
-      </ResponsiveContainer>
+    <div className="h-[300px]">
+      <div key={data ? JSON.stringify(data) : "loading"} className="h-full w-full">
+        <canvas ref={chartRef} />
+      </div>
     </div>
   )
 }

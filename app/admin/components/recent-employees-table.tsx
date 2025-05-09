@@ -1,149 +1,291 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { AlertCircle } from "lucide-react"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { useState } from "react"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { CheckCircle, Clock, AlertTriangle, Loader2, RefreshCw } from "lucide-react"
+import { useToast } from "@/components/ui/use-toast"
+import { CommentDialog } from "./comment-dialog"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 
-// Default employees to show immediately
-const defaultEmployees = [
-  {
-    id: 1,
-    name: "John Doe",
-    email: "john.doe@example.com",
-    department: "Finance",
-    status: "Active",
-    joinDate: "2023-05-15",
-  },
-  {
-    id: 2,
-    name: "Jane Smith",
-    email: "jane.smith@example.com",
-    department: "Human Resources",
-    status: "Active",
-    joinDate: "2023-05-18",
-  },
-  {
-    id: 3,
-    name: "Michael Johnson",
-    email: "michael.johnson@example.com",
-    department: "Information Technology",
-    status: "Pending",
-    joinDate: "2023-05-20",
-  },
-  {
-    id: 4,
-    name: "Sarah Williams",
-    email: "sarah.williams@example.com",
-    department: "Operations",
-    status: "Active",
-    joinDate: "2023-05-22",
-  },
-  {
-    id: 5,
-    name: "Robert Brown",
-    email: "robert.brown@example.com",
-    department: "Marketing",
-    status: "Inactive",
-    joinDate: "2023-05-25",
-  },
-]
+interface Employee {
+  id: string
+  name: string
+  email: string
+  department: string
+  status: string
+  date?: string
+}
 
-export default function RecentEmployeesTable() {
-  const [employees, setEmployees] = useState(defaultEmployees)
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+interface RecentEmployeesTableProps {
+  data: Employee[]
+}
 
-  useEffect(() => {
-    const fetchRecentEmployees = async () => {
-      setIsLoading(true)
-      setError(null)
+export function RecentEmployeesTable({ data }: RecentEmployeesTableProps) {
+  const [employees, setEmployees] = useState<Employee[]>(data || [])
+  const [loading, setLoading] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
+  const [showApproveDialog, setShowApproveDialog] = useState(false)
+  const [showRejectDialog, setShowRejectDialog] = useState(false)
+  const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null)
+  const { toast } = useToast()
 
-      try {
-        const response = await fetch("/api/admin/dashboard/recent")
-        if (!response.ok) {
-          throw new Error("Failed to fetch recent employees")
-        }
+  const loadEmployees = async (type = "recent") => {
+    setLoading(true)
+    try {
+      const endpoint = `/api/admin/dashboard/recent?type=${type}&limit=10`
+      const response = await fetch(endpoint)
 
-        const data = await response.json()
-        setEmployees(data)
-      } catch (err) {
-        console.error("Error fetching recent employees:", err)
-        // Don't set error state - we'll use default employees instead
-      } finally {
-        setIsLoading(false)
+      if (!response.ok) {
+        throw new Error(`Failed to fetch employees: ${response.status}`)
       }
+
+      const data = await response.json()
+
+      if (data.success && data.data) {
+        setEmployees(data.data)
+      } else {
+        throw new Error(data.error || "Failed to fetch employees")
+      }
+    } catch (error) {
+      console.error("Failed to load employees:", error)
+      toast({
+        title: "Error",
+        description: "Failed to load employees. Please try again.",
+        variant: "destructive",
+      })
+    } finally {
+      setLoading(false)
+      setRefreshing(false)
     }
+  }
 
-    fetchRecentEmployees()
-  }, [])
+  // Handle manual refresh
+  const handleRefresh = async () => {
+    setRefreshing(true)
+    const type = employees.some((emp) => emp.status === "pending_approval") ? "pending" : "recent"
+    await loadEmployees(type)
+    setRefreshing(false)
 
-  const formatDate = (dateString: string) => {
-    const options: Intl.DateTimeFormatOptions = { year: "numeric", month: "short", day: "numeric" }
-    return new Date(dateString).toLocaleDateString("en-US", options)
+    toast({
+      title: "Refreshed",
+      description: "Employee data has been refreshed.",
+    })
+  }
+
+  // Handle opening the approve dialog
+  const handleOpenApproveDialog = (employee: Employee) => {
+    setSelectedEmployee(employee)
+    setShowApproveDialog(true)
+  }
+
+  // Handle opening the reject dialog
+  const handleOpenRejectDialog = (employee: Employee) => {
+    setSelectedEmployee(employee)
+    setShowRejectDialog(true)
+  }
+
+  // Handle approving a pending employee with comment
+  const handleApprove = async (comment: string) => {
+    if (!selectedEmployee) return
+
+    try {
+      const response = await fetch(`/api/admin/pending/${selectedEmployee.id}/approve`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ comment }),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || "Failed to approve employee")
+      }
+
+      // Refresh the list
+      const type = employees.some((emp) => emp.status === "pending_approval") ? "pending" : "recent"
+      await loadEmployees(type)
+
+      toast({
+        title: "Success",
+        description: `${selectedEmployee.name} has been approved successfully.`,
+      })
+    } catch (error) {
+      console.error("Failed to approve employee:", error)
+      toast({
+        title: "Error",
+        description: "Failed to approve employee. Please try again.",
+        variant: "destructive",
+      })
+      throw error // Re-throw to be caught by the CommentDialog
+    }
+  }
+
+  // Handle rejecting a pending employee with comment
+  const handleReject = async (comment: string) => {
+    if (!selectedEmployee) return
+
+    try {
+      const response = await fetch(`/api/admin/pending/${selectedEmployee.id}/reject`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ comment }),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || "Failed to reject employee")
+      }
+
+      // Refresh the list
+      const type = employees.some((emp) => emp.status === "pending_approval") ? "pending" : "recent"
+      await loadEmployees(type)
+
+      toast({
+        title: "Success",
+        description: `${selectedEmployee.name} has been rejected.`,
+      })
+    } catch (error) {
+      console.error("Failed to reject employee:", error)
+      toast({
+        title: "Error",
+        description: "Failed to reject employee. Please try again.",
+        variant: "destructive",
+      })
+      throw error // Re-throw to be caught by the CommentDialog
+    }
   }
 
   const getStatusBadge = (status: string) => {
-    switch (status.toLowerCase()) {
+    switch (status) {
       case "active":
-        return <Badge className="bg-green-100 text-green-800 hover:bg-green-100">Active</Badge>
+        return (
+          <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+            <CheckCircle className="h-3 w-3 mr-1" /> Active
+          </Badge>
+        )
       case "pending":
-        return <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100">Pending</Badge>
+      case "pending_approval":
+        return (
+          <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">
+            <Clock className="h-3 w-3 mr-1" /> Pending
+          </Badge>
+        )
+      case "document_verification":
+        return (
+          <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+            <Clock className="h-3 w-3 mr-1" /> Verification
+          </Badge>
+        )
       case "inactive":
-        return <Badge className="bg-gray-100 text-gray-800 hover:bg-gray-100">Inactive</Badge>
+        return (
+          <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200">
+            <AlertTriangle className="h-3 w-3 mr-1" /> Inactive
+          </Badge>
+        )
       default:
-        return <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100">{status}</Badge>
+        return null
     }
   }
 
-  if (isLoading && employees.length === 0) {
-    return (
-      <div className="animate-pulse space-y-4">
-        <div className="h-10 bg-gray-200 rounded"></div>
-        {[1, 2, 3, 4, 5].map((i) => (
-          <div key={i} className="h-12 bg-gray-200 rounded"></div>
-        ))}
-      </div>
-    )
+  const getStatusColor = (status: string) => {
+    switch (status.toLowerCase()) {
+      case "active":
+        return "bg-green-100 text-green-800 hover:bg-green-200"
+      case "pending":
+        return "bg-yellow-100 text-yellow-800 hover:bg-yellow-200"
+      case "inactive":
+        return "bg-gray-100 text-gray-800 hover:bg-gray-200"
+      case "suspended":
+        return "bg-red-100 text-red-800 hover:bg-red-200"
+      default:
+        return "bg-blue-100 text-blue-800 hover:bg-blue-200"
+    }
   }
 
-  if (error && employees.length === 0) {
-    return (
-      <div className="text-center py-4">
-        <AlertCircle className="h-5 w-5 text-red-500 mx-auto mb-2" />
-        <p className="text-sm text-red-500">{error}</p>
-        <p className="text-xs text-gray-500 mt-1">Please try again later</p>
-      </div>
-    )
+  // If no data, show a message
+  if (!data || data.length === 0) {
+    return <div className="text-center py-4 text-black font-medium">No recent employees</div>
   }
 
   return (
-    <div className="rounded-md border">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Name</TableHead>
-            <TableHead>Department</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead>Join Date</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {employees.map((employee) => (
-            <TableRow key={employee.id}>
-              <TableCell className="font-medium">
-                <div>
-                  {employee.name}
-                  <div className="text-xs text-gray-500">{employee.email}</div>
-                </div>
-              </TableCell>
-              <TableCell>{employee.department}</TableCell>
-              <TableCell>{getStatusBadge(employee.status)}</TableCell>
-              <TableCell>{formatDate(employee.joinDate)}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+    <>
+      <div className="overflow-x-auto">
+        <div className="flex justify-end mb-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleRefresh}
+            disabled={refreshing || loading}
+            className="text-xs"
+          >
+            {refreshing ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : <RefreshCw className="h-3 w-3 mr-1" />}
+            Refresh
+          </Button>
+        </div>
+
+        {loading ? (
+          <div className="flex justify-center items-center h-[200px]">
+            <Loader2 className="h-6 w-6 text-gray-500 animate-spin mr-2" />
+            <span>Loading...</span>
+          </div>
+        ) : (
+          <div className="rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="text-black font-bold">Name</TableHead>
+                  <TableHead className="text-black font-bold">Department</TableHead>
+                  <TableHead className="text-black font-bold">Status</TableHead>
+                  <TableHead className="text-black font-bold">Date</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {data.map((employee) => (
+                  <TableRow key={employee.id}>
+                    <TableCell className="font-medium text-black">
+                      <div>
+                        <div className="font-bold">{employee.name}</div>
+                        <div className="text-xs">{employee.email}</div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-black">{employee.department}</TableCell>
+                    <TableCell>
+                      <Badge className={`${getStatusColor(employee.status)} font-medium`}>{employee.status}</Badge>
+                    </TableCell>
+                    <TableCell className="text-black">{employee.date}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </div>
+
+      {/* Approve Dialog */}
+      <CommentDialog
+        isOpen={showApproveDialog}
+        onClose={() => setShowApproveDialog(false)}
+        onSubmit={handleApprove}
+        title="Approve Employee"
+        description={`Are you sure you want to approve ${selectedEmployee?.name}? This will move them to the active employees list.`}
+        type="approve"
+        entityName={selectedEmployee?.name || ""}
+      />
+
+      {/* Reject Dialog */}
+      <CommentDialog
+        isOpen={showRejectDialog}
+        onClose={() => setShowRejectDialog(false)}
+        onSubmit={handleReject}
+        title="Reject Employee"
+        description={`Are you sure you want to reject ${selectedEmployee?.name}? Please provide a reason for rejection.`}
+        type="reject"
+        entityName={selectedEmployee?.name || ""}
+      />
+    </>
   )
 }

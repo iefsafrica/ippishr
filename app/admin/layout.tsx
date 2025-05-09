@@ -1,40 +1,53 @@
-"use client"
-
-import { usePathname } from "next/navigation"
-import type { ReactNode } from "react"
-import AdminSidebar from "./components/admin-sidebar"
-import AdminHeader from "./components/admin-header"
-import { Toaster } from "@/components/ui/toaster"
-import ClientInitializer from "./client-initializer"
+import type React from "react"
+import type { Metadata } from "next"
+import { AuthProvider } from "@/lib/auth-context"
+import { AdminSidebar } from "./components/admin-sidebar"
+import { AdminHeader } from "./components/admin-header"
+import { Suspense } from "react"
+import AdminLoading from "./loading"
 import GlobalPatch from "./global-patch"
-import HeadScript from "./head-script"
 
-// Auth pages that should not show the admin layout
-const authPages = ["/admin/login", "/admin/forgot-password"]
+export const metadata: Metadata = {
+  title: "Admin Dashboard | IPPIS Nigeria",
+  description: "Administrative dashboard for the Integrated Personnel and Payroll Information System",
+  icons: {
+    icon: "/favicon.ico",
+    shortcut: "/favicon.ico",
+    apple: "/favicon.ico",
+  },
+}
 
-export default function AdminLayout({ children }: { children: ReactNode }) {
-  const pathname = usePathname()
-  const isAuthPage = authPages.includes(pathname)
+export default function AdminLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  // Check if the current URL is the login page
+  // This is a client-side check that will be properly handled during rendering
+  const isLoginPage =
+    typeof window !== "undefined" &&
+    (window.location.pathname === "/admin/login" || window.location.pathname === "/admin/forgot-password")
 
+  // If it's the login page, just render the children without the admin layout
+  if (isLoginPage) {
+    return <>{children}</>
+  }
+
+  // Otherwise, render the full admin layout with sidebar
   return (
-    <>
-      <HeadScript />
-      <GlobalPatch />
-      <ClientInitializer />
-      <div className="min-h-screen bg-gray-50">
-        {isAuthPage ? (
-          <>{children}</>
-        ) : (
-          <div className="flex h-screen overflow-hidden">
-            <AdminSidebar />
-            <div className="flex flex-col flex-1 overflow-x-hidden">
-              <AdminHeader />
-              <main className="flex-1 overflow-y-auto p-4 md:p-6 bg-gray-50">{children}</main>
-            </div>
-          </div>
-        )}
+    <AuthProvider>
+      <div className="min-h-screen bg-gray-50 flex">
+        {/* Apply global patches to fix initialization errors */}
+        <GlobalPatch />
+
+        <AdminSidebar />
+        <div className="flex-1 flex flex-col">
+          <AdminHeader />
+          <main className="flex-1 p-6 overflow-y-auto">
+            <Suspense fallback={<AdminLoading />}>{children}</Suspense>
+          </main>
+        </div>
       </div>
-      <Toaster />
-    </>
+    </AuthProvider>
   )
 }

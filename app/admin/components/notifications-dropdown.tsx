@@ -1,120 +1,139 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Bell } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Badge } from "@/components/ui/badge"
+import { NotificationItem } from "./notification-item"
 
-// Sample notifications data
-const sampleNotifications = [
-  {
-    id: 1,
-    title: "New Employee Registration",
-    description: "John Doe has submitted a new registration",
-    time: "2 hours ago",
-    read: false,
-  },
-  {
-    id: 2,
-    title: "Document Verification Required",
-    description: "5 new documents need verification",
-    time: "3 hours ago",
-    read: false,
-  },
-  {
-    id: 3,
-    title: "System Update",
-    description: "System will undergo maintenance tonight",
-    time: "5 hours ago",
-    read: true,
-  },
-  {
-    id: 4,
-    title: "Payroll Processing Complete",
-    description: "May 2023 payroll has been processed",
-    time: "1 day ago",
-    read: true,
-  },
-]
+// Define a simple notification type for now
+type Notification = {
+  id: string
+  title: string
+  message: string
+  type: string
+  read: boolean
+  createdAt: string
+}
 
-export default function NotificationsDropdown() {
-  const [notifications, setNotifications] = useState(sampleNotifications)
-  const [open, setOpen] = useState(false)
+export function NotificationsDropdown() {
+  const [notifications, setNotifications] = useState<Notification[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
-  const unreadCount = notifications.filter((notification) => !notification.read).length
+  // Count unread notifications
+  const unreadCount = notifications.filter((n) => !n.read).length
 
-  const markAllAsRead = () => {
-    setNotifications(
-      notifications.map((notification) => ({
-        ...notification,
-        read: true,
-      })),
-    )
+  // Fetch notifications
+  useEffect(() => {
+    const fetchNotifications = async () => {
+      try {
+        setLoading(true)
+        // For now, just use mock data
+        // In a real implementation, this would be an API call
+        const mockNotifications: Notification[] = [
+          {
+            id: "1",
+            title: "New Registration",
+            message: "A new employee has registered",
+            type: "registration",
+            read: false,
+            createdAt: new Date().toISOString(),
+          },
+          {
+            id: "2",
+            title: "Document Uploaded",
+            message: "New documents have been uploaded",
+            type: "document",
+            read: true,
+            createdAt: new Date(Date.now() - 3600000).toISOString(),
+          },
+        ]
+
+        setNotifications(mockNotifications)
+        setError(null)
+      } catch (err) {
+        console.error("Error fetching notifications:", err)
+        setError("Failed to load notifications")
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchNotifications()
+  }, [])
+
+  // Mark a notification as read
+  const markAsRead = async (id: string) => {
+    try {
+      // In a real implementation, this would be an API call
+      setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)))
+    } catch (err) {
+      console.error("Error marking notification as read:", err)
+    }
   }
 
-  const markAsRead = (id: number) => {
-    setNotifications(
-      notifications.map((notification) => (notification.id === id ? { ...notification, read: true } : notification)),
-    )
+  // Mark all notifications as read
+  const markAllAsRead = async () => {
+    try {
+      // In a real implementation, this would be an API call
+      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
+    } catch (err) {
+      console.error("Error marking all notifications as read:", err)
+    }
   }
 
   return (
-    <DropdownMenu open={open} onOpenChange={setOpen}>
+    <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="relative">
-          <Bell className="h-5 w-5" />
+          <Bell className="h-5 w-5 text-black" />
           {unreadCount > 0 && (
-            <Badge
-              className="absolute -top-1 -right-1 h-5 w-5 rounded-full p-0 flex items-center justify-center bg-red-500 text-white"
-              variant="destructive"
-            >
+            <span className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-medium text-white">
               {unreadCount}
-            </Badge>
+            </span>
           )}
           <span className="sr-only">Notifications</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80">
         <DropdownMenuLabel className="flex items-center justify-between">
-          <span>Notifications</span>
+          <span className="text-black font-bold">Notifications</span>
           {unreadCount > 0 && (
-            <Button variant="ghost" size="sm" onClick={markAllAsRead} className="h-auto text-xs">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-auto p-0 text-xs text-blue-600 font-medium"
+              onClick={markAllAsRead}
+            >
               Mark all as read
             </Button>
           )}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        {notifications.length === 0 ? (
-          <div className="py-4 text-center text-sm text-gray-500">No notifications</div>
+        {loading ? (
+          <div className="p-4 text-center text-sm text-black">Loading notifications...</div>
+        ) : error ? (
+          <div className="p-4 text-center text-sm text-red-600 font-medium">{error}</div>
+        ) : notifications.length === 0 ? (
+          <div className="p-4 text-center text-sm text-black font-medium">No notifications</div>
         ) : (
-          notifications.map((notification) => (
-            <DropdownMenuItem
-              key={notification.id}
-              className="cursor-pointer p-0"
-              onSelect={() => markAsRead(notification.id)}
-            >
-              <div className={`w-full p-3 ${!notification.read ? "bg-gray-50" : ""}`}>
-                <div className="flex justify-between items-start">
-                  <div className="font-medium text-sm">{notification.title}</div>
-                  <div className="text-xs text-gray-500">{notification.time}</div>
-                </div>
-                <div className="text-xs text-gray-500 mt-1">{notification.description}</div>
-              </div>
-            </DropdownMenuItem>
-          ))
+          <DropdownMenuGroup>
+            {notifications.map((notification) => (
+              <DropdownMenuItem key={notification.id} className="p-0">
+                <NotificationItem notification={notification} onRead={() => markAsRead(notification.id)} />
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuGroup>
         )}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem className="cursor-pointer justify-center text-sm font-medium text-green-600">
-          View all notifications
-        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   )
