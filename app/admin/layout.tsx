@@ -9,6 +9,7 @@ import { Suspense } from "react"
 import AdminLoading from "./loading"
 import GlobalPatch from "./global-patch"
 import { Toaster } from "@/components/ui/toaster"
+import Head from "next/head"
 
 export default function AdminLayout({
   children,
@@ -25,6 +26,10 @@ export default function AdminLayout({
   if (isAuthPage) {
     return (
       <>
+        <Head>
+          <link rel="icon" href="/favicon.ico" sizes="any" />
+          <link rel="apple-touch-icon" href="/apple-icon.png" />
+        </Head>
         <GlobalPatch />
         {children}
         <Toaster />
@@ -35,6 +40,10 @@ export default function AdminLayout({
   // Otherwise, render the full admin layout with sidebar
   return (
     <AuthProvider>
+      <Head>
+        <link rel="icon" href="/favicon.ico" sizes="any" />
+        <link rel="apple-touch-icon" href="/apple-icon.png" />
+      </Head>
       <div className="min-h-screen bg-gray-50 flex">
         {/* Apply global patches to fix initialization errors */}
         <GlobalPatch />

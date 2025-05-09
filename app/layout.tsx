@@ -32,9 +32,12 @@ export const metadata: Metadata = {
     telephone: false,
   },
   icons: {
-    icon: "/favicon.ico",
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icon.png", type: "image/png", sizes: "32x32" },
+    ],
     shortcut: "/favicon.ico",
-    apple: "/favicon.ico",
+    apple: "/apple-icon.png",
   },
   // Add a meta tag to disable service workers
   other: {
@@ -54,6 +57,7 @@ export default function RootLayout({
         {/* Preconnect to domains for faster loading */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="icon" href="/favicon.ico" sizes="any" />
 
         {/* CRITICAL: Prevent service worker registration before it happens */}
         <Script id="prevent-sw" strategy="beforeInteractive">{`
