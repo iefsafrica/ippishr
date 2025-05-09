@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { neon } from "@neondatabase/serverless"
+import { enhancedEmailService } from "@/app/admin/services/enhanced-email-service"
 
 export async function POST(request: Request, { params }: { params: { id: string } }) {
   const sql = neon(process.env.DATABASE_URL!)
@@ -32,30 +33,41 @@ export async function POST(request: Request, { params }: { params: { id: string 
     }
 
     // Get registration data
-    const [personalResult, employmentResult] = await Promise.all([
+    const [personalResult, employmentResult, pendingResult] = await Promise.all([
       sql`
         SELECT * FROM personal_info WHERE registration_id = ${registrationId}
       `,
       sql`
         SELECT * FROM employment_info WHERE registration_id = ${registrationId}
       `,
+      sql`
+        SELECT * FROM pending_employees WHERE registration_id = ${registrationId}
+      `,
     ])
 
-    if (personalResult.length === 0) {
+    if (personalResult.length === 0 || pendingResult.length === 0) {
       return NextResponse.json(
         {
-          error: "Personal information not found",
+          error: "Employee information not found",
         },
         { status: 400 },
       )
     }
 
-    // Generate employee ID
-    const employeeId = `EMP${Math.floor(10000 + Math.random() * 90000)}`
+    // Get the employee ID from pending_employees or generate a new one
+    let employeeId = pendingResult[0].employee_id
+
+    if (!employeeId) {
+      // Get the next employee ID from the sequence
+      const idResult = await sql`SELECT nextval('employee_id_seq')`
+      const nextId = idResult[0].nextval
+      employeeId = `IPPIS${String(nextId).padStart(9, "0")}`
+    }
 
     // Create employee record
     const personalInfo = personalResult[0]
     const employmentInfo = employmentResult.length > 0 ? employmentResult[0] : null
+    const pendingEmployee = pendingResult[0]
 
     // Ensure employees table exists
     await sql`
@@ -89,8 +101,8 @@ export async function POST(request: Request, { params }: { params: { id: string 
         ${employeeId},
         ${`${personalInfo.title || ""} ${personalInfo.first_name} ${personalInfo.surname}`.trim()},
         ${personalInfo.email},
-        ${employmentInfo?.department || null},
-        ${employmentInfo?.rank_position || null},
+        ${employmentInfo?.department || pendingEmployee.department || null},
+        ${employmentInfo?.rank_position || pendingEmployee.position || null},
         'active',
         CURRENT_DATE
       )
@@ -102,6 +114,16 @@ export async function POST(request: Request, { params }: { params: { id: string 
       SET 
         status = 'approved',
         approved_at = CURRENT_TIMESTAMP,
+        updated_at = CURRENT_TIMESTAMP
+      WHERE registration_id = ${registrationId}
+    `
+
+    // Update pending_employees status
+    await sql`
+      UPDATE pending_employees
+      SET 
+        status = 'approved',
+        employee_id = ${employeeId},
         updated_at = CURRENT_TIMESTAMP
       WHERE registration_id = ${registrationId}
     `
@@ -161,9 +183,18 @@ export async function POST(request: Request, { params }: { params: { id: string 
       )
     `
 
-    // In a real application, send email notification to the employee
-    // This would typically use a service like SendGrid, Mailgun, etc.
-    console.log(`Email notification would be sent to ${personalInfo.email} about approval`)
+    // Send email notification to the employee
+    try {
+      await enhancedEmailService.sendApprovalNotification(
+        personalInfo.email,
+        `${personalInfo.first_name} ${personalInfo.surname}`,
+        employeeId,
+        comment,
+      )
+    } catch (emailError) {
+      console.error("Failed to send approval email:", emailError)
+      // Continue with the approval even if email fails
+    }
 
     return NextResponse.json({
       success: true,

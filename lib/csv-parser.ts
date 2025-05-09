@@ -51,22 +51,27 @@ export function validateCSV(csvContent: string, options: CSVValidationOptions): 
 
     // Check if all required fields are present in the header
     const headers = Object.keys(records[0])
-    const missingHeaders = options.requiredFields.filter((field) => !headers.includes(field))
+    const missingHeaders = options.requiredFields.filter((field) => {
+      // Check for case-insensitive match
+      return !headers.some((header) => header.toLowerCase() === field.toLowerCase())
+    })
 
     if (missingHeaders.length > 0) {
-      result.success = false
-      result.errors.push(`Missing required columns in CSV header: ${missingHeaders.join(", ")}`)
-      return result
+      result.warnings.push(`Missing columns in CSV header: ${missingHeaders.join(", ")}`)
+      // We'll continue processing even with missing headers
     }
 
     // Validate each record
     records.forEach((record, index) => {
       const missingFields: string[] = []
       const recordErrors: string[] = []
+      const recordWarnings: string[] = []
 
       // Check required fields
       options.requiredFields.forEach((field) => {
-        if (!record[field] || record[field].trim() === "") {
+        // Try to find the field with case-insensitive matching
+        const fieldValue = getFieldValue(record, field)
+        if (!fieldValue) {
           missingFields.push(field)
         }
       })
@@ -74,8 +79,9 @@ export function validateCSV(csvContent: string, options: CSVValidationOptions): 
       // Validate date fields
       if (options.dateFields) {
         options.dateFields.forEach((field) => {
-          if (record[field] && !isValidDate(record[field])) {
-            recordErrors.push(`Invalid date format for ${field}: ${record[field]}. Expected format: YYYY-MM-DD`)
+          const fieldValue = getFieldValue(record, field)
+          if (fieldValue && !isValidDate(fieldValue)) {
+            recordWarnings.push(`Invalid date format for ${field}: ${fieldValue}. Expected format: YYYY-MM-DD`)
           }
         })
       }
@@ -83,8 +89,9 @@ export function validateCSV(csvContent: string, options: CSVValidationOptions): 
       // Validate email fields
       if (options.emailFields) {
         options.emailFields.forEach((field) => {
-          if (record[field] && !isValidEmail(record[field])) {
-            recordErrors.push(`Invalid email format for ${field}: ${record[field]}`)
+          const fieldValue = getFieldValue(record, field)
+          if (fieldValue && !isValidEmail(fieldValue)) {
+            recordErrors.push(`Invalid email format for ${field}: ${fieldValue}`)
           }
         })
       }
@@ -92,14 +99,20 @@ export function validateCSV(csvContent: string, options: CSVValidationOptions): 
       // Validate numeric fields
       if (options.numericFields) {
         options.numericFields.forEach((field) => {
-          if (record[field] && !isValidNumber(record[field])) {
-            recordErrors.push(`Invalid numeric value for ${field}: ${record[field]}`)
+          const fieldValue = getFieldValue(record, field)
+          if (fieldValue && !isValidNumber(fieldValue)) {
+            recordWarnings.push(`Invalid numeric value for ${field}: ${fieldValue}`)
           }
         })
       }
 
       // Add record to valid or invalid list
-      if (missingFields.length > 0 || recordErrors.length > 0) {
+      // For our purposes, a record is valid if it has all required fields OR if it has at least an email
+      const hasEmail =
+        options.emailFields?.some((field) => getFieldValue(record, field)) ||
+        getFieldValue(record, "email") !== undefined
+
+      if (recordErrors.length > 0 || !hasEmail) {
         result.invalidRecords.push(record)
         result.invalidRecordsCount++
 
@@ -107,26 +120,35 @@ export function validateCSV(csvContent: string, options: CSVValidationOptions): 
         if (recordErrors.length > 0) {
           result.warnings.push(`Row ${index + 2}: ${recordErrors.join("; ")}`)
         }
-
-        // Track missing fields for this record
-        result.missingFieldsByRecord.push({
-          rowIndex: (index + 2).toString(),
-          fields: missingFields,
-        })
       } else {
         result.validRecords.push(record)
         result.validRecordsCount++
+
+        // Track missing fields for this record
+        if (missingFields.length > 0 || recordWarnings.length > 0) {
+          result.missingFieldsByRecord.push({
+            rowIndex: (index + 2).toString(),
+            fields: missingFields,
+            warnings: recordWarnings,
+          })
+        }
       }
     })
 
     // Add summary warnings
     if (result.invalidRecordsCount > 0) {
       result.warnings.unshift(
-        `${result.invalidRecordsCount} out of ${result.totalRecords} records have validation issues`,
+        `${result.invalidRecordsCount} out of ${result.totalRecords} records have validation issues and will be skipped`,
       )
     }
 
-    // Set overall success
+    if (result.missingFieldsByRecord.length > 0) {
+      result.warnings.unshift(
+        `${result.missingFieldsByRecord.length} out of ${result.validRecordsCount} valid records have missing fields`,
+      )
+    }
+
+    // Set overall success - we consider it successful if we have at least one valid record
     result.success = result.validRecordsCount > 0
 
     return result
@@ -144,6 +166,18 @@ export function validateCSV(csvContent: string, options: CSVValidationOptions): 
       invalidRecordsCount: 0,
     }
   }
+}
+
+// Helper function to get field value with case-insensitive matching
+function getFieldValue(record: Record<string, string>, fieldName: string): string | undefined {
+  // Try exact match first
+  if (record[fieldName] !== undefined) {
+    return record[fieldName]
+  }
+
+  // Try case-insensitive match
+  const key = Object.keys(record).find((k) => k.toLowerCase() === fieldName.toLowerCase())
+  return key ? record[key] : undefined
 }
 
 // Helper functions for validation

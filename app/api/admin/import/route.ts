@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server"
 import { neon } from "@neondatabase/serverless"
 import { validateCSV } from "@/lib/csv-parser"
+import { enhancedEmailService } from "@/app/admin/services/enhanced-email-service"
+
+// Maximum file size: 20MB
+const MAX_FILE_SIZE = 20 * 1024 * 1024 // 20MB in bytes
 
 export async function POST(request: Request) {
   try {
@@ -17,6 +21,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: "Only CSV files are supported" }, { status: 400 })
     }
 
+    // Check file size
+    if (file.size > MAX_FILE_SIZE) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "File size exceeds the maximum limit of 20MB",
+        },
+        { status: 400 },
+      )
+    }
+
     const fileContent = await file.text()
 
     // Define validation options based on the IPPIS schema
@@ -30,20 +45,6 @@ export async function POST(request: Request) {
     // Validate the CSV content
     const validationResult = validateCSV(fileContent, validationOptions)
 
-    if (!validationResult.success) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "CSV validation failed",
-          errors: validationResult.errors,
-          warnings: validationResult.warnings,
-          totalRecords: validationResult.totalRecords,
-          validRecords: validationResult.validRecordsCount,
-        },
-        { status: 400 },
-      )
-    }
-
     // If this is just validation, return the validation results
     if (validateOnly) {
       return NextResponse.json({
@@ -51,19 +52,24 @@ export async function POST(request: Request) {
         message: "CSV file is valid",
         totalRecords: validationResult.totalRecords,
         validRecords: validationResult.validRecordsCount,
+        invalidRecords: validationResult.invalidRecordsCount,
         warnings: validationResult.warnings,
+        missingFieldsByRecord: validationResult.missingFieldsByRecord,
       })
     }
 
     // Process and insert records
     const sql = neon(process.env.DATABASE_URL!)
-    const insertedCount = await insertRecords(sql, validationResult.validRecords)
+    const result = await insertRecords(sql, validationResult.records)
 
     return NextResponse.json({
       success: true,
-      message: `Successfully imported ${insertedCount} records`,
+      message: `Successfully processed ${result.totalProcessed} records`,
       data: {
-        importedRecords: insertedCount,
+        totalProcessed: result.totalProcessed,
+        importedComplete: result.importedComplete,
+        importedIncomplete: result.importedIncomplete,
+        emailsSent: result.emailsSent,
         totalRecords: validationResult.totalRecords,
       },
     })
@@ -80,29 +86,33 @@ export async function POST(request: Request) {
   }
 }
 
-// Update the insertRecords function to ensure records are added with employee IDs
+// Update the insertRecords function to handle incomplete records and send emails
 async function insertRecords(sql, records) {
-  let insertedCount = 0
+  let totalProcessed = 0
+  let importedComplete = 0
+  let importedIncomplete = 0
+  let emailsSent = 0
 
-  for (const record of records) {
+  // Sort records in descending order by surname (or any other field)
+  const sortedRecords = [...records].sort((a, b) => {
+    const surnameA = getField(a, ["surname", "lastname", "familyname"]) || ""
+    const surnameB = getField(b, ["surname", "lastname", "familyname"]) || ""
+    return surnameB.localeCompare(surnameA) // Descending order
+  })
+
+  for (const record of sortedRecords) {
     try {
-      // Extract fields with case-insensitive matching
-      const getField = (possibleNames) => {
-        for (const name of possibleNames) {
-          for (const key of Object.keys(record)) {
-            if (key.toLowerCase() === name.toLowerCase()) {
-              return record[key]
-            }
-          }
-        }
-        return null
-      }
+      const surname = getField(record, ["surname", "lastname", "familyname"])
+      const firstname = getField(record, ["firstname", "firstName", "givenname"])
+      const email = getField(record, ["email"])
+      const department = getField(record, ["department"])
+      const position = getField(record, ["position", "rankposition"])
 
-      const surname = getField(["surname", "lastname", "familyname"])
-      const firstname = getField(["firstname", "firstName", "givenname"])
-      const email = getField(["email"])
-      const department = getField(["department"])
-      const position = getField(["position", "rankposition"])
+      // Skip if email is missing (should not happen due to validation)
+      if (!email) {
+        console.log(`Skipping record with missing email`)
+        continue
+      }
 
       // Check if email already exists in pending_employees
       const existingRecord = await sql`
@@ -126,8 +136,35 @@ async function insertRecords(sql, records) {
       delete metadata.department
       delete metadata.position
 
-      // Let the database trigger generate the employee_id
-      // Insert into database with the new columns
+      // Check for missing fields
+      const missingFields = []
+      const requiredFields = [
+        "title",
+        "phoneNumber",
+        "dateOfBirth",
+        "sex",
+        "maritalStatus",
+        "stateOfOrigin",
+        "lga",
+        "stateOfResidence",
+        "address",
+        "rankPosition",
+        "department",
+        "organization",
+        "employmentType",
+        "dateOfFirstAppointment",
+        "bankName",
+        "accountNumber",
+      ]
+
+      for (const field of requiredFields) {
+        const value = getField(record, [field, field.toLowerCase(), camelToSnake(field), snakeToCamel(field)])
+        if (!value) {
+          missingFields.push(field)
+        }
+      }
+
+      // Insert into pending_employees
       await sql`
         INSERT INTO pending_employees (
           registration_id,
@@ -138,6 +175,7 @@ async function insertRecords(sql, records) {
           position,
           status,
           source,
+          missing_fields,
           metadata,
           created_at
         ) VALUES (
@@ -149,17 +187,80 @@ async function insertRecords(sql, records) {
           ${position || null},
           'pending_approval',
           'import',
+          ${missingFields.length > 0 ? JSON.stringify(missingFields) : null},
           ${JSON.stringify(metadata)},
           NOW()
         )
       `
 
-      insertedCount++
+      // Insert into registrations table for tracking
+      await sql`
+        INSERT INTO registrations (
+          registration_id,
+          status,
+          submission_date,
+          created_at
+        ) VALUES (
+          ${registrationId},
+          'pending_approval',
+          NOW(),
+          NOW()
+        )
+      `
+
+      totalProcessed++
+
+      // If there are missing fields, send an email to the employee
+      if (missingFields.length > 0) {
+        importedIncomplete++
+
+        try {
+          // Send email with link to complete registration
+          await enhancedEmailService.sendMissingInformationNotification(
+            email,
+            `${firstname || ""} ${surname || ""}`.trim(),
+            registrationId,
+            missingFields,
+          )
+
+          emailsSent++
+        } catch (emailError) {
+          console.error(`Failed to send email to ${email}:`, emailError)
+        }
+      } else {
+        importedComplete++
+      }
     } catch (error) {
       console.error(`Error inserting record:`, error, record)
       // Continue with next record
     }
   }
 
-  return insertedCount
+  return {
+    totalProcessed,
+    importedComplete,
+    importedIncomplete,
+    emailsSent,
+  }
+}
+
+// Helper function to get field value with case-insensitive matching
+function getField(record, possibleNames) {
+  for (const name of possibleNames) {
+    for (const key of Object.keys(record)) {
+      if (key.toLowerCase() === name.toLowerCase()) {
+        return record[key]
+      }
+    }
+  }
+  return null
+}
+
+// Helper functions for field name conversion
+function camelToSnake(str) {
+  return str.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`)
+}
+
+function snakeToCamel(str) {
+  return str.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase())
 }
