@@ -55,7 +55,7 @@ export function AdminHeader() {
             </Button>
           )}
           <div className="relative h-10 w-10 overflow-hidden rounded-md mr-2">
-            <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" width={40} height={40} className="object-contain" />
+            <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" fill className="object-contain" />
           </div>
           <h1 className="text-lg font-semibold text-gray-900">
             {pathname === "/admin" && "Dashboard"}
@@ -67,23 +67,27 @@ export function AdminHeader() {
             {pathname === "/admin/backup" && "Backup & Restore"}
             {pathname === "/admin/import" && "Import Data"}
             {pathname === "/admin/help" && "Help & Support"}
+            {pathname.startsWith("/admin/hr-reports") && "HR Reports"}
+            {pathname.startsWith("/admin/core-hr") && "Core HR"}
+            {pathname.startsWith("/admin/performance") && "Performance"}
+            {pathname.startsWith("/admin/timesheets") && "Timesheets"}
           </h1>
         </div>
         <div className="flex items-center gap-4">
           {showSearch ? (
             <div className="relative w-64">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500" />
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-700" />
               <Input
                 type="search"
                 placeholder="Search..."
-                className="w-full bg-white pl-8 focus-visible:ring-primary"
+                className="w-full bg-white pl-8 focus-visible:ring-primary text-gray-900"
                 autoFocus
                 onBlur={() => setShowSearch(false)}
               />
             </div>
           ) : (
             <Button variant="ghost" size="icon" onClick={() => setShowSearch(true)}>
-              <Search className="h-5 w-5" />
+              <Search className="h-5 w-5 text-gray-700" />
               <span className="sr-only">Search</span>
             </Button>
           )}
