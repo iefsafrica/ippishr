@@ -56,6 +56,7 @@ export function AdminSidebar() {
   const [projectManagementOpen, setProjectManagementOpen] = useState(false)
   const [payrollOpen, setPayrollOpen] = useState(false)
   const [financeOpen, setFinanceOpen] = useState(false)
+  const [assetsOpen, setAssetsOpen] = useState(false)
   const [activeSection, setActiveSection] = useState("")
 
   // Update active section based on pathname
@@ -90,6 +91,9 @@ export function AdminSidebar() {
     } else if (pathname?.startsWith("/admin/finance")) {
       setFinanceOpen(true)
       setActiveSection("finance")
+    } else if (pathname?.startsWith("/admin/assets")) {
+      setAssetsOpen(true)
+      setActiveSection("assets")
     } else {
       setActiveSection("")
     }
@@ -466,8 +470,21 @@ export function AdminSidebar() {
     },
     {
       title: "Assets",
-      href: "/admin/assets",
       icon: Package,
+      isDropdown: true,
+      isOpen: assetsOpen,
+      section: "assets",
+      toggle: () => setAssetsOpen(!assetsOpen),
+      subItems: [
+        {
+          title: "Category",
+          href: "/admin/assets/category",
+        },
+        {
+          title: "Assets",
+          href: "/admin/assets/list",
+        },
+      ],
       comingSoon: true,
     },
     {
