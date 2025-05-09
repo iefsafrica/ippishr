@@ -17,13 +17,10 @@ const nextConfig = {
     ],
     unoptimized: true,
   },
-  // Disable service worker generation
+  // Use valid experimental options
   experimental: {
-    disableServiceWorkers: true,
-    swcMinify: true,
+    serverComponentsExternalPackages: ['pg'],
   },
-  // Disable PWA features
-  pwa: false,
   webpack: (config) => {
     // Provide fallbacks for node modules used on the client
     config.resolve.fallback = {
@@ -49,30 +46,16 @@ const nextConfig = {
       process: false,
     };
     
-    // Disable service worker generation
-    config.plugins = config.plugins || [];
-    config.plugins = config.plugins.filter(plugin => {
-      return plugin.constructor.name !== 'WorkboxPlugin' && 
-             plugin.constructor.name !== 'GenerateSW' && 
-             plugin.constructor.name !== 'InjectManifest';
-    });
+    // Remove service worker plugin filtering as it's not needed
     
     return config;
   },
-  // Disable service worker generation
+  // Use valid headers configuration
   headers: async () => {
     return [
       {
         source: '/(.*)',
         headers: [
-          {
-            key: 'Service-Worker-Allowed',
-            value: 'false',
-          },
-          {
-            key: 'Clear-Site-Data',
-            value: '"storage"',
-          },
           {
             key: 'Cache-Control',
             value: 'no-store, no-cache, must-revalidate, proxy-revalidate',
@@ -89,9 +72,6 @@ const nextConfig = {
       },
     ];
   },
-  // Disable service workers at build time
-  swcMinify: true,
-  productionBrowserSourceMaps: false,
 };
 
 export default nextConfig;
