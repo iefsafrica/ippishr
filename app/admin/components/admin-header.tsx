@@ -84,14 +84,14 @@ export function AdminHeader() {
             <Button
               variant="ghost"
               size="icon"
-              className="mr-1 text-gray-500 hover:text-primary hover:bg-primary/5"
+              className="mr-1 text-gray-500 hover:text-[#008751] hover:bg-[#008751]/5"
               onClick={toggleSidebar}
             >
               <Menu className="h-5 w-5" />
               <span className="sr-only">Toggle sidebar</span>
             </Button>
           )}
-          <div className="relative h-9 w-9 overflow-hidden rounded-md">
+          <div className="relative h-9 w-9 overflow-hidden rounded-full bg-[#008751] flex items-center justify-center">
             <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" fill className="object-contain" />
           </div>
           <div className="flex flex-col">
@@ -106,7 +106,7 @@ export function AdminHeader() {
               <Input
                 type="search"
                 placeholder="Search..."
-                className="w-full bg-gray-50 border-gray-200 pl-8 focus-visible:ring-primary text-gray-900 rounded-full"
+                className="w-full bg-gray-50 border-gray-200 pl-8 focus-visible:ring-[#008751] text-gray-900 rounded-full"
                 autoFocus
                 onBlur={() => setShowSearch(false)}
               />
@@ -116,7 +116,7 @@ export function AdminHeader() {
               variant="ghost"
               size="icon"
               onClick={() => setShowSearch(true)}
-              className="text-gray-500 hover:text-primary hover:bg-primary/5 rounded-full"
+              className="text-gray-500 hover:text-[#008751] hover:bg-[#008751]/5 rounded-full"
             >
               <Search className="h-5 w-5" />
               <span className="sr-only">Search</span>
@@ -127,13 +127,13 @@ export function AdminHeader() {
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="rounded-full flex items-center gap-2 px-2 hover:bg-primary/5">
-                <Avatar className="h-8 w-8 border-2 border-primary/10">
+              <Button variant="ghost" className="rounded-full flex items-center gap-2 px-2 hover:bg-[#008751]/5">
+                <Avatar className="h-8 w-8 border-2 border-[#008751]/10">
                   <AvatarImage
                     src={`https://ui-avatars.com/api/?name=${user?.name || "User"}&background=008751&color=fff`}
                     alt={user?.name || "User"}
                   />
-                  <AvatarFallback className="bg-primary/10 text-primary">{getUserInitials()}</AvatarFallback>
+                  <AvatarFallback className="bg-[#008751]/10 text-[#008751]">{getUserInitials()}</AvatarFallback>
                 </Avatar>
                 <div className="flex flex-col items-start text-left hidden sm:flex">
                   <span className="text-sm font-medium text-gray-900">{user?.name || "User"}</span>
@@ -149,7 +149,7 @@ export function AdminHeader() {
                     src={`https://ui-avatars.com/api/?name=${user?.name || "User"}&background=008751&color=fff`}
                     alt={user?.name || "User"}
                   />
-                  <AvatarFallback className="bg-primary/10 text-primary">{getUserInitials()}</AvatarFallback>
+                  <AvatarFallback className="bg-[#008751]/10 text-[#008751]">{getUserInitials()}</AvatarFallback>
                 </Avatar>
                 <div className="flex flex-col space-y-0.5 leading-none">
                   {user && (
@@ -166,7 +166,7 @@ export function AdminHeader() {
                   e.preventDefault()
                   setShowProfileDialog(true)
                 }}
-                className="text-gray-700 font-medium rounded-md cursor-pointer flex items-center h-9 px-2 py-1.5 my-1 hover:bg-primary/5 hover:text-primary"
+                className="text-gray-700 font-medium rounded-md cursor-pointer flex items-center h-9 px-2 py-1.5 my-1 hover:bg-[#008751]/5 hover:text-[#008751]"
               >
                 <User className="mr-2 h-4 w-4" />
                 Profile
@@ -176,7 +176,7 @@ export function AdminHeader() {
                   e.preventDefault()
                   setShowPasswordDialog(true)
                 }}
-                className="text-gray-700 font-medium rounded-md cursor-pointer flex items-center h-9 px-2 py-1.5 my-1 hover:bg-primary/5 hover:text-primary"
+                className="text-gray-700 font-medium rounded-md cursor-pointer flex items-center h-9 px-2 py-1.5 my-1 hover:bg-[#008751]/5 hover:text-[#008751]"
               >
                 <Settings className="mr-2 h-4 w-4" />
                 Change Password

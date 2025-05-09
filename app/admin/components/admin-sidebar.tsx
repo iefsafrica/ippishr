@@ -395,12 +395,12 @@ export function AdminSidebar() {
                         className={cn(
                           "flex items-center justify-between w-full px-3 py-2 rounded-lg text-sm font-medium transition-all",
                           isActive
-                            ? "bg-primary/10 text-primary font-semibold"
-                            : "text-gray-700 hover:bg-gray-100 hover:text-primary",
+                            ? "bg-[#008751]/10 text-[#008751] font-semibold"
+                            : "text-gray-700 hover:bg-gray-100 hover:text-[#008751]",
                         )}
                       >
                         <div className="flex items-center">
-                          <item.icon className={cn("h-5 w-5", isActive ? "text-primary" : "text-gray-500")} />
+                          <item.icon className={cn("h-5 w-5", isActive ? "text-[#008751]" : "text-gray-500")} />
                           {!collapsed && <span className="ml-3">{item.title}</span>}
                         </div>
                         {!collapsed &&
@@ -416,11 +416,11 @@ export function AdminSidebar() {
                         className={cn(
                           "flex items-center px-3 py-2 rounded-lg text-sm font-medium transition-all",
                           isActive
-                            ? "bg-primary/10 text-primary font-semibold"
-                            : "text-gray-700 hover:bg-gray-100 hover:text-primary",
+                            ? "bg-[#008751]/10 text-[#008751] font-semibold"
+                            : "text-gray-700 hover:bg-gray-100 hover:text-[#008751]",
                         )}
                       >
-                        <item.icon className={cn("h-5 w-5", isActive ? "text-primary" : "text-gray-500")} />
+                        <item.icon className={cn("h-5 w-5", isActive ? "text-[#008751]" : "text-gray-500")} />
                         {!collapsed && (
                           <div className="ml-3 flex items-center justify-between w-full">
                             <span>{item.title}</span>
@@ -465,8 +465,8 @@ export function AdminSidebar() {
                           className={cn(
                             "flex items-center px-3 py-1.5 rounded-md text-sm font-medium transition-all",
                             isSubItemActive
-                              ? "bg-primary/5 text-primary font-semibold"
-                              : "text-gray-600 hover:bg-gray-50 hover:text-primary",
+                              ? "bg-[#008751]/5 text-[#008751] font-semibold"
+                              : "text-gray-600 hover:bg-gray-50 hover:text-[#008751]",
                           )}
                         >
                           <div className="flex items-center justify-between w-full">
@@ -512,11 +512,11 @@ export function AdminSidebar() {
                         className={cn(
                           "flex items-center px-3 py-2 rounded-lg text-sm font-medium transition-all",
                           isActive
-                            ? "bg-amber-50 text-amber-700 font-semibold"
-                            : "text-gray-700 hover:bg-amber-50/50 hover:text-amber-700",
+                            ? "bg-[#008751]/10 text-[#008751] font-semibold"
+                            : "text-gray-700 hover:bg-[#008751]/10 hover:text-[#008751]",
                         )}
                       >
-                        <item.icon className={cn("h-5 w-5", isActive ? "text-amber-600" : "text-amber-500")} />
+                        <item.icon className={cn("h-5 w-5", isActive ? "text-[#008751]" : "text-gray-500")} />
                         {!collapsed && <span className="ml-3">{item.title}</span>}
                       </Link>
                     </TooltipTrigger>
@@ -560,7 +560,7 @@ export function AdminSidebar() {
           <SheetContent side="left" className="p-0 w-72">
             <div className="flex flex-col h-full">
               <div className="p-4 border-b border-gray-100 flex items-center justify-start">
-                <div className="relative h-8 w-8 overflow-hidden rounded-md mr-2">
+                <div className="relative h-8 w-8 overflow-hidden rounded-full bg-[#008751] flex items-center justify-center">
                   <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" fill className="object-contain" />
                 </div>
                 <span className="ml-2 font-bold text-lg text-gray-900">IPPIS Admin</span>
@@ -578,7 +578,7 @@ export function AdminSidebar() {
         >
           <div className="p-4 border-b border-gray-100 flex items-center justify-between">
             <div className={cn("flex items-center", collapsed ? "justify-center w-full" : "justify-start")}>
-              <div className="relative h-8 w-8 overflow-hidden rounded-md">
+              <div className="relative h-8 w-8 overflow-hidden rounded-full bg-[#008751] flex items-center justify-center">
                 <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" fill className="object-contain" />
               </div>
               {!collapsed && <span className="ml-2 font-bold text-lg text-gray-900">IPPIS Admin</span>}
@@ -587,7 +587,7 @@ export function AdminSidebar() {
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 text-gray-500 hover:text-primary hover:bg-primary/5"
+                className="h-8 w-8 text-gray-500 hover:text-[#008751] hover:bg-[#008751]/5"
                 onClick={() => setCollapsed(true)}
                 aria-label="Collapse sidebar"
               >
@@ -598,7 +598,7 @@ export function AdminSidebar() {
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 mt-2 text-gray-500 hover:text-primary hover:bg-primary/5"
+                className="h-8 w-8 mt-2 text-gray-500 hover:text-[#008751] hover:bg-[#008751]/5"
                 onClick={() => setCollapsed(false)}
                 aria-label="Expand sidebar"
               >

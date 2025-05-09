@@ -211,17 +211,17 @@ export default function DashboardContent() {
 
   const StatCard = ({ title, value, icon: Icon, trend, trendValue, loading, color = "primary" }) => {
     const colorClasses = {
-      primary: "bg-primary/10 text-primary",
-      green: "bg-green-100 text-green-700",
+      primary: "bg-[#008751]/10 text-[#008751]",
+      green: "bg-[#008751]/10 text-[#008751]",
       amber: "bg-amber-100 text-amber-700",
       red: "bg-red-100 text-red-700",
-      blue: "bg-blue-100 text-blue-700",
-      purple: "bg-purple-100 text-purple-700",
+      blue: "bg-[#008751]/10 text-[#008751]",
+      purple: "bg-[#008751]/10 text-[#008751]",
     }
 
     const trendIcon =
       trend === "up" ? (
-        <ArrowUpRight className="h-4 w-4 text-green-600" />
+        <ArrowUpRight className="h-4 w-4 text-[#008751]" />
       ) : (
         <ArrowDownRight className="h-4 w-4 text-red-600" />
       )
@@ -247,7 +247,7 @@ export default function DashboardContent() {
             <div className="flex items-center text-xs mt-1">
               <div className="flex items-center">
                 {trendIcon}
-                <span className={trend === "up" ? "text-green-600" : "text-red-600"}>{trendValue}%</span>
+                <span className={trend === "up" ? "text-[#008751]" : "text-red-600"}>{trendValue}%</span>
               </div>
               <span className="text-gray-500 ml-1">from last month</span>
             </div>
@@ -269,7 +269,7 @@ export default function DashboardContent() {
           size="sm"
           onClick={handleRefresh}
           disabled={refreshing}
-          className="flex items-center gap-1 border-gray-200 text-gray-700 hover:bg-gray-50"
+          className="flex items-center gap-1 border-gray-200 text-gray-700 hover:bg-[#008751]/5 hover:text-[#008751] hover:border-[#008751]"
         >
           <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
           Refresh
@@ -343,7 +343,7 @@ export default function DashboardContent() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs">
                   <div className="flex items-center">
-                    <CheckCircle2 className="h-3 w-3 text-green-600 mr-1" />
+                    <CheckCircle2 className="h-3 w-3 text-[#008751] mr-1" />
                     <span className="text-gray-700">Verified</span>
                   </div>
                   <span className="font-medium text-gray-900">
@@ -352,7 +352,7 @@ export default function DashboardContent() {
                 </div>
                 <div className="w-full bg-gray-100 rounded-full h-1.5">
                   <div
-                    className="bg-green-600 h-1.5 rounded-full"
+                    className="bg-[#008751] h-1.5 rounded-full"
                     style={{
                       width: `${calculatePercentage(stats.documentsVerified, totalDocuments)}%`,
                     }}
@@ -448,19 +448,19 @@ export default function DashboardContent() {
               <TabsList className="bg-gray-100 p-0.5">
                 <TabsTrigger
                   value="recent"
-                  className="text-xs data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-sm"
+                  className="text-xs data-[state=active]:bg-white data-[state=active]:text-[#008751] data-[state=active]:shadow-sm"
                 >
                   Recent Registrations
                 </TabsTrigger>
                 <TabsTrigger
                   value="pending"
-                  className="text-xs data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-sm"
+                  className="text-xs data-[state=active]:bg-white data-[state=active]:text-[#008751] data-[state=active]:shadow-sm"
                 >
                   Pending Approval
                 </TabsTrigger>
                 <TabsTrigger
                   value="active"
-                  className="text-xs data-[state=active]:bg-white data-[state=active]:text-primary data-[state=active]:shadow-sm"
+                  className="text-xs data-[state=active]:bg-white data-[state=active]:text-[#008751] data-[state=active]:shadow-sm"
                 >
                   Active Employees
                 </TabsTrigger>
