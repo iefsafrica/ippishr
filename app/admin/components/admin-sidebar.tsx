@@ -50,8 +50,9 @@ export function AdminSidebar() {
   const [performanceOpen, setPerformanceOpen] = useState(false)
   const [timesheetsOpen, setTimesheetsOpen] = useState(false)
   const [hrReportsOpen, setHrReportsOpen] = useState(false)
-  const [activeSection, setActiveSection] = useState("")
   const [recruitmentOpen, setRecruitmentOpen] = useState(false)
+  const [trainingOpen, setTrainingOpen] = useState(false)
+  const [activeSection, setActiveSection] = useState("")
 
   // Update active section based on pathname
   useEffect(() => {
@@ -70,6 +71,9 @@ export function AdminSidebar() {
     } else if (pathname?.startsWith("/admin/recruitment")) {
       setRecruitmentOpen(true)
       setActiveSection("recruitment")
+    } else if (pathname?.startsWith("/admin/training")) {
+      setTrainingOpen(true)
+      setActiveSection("training")
     } else {
       setActiveSection("")
     }
@@ -280,15 +284,9 @@ export function AdminSidebar() {
       title: "Recruitment",
       icon: UserPlus,
       isDropdown: true,
-      isOpen: false,
+      isOpen: recruitmentOpen,
       section: "recruitment",
-      toggle: () => {
-        const newState = !recruitmentOpen
-        setRecruitmentOpen(newState)
-        if (newState && pathname?.startsWith("/admin/recruitment")) {
-          setActiveSection("recruitment")
-        }
-      },
+      toggle: () => setRecruitmentOpen(!recruitmentOpen),
       subItems: [
         {
           title: "Job Post",
@@ -311,8 +309,25 @@ export function AdminSidebar() {
     },
     {
       title: "Training",
-      href: "/admin/training",
       icon: GraduationCap,
+      isDropdown: true,
+      isOpen: trainingOpen,
+      section: "training",
+      toggle: () => setTrainingOpen(!trainingOpen),
+      subItems: [
+        {
+          title: "Training List",
+          href: "/admin/training/list",
+        },
+        {
+          title: "Training Type",
+          href: "/admin/training/type",
+        },
+        {
+          title: "Trainers",
+          href: "/admin/training/trainers",
+        },
+      ],
       comingSoon: true,
     },
     {
