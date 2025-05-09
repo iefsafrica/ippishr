@@ -205,7 +205,7 @@ export function CalendarContent() {
             <DialogTrigger asChild>
               <Button>Add New</Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[600px]">
+            <DialogContent className="sm:max-w-[600px] bg-white text-black">
               <DialogHeader>
                 <DialogTitle>Add to Calendar</DialogTitle>
               </DialogHeader>
@@ -250,7 +250,7 @@ export function CalendarContent() {
         </div>
 
         <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
-          <DialogContent className="sm:max-w-[600px]">
+          <DialogContent className="sm:max-w-[600px] bg-white text-black">
             <DialogHeader>
               <DialogTitle>{selectedEvent?.title}</DialogTitle>
             </DialogHeader>
