@@ -52,6 +52,7 @@ export function AdminSidebar() {
   const [hrReportsOpen, setHrReportsOpen] = useState(false)
   const [recruitmentOpen, setRecruitmentOpen] = useState(false)
   const [trainingOpen, setTrainingOpen] = useState(false)
+  const [eventsMeetingsOpen, setEventsMeetingsOpen] = useState(false)
   const [activeSection, setActiveSection] = useState("")
 
   // Update active section based on pathname
@@ -74,6 +75,9 @@ export function AdminSidebar() {
     } else if (pathname?.startsWith("/admin/training")) {
       setTrainingOpen(true)
       setActiveSection("training")
+    } else if (pathname?.startsWith("/admin/events-meetings")) {
+      setEventsMeetingsOpen(true)
+      setActiveSection("events-meetings")
     } else {
       setActiveSection("")
     }
@@ -332,8 +336,21 @@ export function AdminSidebar() {
     },
     {
       title: "Events & Meetings",
-      href: "/admin/events-meetings",
       icon: CalendarClock,
+      isDropdown: true,
+      isOpen: eventsMeetingsOpen,
+      section: "events-meetings",
+      toggle: () => setEventsMeetingsOpen(!eventsMeetingsOpen),
+      subItems: [
+        {
+          title: "Events",
+          href: "/admin/events-meetings/events",
+        },
+        {
+          title: "Meetings",
+          href: "/admin/events-meetings/meetings",
+        },
+      ],
       comingSoon: true,
     },
     {
