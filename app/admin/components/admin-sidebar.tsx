@@ -59,6 +59,7 @@ export function AdminSidebar() {
   const [assetsOpen, setAssetsOpen] = useState(false)
   const [activeSection, setActiveSection] = useState("")
   const [fileManagerOpen, setFileManagerOpen] = useState(false)
+  const [supportTicketsOpen, setSupportTicketsOpen] = useState(false)
 
   // Update active section based on pathname
   useEffect(() => {
@@ -98,6 +99,9 @@ export function AdminSidebar() {
     } else if (pathname?.startsWith("/admin/file-manager")) {
       setFileManagerOpen(true)
       setActiveSection("file-manager")
+    } else if (pathname?.startsWith("/admin/support-tickets")) {
+      setSupportTicketsOpen(true)
+      setActiveSection("support-tickets")
     } else {
       setActiveSection("")
     }
@@ -425,8 +429,29 @@ export function AdminSidebar() {
     },
     {
       title: "Support Tickets",
-      href: "/admin/support-tickets",
       icon: LifeBuoy,
+      isDropdown: true,
+      isOpen: supportTicketsOpen,
+      section: "support-tickets",
+      toggle: () => setSupportTicketsOpen(!supportTicketsOpen),
+      subItems: [
+        {
+          title: "All Tickets",
+          href: "/admin/support-tickets",
+        },
+        {
+          title: "My Tickets",
+          href: "/admin/support-tickets/my-tickets",
+        },
+        {
+          title: "Knowledge Base",
+          href: "/admin/support-tickets/knowledge-base",
+        },
+        {
+          title: "Reports",
+          href: "/admin/support-tickets/reports",
+        },
+      ],
       comingSoon: true,
     },
     {
