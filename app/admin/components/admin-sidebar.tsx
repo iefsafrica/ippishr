@@ -55,6 +55,7 @@ export function AdminSidebar() {
   const [eventsMeetingsOpen, setEventsMeetingsOpen] = useState(false)
   const [projectManagementOpen, setProjectManagementOpen] = useState(false)
   const [payrollOpen, setPayrollOpen] = useState(false)
+  const [financeOpen, setFinanceOpen] = useState(false)
   const [activeSection, setActiveSection] = useState("")
 
   // Update active section based on pathname
@@ -86,6 +87,9 @@ export function AdminSidebar() {
     } else if (pathname?.startsWith("/admin/payroll")) {
       setPayrollOpen(true)
       setActiveSection("payroll")
+    } else if (pathname?.startsWith("/admin/finance")) {
+      setFinanceOpen(true)
+      setActiveSection("finance")
     } else {
       setActiveSection("")
     }
@@ -419,8 +423,45 @@ export function AdminSidebar() {
     },
     {
       title: "Finance",
-      href: "/admin/finance",
       icon: Wallet,
+      isDropdown: true,
+      isOpen: financeOpen,
+      section: "finance",
+      toggle: () => setFinanceOpen(!financeOpen),
+      subItems: [
+        {
+          title: "Accounts List",
+          href: "/admin/finance/accounts-list",
+        },
+        {
+          title: "Account Balances",
+          href: "/admin/finance/account-balances",
+        },
+        {
+          title: "Payee",
+          href: "/admin/finance/payee",
+        },
+        {
+          title: "Payer",
+          href: "/admin/finance/payer",
+        },
+        {
+          title: "Deposit",
+          href: "/admin/finance/deposit",
+        },
+        {
+          title: "Expense",
+          href: "/admin/finance/expense",
+        },
+        {
+          title: "Transaction",
+          href: "/admin/finance/transaction",
+        },
+        {
+          title: "Transfer",
+          href: "/admin/finance/transfer",
+        },
+      ],
       comingSoon: true,
     },
     {
