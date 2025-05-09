@@ -1,8 +1,10 @@
+"use server"
+
 // Server-side email utilities
 import nodemailer from "nodemailer"
 
 // Create a transporter with environment variables
-export function createEmailTransporter() {
+export async function createEmailTransporter() {
   const user = process.env.EMAIL_USER
   const pass = process.env.EMAIL_PASS
 
@@ -19,7 +21,7 @@ export function createEmailTransporter() {
 
 // Send an email
 export async function sendEmail(to: string, subject: string, html: string) {
-  const transporter = createEmailTransporter()
+  const transporter = await createEmailTransporter()
 
   if (!transporter) {
     console.error("Email transporter could not be created")

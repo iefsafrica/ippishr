@@ -21,32 +21,41 @@ const nextConfig = {
   experimental: {
     serverComponentsExternalPackages: ['pg'],
   },
-  webpack: (config) => {
+  webpack: (config, { isServer }) => {
     // Provide fallbacks for node modules used on the client
-    config.resolve.fallback = {
-      ...config.resolve.fallback,
-      fs: false,
-      net: false,
-      tls: false,
-      crypto: false,
-      os: false,
-      path: false,
-      stream: false,
-      zlib: false,
-      http: false,
-      https: false,
-      util: false,
-      url: false,
-      assert: false,
-      buffer: false,
-      querystring: false,
-      events: false,
-      child_process: false,
-      worker_threads: false,
-      process: false,
-    };
-    
-    // Remove service worker plugin filtering as it's not needed
+    if (!isServer) {
+      config.resolve.fallback = {
+        ...config.resolve.fallback,
+        fs: false,
+        net: false,
+        tls: false,
+        dns: false,
+        crypto: require.resolve('crypto-browserify'),
+        os: require.resolve('os-browserify/browser'),
+        path: require.resolve('path-browserify'),
+        stream: require.resolve('stream-browserify'),
+        zlib: require.resolve('browserify-zlib'),
+        http: require.resolve('stream-http'),
+        https: require.resolve('https-browserify'),
+        util: require.resolve('util/'),
+        url: require.resolve('url/'),
+        assert: require.resolve('assert/'),
+        buffer: require.resolve('buffer/'),
+        querystring: require.resolve('querystring-es3'),
+        events: require.resolve('events/'),
+        child_process: false,
+        worker_threads: false,
+        process: require.resolve('process/browser'),
+      };
+      
+      // Add polyfills
+      config.plugins.push(
+        new config.webpack.ProvidePlugin({
+          process: 'process/browser',
+          Buffer: ['buffer', 'Buffer'],
+        })
+      );
+    }
     
     return config;
   },
