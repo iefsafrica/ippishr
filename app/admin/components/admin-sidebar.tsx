@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import Image from "next/image"
@@ -50,6 +50,26 @@ export function AdminSidebar() {
   const [performanceOpen, setPerformanceOpen] = useState(false)
   const [timesheetsOpen, setTimesheetsOpen] = useState(false)
   const [hrReportsOpen, setHrReportsOpen] = useState(false)
+  const [activeSection, setActiveSection] = useState("")
+
+  // Update active section based on pathname
+  useEffect(() => {
+    if (pathname?.startsWith("/admin/core-hr")) {
+      setCoreHROpen(true)
+      setActiveSection("core-hr")
+    } else if (pathname?.startsWith("/admin/performance")) {
+      setPerformanceOpen(true)
+      setActiveSection("performance")
+    } else if (pathname?.startsWith("/admin/timesheets")) {
+      setTimesheetsOpen(true)
+      setActiveSection("timesheets")
+    } else if (pathname?.startsWith("/admin/hr-reports")) {
+      setHrReportsOpen(true)
+      setActiveSection("hr-reports")
+    } else {
+      setActiveSection("")
+    }
+  }, [pathname])
 
   // Define which features are implemented and which are coming soon
   const comingSoonFeatures = [
@@ -92,6 +112,7 @@ export function AdminSidebar() {
       icon: Users,
       isDropdown: true,
       isOpen: coreHROpen,
+      section: "core-hr",
       toggle: () => setCoreHROpen(!coreHROpen),
       subItems: [
         {
@@ -133,6 +154,7 @@ export function AdminSidebar() {
       icon: TrendingUp,
       isDropdown: true,
       isOpen: performanceOpen,
+      section: "performance",
       toggle: () => setPerformanceOpen(!performanceOpen),
       subItems: [
         {
@@ -158,6 +180,7 @@ export function AdminSidebar() {
       icon: Clock,
       isDropdown: true,
       isOpen: timesheetsOpen,
+      section: "timesheets",
       toggle: () => setTimesheetsOpen(!timesheetsOpen),
       subItems: [
         {
@@ -204,6 +227,7 @@ export function AdminSidebar() {
       icon: FileBarChart,
       isDropdown: true,
       isOpen: hrReportsOpen,
+      section: "hr-reports",
       toggle: () => setHrReportsOpen(!hrReportsOpen),
       subItems: [
         {
@@ -353,12 +377,12 @@ export function AdminSidebar() {
   ]
 
   const sidebarContent = (
-    <div className="flex-1 py-6 flex flex-col justify-between">
-      <nav className="px-2 space-y-1">
+    <div className="flex-1 py-5 flex flex-col justify-between">
+      <nav className="px-3 space-y-0.5">
         <TooltipProvider delayDuration={0}>
           {navItems.map((item) => {
             const isActive = item.isDropdown
-              ? item.subItems?.some((subItem) => pathname === subItem.href)
+              ? item.subItems?.some((subItem) => pathname === subItem.href) || activeSection === item.section
               : pathname === item.href
 
             return (
@@ -369,30 +393,34 @@ export function AdminSidebar() {
                       <button
                         onClick={item.toggle}
                         className={cn(
-                          "flex items-center justify-between w-full px-3 py-2 rounded-md text-sm font-bold transition-colors",
+                          "flex items-center justify-between w-full px-3 py-2 rounded-lg text-sm font-medium transition-all",
                           isActive
-                            ? "bg-green-100 text-green-800 font-bold"
-                            : "text-black hover:bg-gray-100 hover:text-green-800",
+                            ? "bg-primary/10 text-primary font-semibold"
+                            : "text-gray-700 hover:bg-gray-100 hover:text-primary",
                         )}
                       >
                         <div className="flex items-center">
-                          <item.icon className={cn("h-5 w-5", isActive ? "text-green-800" : "text-black")} />
+                          <item.icon className={cn("h-5 w-5", isActive ? "text-primary" : "text-gray-500")} />
                           {!collapsed && <span className="ml-3">{item.title}</span>}
                         </div>
                         {!collapsed &&
-                          (item.isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />)}
+                          (item.isOpen ? (
+                            <ChevronUp className="h-4 w-4 text-gray-500" />
+                          ) : (
+                            <ChevronDown className="h-4 w-4 text-gray-500" />
+                          ))}
                       </button>
                     ) : (
                       <Link
                         href={item.href}
                         className={cn(
-                          "flex items-center px-3 py-2 rounded-md text-sm font-bold transition-colors",
+                          "flex items-center px-3 py-2 rounded-lg text-sm font-medium transition-all",
                           isActive
-                            ? "bg-green-100 text-green-800 font-bold"
-                            : "text-black hover:bg-gray-100 hover:text-green-800",
+                            ? "bg-primary/10 text-primary font-semibold"
+                            : "text-gray-700 hover:bg-gray-100 hover:text-primary",
                         )}
                       >
-                        <item.icon className={cn("h-5 w-5", isActive ? "text-green-800" : "text-black")} />
+                        <item.icon className={cn("h-5 w-5", isActive ? "text-primary" : "text-gray-500")} />
                         {!collapsed && (
                           <div className="ml-3 flex items-center justify-between w-full">
                             <span>{item.title}</span>
@@ -425,7 +453,7 @@ export function AdminSidebar() {
 
                 {/* Render sub-items if this is a dropdown and it's open */}
                 {item.isDropdown && item.isOpen && !collapsed && (
-                  <div className="ml-6 mt-1 space-y-1">
+                  <div className="ml-9 mt-1 space-y-1 border-l-2 border-gray-100 pl-2">
                     {item.subItems?.map((subItem) => {
                       const isSubItemActive = pathname === subItem.href
                       const isSubItemComingSoon = isComingSoon(subItem.href)
@@ -435,10 +463,10 @@ export function AdminSidebar() {
                           key={subItem.title}
                           href={subItem.href}
                           className={cn(
-                            "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
+                            "flex items-center px-3 py-1.5 rounded-md text-sm font-medium transition-all",
                             isSubItemActive
-                              ? "bg-green-100 text-green-800 font-bold"
-                              : "text-black hover:bg-gray-100 hover:text-green-800",
+                              ? "bg-primary/5 text-primary font-semibold"
+                              : "text-gray-600 hover:bg-gray-50 hover:text-primary",
                           )}
                         >
                           <div className="flex items-center justify-between w-full">
@@ -462,10 +490,10 @@ export function AdminSidebar() {
           })}
 
           {/* Setup Section */}
-          <div className="mt-6 pt-6 border-t border-gray-200">
+          <div className="mt-6 pt-6 border-t border-gray-100">
             <h3
               className={cn(
-                "px-3 text-xs font-bold text-black uppercase tracking-wider",
+                "px-3 text-xs font-bold text-gray-500 uppercase tracking-wider",
                 collapsed ? "text-center" : "",
               )}
             >
@@ -482,13 +510,13 @@ export function AdminSidebar() {
                       <Link
                         href={item.href}
                         className={cn(
-                          "flex items-center px-3 py-2 rounded-md text-sm font-bold transition-colors",
+                          "flex items-center px-3 py-2 rounded-lg text-sm font-medium transition-all",
                           isActive
-                            ? "bg-amber-100 text-amber-800 font-bold"
-                            : "text-amber-900 hover:bg-amber-50 hover:text-amber-900",
+                            ? "bg-amber-50 text-amber-700 font-semibold"
+                            : "text-gray-700 hover:bg-amber-50/50 hover:text-amber-700",
                         )}
                       >
-                        <item.icon className={cn("h-5 w-5", isActive ? "text-amber-800" : "text-amber-800")} />
+                        <item.icon className={cn("h-5 w-5", isActive ? "text-amber-600" : "text-amber-500")} />
                         {!collapsed && <span className="ml-3">{item.title}</span>}
                       </Link>
                     </TooltipTrigger>
@@ -501,15 +529,15 @@ export function AdminSidebar() {
         </TooltipProvider>
       </nav>
 
-      <div className="px-2 space-y-1 mt-6">
+      <div className="px-3 space-y-1 mt-6">
         <TooltipProvider delayDuration={0}>
           <Tooltip delayDuration={collapsed ? 100 : 1000000}>
             <TooltipTrigger asChild>
               <Link
                 href="/admin/logout"
-                className="flex items-center px-3 py-2 rounded-md text-sm font-bold text-black hover:bg-gray-100 hover:text-red-600 transition-colors"
+                className="flex items-center px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-red-50 hover:text-red-600 transition-all"
               >
-                <LogOut className="h-5 w-5 text-black" />
+                <LogOut className="h-5 w-5 text-gray-500" />
                 {!collapsed && <span className="ml-3">Logout</span>}
               </Link>
             </TooltipTrigger>
@@ -529,13 +557,13 @@ export function AdminSidebar() {
               <Menu className="h-5 w-5" />
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="p-0">
+          <SheetContent side="left" className="p-0 w-72">
             <div className="flex flex-col h-full">
-              <div className="p-4 border-b border-gray-200 flex items-center justify-start">
+              <div className="p-4 border-b border-gray-100 flex items-center justify-start">
                 <div className="relative h-8 w-8 overflow-hidden rounded-md mr-2">
                   <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" fill className="object-contain" />
                 </div>
-                <span className="ml-2 font-bold text-lg text-black">IPPIS Admin</span>
+                <span className="ml-2 font-bold text-lg text-gray-900">IPPIS Admin</span>
               </div>
               {sidebarContent}
             </div>
@@ -544,22 +572,22 @@ export function AdminSidebar() {
       ) : (
         <div
           className={cn(
-            "bg-white border-r border-gray-200 flex flex-col transition-all duration-300 ease-in-out hidden md:flex",
-            collapsed ? "w-[70px]" : "w-[250px]",
+            "bg-white border-r border-gray-100 flex flex-col transition-all duration-300 ease-in-out hidden md:flex",
+            collapsed ? "w-[70px]" : "w-[260px]",
           )}
         >
-          <div className="p-4 border-b border-gray-200 flex items-center justify-between">
+          <div className="p-4 border-b border-gray-100 flex items-center justify-between">
             <div className={cn("flex items-center", collapsed ? "justify-center w-full" : "justify-start")}>
               <div className="relative h-8 w-8 overflow-hidden rounded-md">
                 <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" fill className="object-contain" />
               </div>
-              {!collapsed && <span className="ml-2 font-bold text-lg text-black">IPPIS Admin</span>}
+              {!collapsed && <span className="ml-2 font-bold text-lg text-gray-900">IPPIS Admin</span>}
             </div>
             {!collapsed && (
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8"
+                className="h-8 w-8 text-gray-500 hover:text-primary hover:bg-primary/5"
                 onClick={() => setCollapsed(true)}
                 aria-label="Collapse sidebar"
               >
@@ -570,7 +598,7 @@ export function AdminSidebar() {
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 mt-2"
+                className="h-8 w-8 mt-2 text-gray-500 hover:text-primary hover:bg-primary/5"
                 onClick={() => setCollapsed(false)}
                 aria-label="Expand sidebar"
               >

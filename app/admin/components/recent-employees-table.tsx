@@ -3,10 +3,11 @@
 import { useState } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { CheckCircle, Clock, AlertTriangle, Loader2, RefreshCw } from "lucide-react"
+import { CheckCircle, Clock, AlertTriangle, Loader2, RefreshCw, Eye, MoreHorizontal, Users } from "lucide-react"
 import { useToast } from "@/components/ui/use-toast"
 import { CommentDialog } from "./comment-dialog"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 
 interface Employee {
   id: string
@@ -163,26 +164,26 @@ export function RecentEmployeesTable({ data }: RecentEmployeesTableProps) {
     switch (status) {
       case "active":
         return (
-          <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+          <Badge className="bg-green-100 text-green-800 border-green-200 hover:bg-green-200">
             <CheckCircle className="h-3 w-3 mr-1" /> Active
           </Badge>
         )
       case "pending":
       case "pending_approval":
         return (
-          <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">
+          <Badge className="bg-amber-100 text-amber-800 border-amber-200 hover:bg-amber-200">
             <Clock className="h-3 w-3 mr-1" /> Pending
           </Badge>
         )
       case "document_verification":
         return (
-          <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+          <Badge className="bg-blue-100 text-blue-800 border-blue-200 hover:bg-blue-200">
             <Clock className="h-3 w-3 mr-1" /> Verification
           </Badge>
         )
       case "inactive":
         return (
-          <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200">
+          <Badge className="bg-red-100 text-red-800 border-red-200 hover:bg-red-200">
             <AlertTriangle className="h-3 w-3 mr-1" /> Inactive
           </Badge>
         )
@@ -191,24 +192,21 @@ export function RecentEmployeesTable({ data }: RecentEmployeesTableProps) {
     }
   }
 
-  const getStatusColor = (status: string) => {
-    switch (status.toLowerCase()) {
-      case "active":
-        return "bg-green-100 text-green-800 hover:bg-green-200"
-      case "pending":
-        return "bg-yellow-100 text-yellow-800 hover:bg-yellow-200"
-      case "inactive":
-        return "bg-gray-100 text-gray-800 hover:bg-gray-200"
-      case "suspended":
-        return "bg-red-100 text-red-800 hover:bg-red-200"
-      default:
-        return "bg-blue-100 text-blue-800 hover:bg-blue-200"
-    }
-  }
-
   // If no data, show a message
   if (!data || data.length === 0) {
-    return <div className="text-center py-4 text-black font-medium">No recent employees</div>
+    return (
+      <div className="text-center py-8 bg-gray-50 rounded-lg border border-dashed border-gray-300">
+        <div className="flex flex-col items-center justify-center">
+          <Users className="h-12 w-12 text-gray-400 mb-3" />
+          <h3 className="text-lg font-medium text-gray-900 mb-1">No employees found</h3>
+          <p className="text-sm text-gray-500 mb-4">There are no recent employees to display</p>
+          <Button variant="outline" size="sm" onClick={handleRefresh} disabled={refreshing} className="text-xs">
+            {refreshing ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : <RefreshCw className="h-3 w-3 mr-1" />}
+            Refresh
+          </Button>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -229,34 +227,67 @@ export function RecentEmployeesTable({ data }: RecentEmployeesTableProps) {
 
         {loading ? (
           <div className="flex justify-center items-center h-[200px]">
-            <Loader2 className="h-6 w-6 text-gray-500 animate-spin mr-2" />
-            <span>Loading...</span>
+            <Loader2 className="h-6 w-6 text-primary animate-spin mr-2" />
+            <span className="text-gray-600">Loading employees...</span>
           </div>
         ) : (
-          <div className="rounded-md border">
+          <div className="rounded-lg border border-gray-200 overflow-hidden">
             <Table>
-              <TableHeader>
+              <TableHeader className="bg-gray-50">
                 <TableRow>
-                  <TableHead className="text-black font-bold">Name</TableHead>
-                  <TableHead className="text-black font-bold">Department</TableHead>
-                  <TableHead className="text-black font-bold">Status</TableHead>
-                  <TableHead className="text-black font-bold">Date</TableHead>
+                  <TableHead className="text-gray-700 font-semibold">Name</TableHead>
+                  <TableHead className="text-gray-700 font-semibold">Department</TableHead>
+                  <TableHead className="text-gray-700 font-semibold">Status</TableHead>
+                  <TableHead className="text-gray-700 font-semibold">Date</TableHead>
+                  <TableHead className="text-gray-700 font-semibold w-[60px]"></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {data.map((employee) => (
-                  <TableRow key={employee.id}>
-                    <TableCell className="font-medium text-black">
+                  <TableRow key={employee.id} className="hover:bg-gray-50">
+                    <TableCell className="font-medium text-gray-900">
                       <div>
-                        <div className="font-bold">{employee.name}</div>
-                        <div className="text-xs">{employee.email}</div>
+                        <div className="font-semibold">{employee.name}</div>
+                        <div className="text-xs text-gray-500">{employee.email}</div>
                       </div>
                     </TableCell>
-                    <TableCell className="text-black">{employee.department}</TableCell>
+                    <TableCell className="text-gray-700">{employee.department}</TableCell>
+                    <TableCell>{getStatusBadge(employee.status)}</TableCell>
+                    <TableCell className="text-gray-700">{employee.date}</TableCell>
                     <TableCell>
-                      <Badge className={`${getStatusColor(employee.status)} font-medium`}>{employee.status}</Badge>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                            <MoreHorizontal className="h-4 w-4" />
+                            <span className="sr-only">Open menu</span>
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-[160px]">
+                          <DropdownMenuItem className="text-gray-700 cursor-pointer">
+                            <Eye className="mr-2 h-4 w-4" />
+                            View Details
+                          </DropdownMenuItem>
+                          {employee.status === "pending" && (
+                            <>
+                              <DropdownMenuItem
+                                className="text-green-700 cursor-pointer"
+                                onClick={() => handleOpenApproveDialog(employee)}
+                              >
+                                <CheckCircle className="mr-2 h-4 w-4" />
+                                Approve
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                className="text-red-700 cursor-pointer"
+                                onClick={() => handleOpenRejectDialog(employee)}
+                              >
+                                <AlertTriangle className="mr-2 h-4 w-4" />
+                                Reject
+                              </DropdownMenuItem>
+                            </>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </TableCell>
-                    <TableCell className="text-black">{employee.date}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

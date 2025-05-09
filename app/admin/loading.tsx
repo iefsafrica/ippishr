@@ -1,25 +1,13 @@
-import { Skeleton } from "@/components/ui/skeleton"
+import { Loader2 } from "lucide-react"
 
 export default function AdminLoading() {
   return (
-    <div className="space-y-6 p-6">
-      <div className="space-y-2">
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-4 w-full max-w-md" />
+    <div className="flex flex-col items-center justify-center min-h-[400px]">
+      <div className="flex items-center justify-center bg-primary/5 rounded-full w-16 h-16 mb-4">
+        <Loader2 className="h-8 w-8 text-primary animate-spin" />
       </div>
-
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-        {Array(4)
-          .fill(0)
-          .map((_, i) => (
-            <Skeleton key={i} className="h-32 rounded-lg" />
-          ))}
-      </div>
-
-      <div className="space-y-2">
-        <Skeleton className="h-6 w-48" />
-        <Skeleton className="h-64 w-full rounded-lg" />
-      </div>
+      <h3 className="text-lg font-medium text-gray-900 mb-1">Loading Dashboard</h3>
+      <p className="text-sm text-gray-500">Please wait while we load your data...</p>
     </div>
   )
 }

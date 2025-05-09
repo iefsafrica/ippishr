@@ -1,18 +1,18 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Bell } from "lucide-react"
+import { Bell, Check, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
-  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { NotificationItem } from "./notification-item"
+import { Badge } from "@/components/ui/badge"
 
 // Define a simple notification type for now
 type Notification = {
@@ -28,6 +28,7 @@ export function NotificationsDropdown() {
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [open, setOpen] = useState(false)
 
   // Count unread notifications
   const unreadCount = notifications.filter((n) => !n.read).length
@@ -43,7 +44,7 @@ export function NotificationsDropdown() {
           {
             id: "1",
             title: "New Registration",
-            message: "A new employee has registered",
+            message: "A new employee has registered and is awaiting approval",
             type: "registration",
             read: false,
             createdAt: new Date().toISOString(),
@@ -51,10 +52,18 @@ export function NotificationsDropdown() {
           {
             id: "2",
             title: "Document Uploaded",
-            message: "New documents have been uploaded",
+            message: "New documents have been uploaded for verification",
             type: "document",
             read: true,
             createdAt: new Date(Date.now() - 3600000).toISOString(),
+          },
+          {
+            id: "3",
+            title: "System Update",
+            message: "The system will undergo maintenance tonight at 11 PM",
+            type: "system",
+            read: false,
+            createdAt: new Date(Date.now() - 7200000).toISOString(),
           },
         ]
 
@@ -92,48 +101,90 @@ export function NotificationsDropdown() {
   }
 
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative">
-          <Bell className="h-5 w-5 text-black" />
+        <Button
+          variant="ghost"
+          size="icon"
+          className="relative text-gray-500 hover:text-primary hover:bg-primary/5 rounded-full"
+        >
+          <Bell className="h-5 w-5" />
           {unreadCount > 0 && (
-            <span className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-medium text-white">
+            <Badge className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-secondary text-[10px] font-medium text-white p-0 min-w-[16px] min-h-[16px]">
               {unreadCount}
-            </span>
+            </Badge>
           )}
           <span className="sr-only">Notifications</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-80">
-        <DropdownMenuLabel className="flex items-center justify-between">
-          <span className="text-black font-bold">Notifications</span>
+      <DropdownMenuContent align="end" className="w-80 p-0 overflow-hidden rounded-xl border border-gray-200 shadow-lg">
+        <div className="bg-gradient-to-r from-primary/10 to-primary/5 px-4 py-3 flex items-center justify-between">
+          <DropdownMenuLabel className="p-0 flex items-center gap-2">
+            <Bell className="h-4 w-4 text-primary" />
+            <span className="text-gray-900 font-bold">Notifications</span>
+            {unreadCount > 0 && (
+              <Badge className="bg-secondary text-white text-xs rounded-full px-2">{unreadCount} new</Badge>
+            )}
+          </DropdownMenuLabel>
           {unreadCount > 0 && (
             <Button
               variant="ghost"
               size="sm"
-              className="h-auto p-0 text-xs text-blue-600 font-medium"
+              className="h-8 px-2 py-0 text-xs text-primary font-medium hover:bg-primary/10 flex items-center gap-1"
               onClick={markAllAsRead}
             >
+              <Check className="h-3 w-3" />
               Mark all as read
             </Button>
           )}
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        {loading ? (
-          <div className="p-4 text-center text-sm text-black">Loading notifications...</div>
-        ) : error ? (
-          <div className="p-4 text-center text-sm text-red-600 font-medium">{error}</div>
-        ) : notifications.length === 0 ? (
-          <div className="p-4 text-center text-sm text-black font-medium">No notifications</div>
-        ) : (
-          <DropdownMenuGroup>
-            {notifications.map((notification) => (
-              <DropdownMenuItem key={notification.id} className="p-0">
-                <NotificationItem notification={notification} onRead={() => markAsRead(notification.id)} />
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuGroup>
-        )}
+        </div>
+        <DropdownMenuSeparator className="m-0" />
+        <div className="max-h-[320px] overflow-y-auto py-1">
+          {loading ? (
+            <div className="p-4 text-center text-sm text-gray-500">
+              <div className="animate-pulse flex flex-col gap-2">
+                <div className="h-12 bg-gray-100 rounded-md"></div>
+                <div className="h-12 bg-gray-100 rounded-md"></div>
+                <div className="h-12 bg-gray-100 rounded-md"></div>
+              </div>
+            </div>
+          ) : error ? (
+            <div className="p-4 text-center">
+              <X className="h-5 w-5 text-red-500 mx-auto mb-2" />
+              <p className="text-sm text-red-600 font-medium">{error}</p>
+              <Button variant="outline" size="sm" className="mt-2 text-xs h-8" onClick={() => setOpen(false)}>
+                Dismiss
+              </Button>
+            </div>
+          ) : notifications.length === 0 ? (
+            <div className="p-6 text-center">
+              <div className="bg-gray-50 rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-3">
+                <Bell className="h-6 w-6 text-gray-400" />
+              </div>
+              <p className="text-sm text-gray-700 font-medium">No notifications</p>
+              <p className="text-xs text-gray-500 mt-1">You're all caught up!</p>
+            </div>
+          ) : (
+            <DropdownMenuGroup>
+              {notifications.map((notification) => (
+                <div key={notification.id} className="px-1">
+                  <NotificationItem notification={notification} onRead={() => markAsRead(notification.id)} />
+                </div>
+              ))}
+            </DropdownMenuGroup>
+          )}
+        </div>
+        <DropdownMenuSeparator className="m-0" />
+        <div className="p-2 bg-gray-50 text-center">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-xs text-gray-700 hover:text-primary hover:bg-primary/5 w-full justify-center"
+            onClick={() => setOpen(false)}
+          >
+            View all notifications
+          </Button>
+        </div>
       </DropdownMenuContent>
     </DropdownMenu>
   )
