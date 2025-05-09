@@ -58,6 +58,7 @@ export function AdminSidebar() {
   const [financeOpen, setFinanceOpen] = useState(false)
   const [assetsOpen, setAssetsOpen] = useState(false)
   const [activeSection, setActiveSection] = useState("")
+  const [fileManagerOpen, setFileManagerOpen] = useState(false)
 
   // Update active section based on pathname
   useEffect(() => {
@@ -94,6 +95,9 @@ export function AdminSidebar() {
     } else if (pathname?.startsWith("/admin/assets")) {
       setAssetsOpen(true)
       setActiveSection("assets")
+    } else if (pathname?.startsWith("/admin/file-manager")) {
+      setFileManagerOpen(true)
+      setActiveSection("file-manager")
     } else {
       setActiveSection("")
     }
@@ -489,8 +493,25 @@ export function AdminSidebar() {
     },
     {
       title: "File Manager",
-      href: "/admin/file-manager",
       icon: FolderOpen,
+      isDropdown: true,
+      isOpen: fileManagerOpen,
+      section: "file-manager",
+      toggle: () => setFileManagerOpen(!fileManagerOpen),
+      subItems: [
+        {
+          title: "File Manager",
+          href: "/admin/file-manager/dashboard",
+        },
+        {
+          title: "Official Documents",
+          href: "/admin/file-manager/official-documents",
+        },
+        {
+          title: "File Configuration",
+          href: "/admin/file-manager/configuration",
+        },
+      ],
       comingSoon: true,
     },
     {

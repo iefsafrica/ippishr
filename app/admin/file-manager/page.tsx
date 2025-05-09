@@ -1,10 +1,5 @@
-import { ComingSoon } from "../components/coming-soon"
+import { redirect } from "next/navigation"
 
 export default function FileManagerPage() {
-  return (
-    <ComingSoon
-      featureName="File Manager"
-      description="The File Manager module will provide a centralized location for storing, organizing, and sharing important organizational documents and files."
-    />
-  )
+  redirect("/admin/file-manager/dashboard")
 }
