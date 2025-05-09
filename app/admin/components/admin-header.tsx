@@ -54,8 +54,10 @@ export function AdminHeader() {
               <span className="sr-only">Toggle sidebar</span>
             </Button>
           )}
-          <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" width={40} height={40} className="mr-2" />
-          <h1 className="text-lg font-semibold">
+          <div className="relative h-10 w-10 overflow-hidden rounded-md mr-2">
+            <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" width={40} height={40} className="object-contain" />
+          </div>
+          <h1 className="text-lg font-semibold text-gray-900">
             {pathname === "/admin" && "Dashboard"}
             {pathname === "/admin/employees" && "Employees"}
             {pathname === "/admin/pending" && "Pending Registrations"}
@@ -105,8 +107,8 @@ export function AdminHeader() {
                 <div className="flex flex-col space-y-1 leading-none">
                   {user && (
                     <>
-                      <p className="font-medium">{user.name || "User"}</p>
-                      <p className="w-[200px] truncate text-sm text-gray-500">{user.email || ""}</p>
+                      <p className="font-medium text-gray-900">{user.name || "User"}</p>
+                      <p className="w-[200px] truncate text-sm text-gray-700">{user.email || ""}</p>
                     </>
                   )}
                 </div>
@@ -117,6 +119,7 @@ export function AdminHeader() {
                   e.preventDefault()
                   setShowProfileDialog(true)
                 }}
+                className="text-gray-900"
               >
                 <User className="mr-2 h-4 w-4" />
                 Profile
@@ -126,6 +129,7 @@ export function AdminHeader() {
                   e.preventDefault()
                   setShowPasswordDialog(true)
                 }}
+                className="text-gray-900"
               >
                 <Settings className="mr-2 h-4 w-4" />
                 Change Password
@@ -135,6 +139,7 @@ export function AdminHeader() {
                 onClick={() => {
                   if (logout) logout()
                 }}
+                className="text-gray-900"
               >
                 <LogOut className="mr-2 h-4 w-4" />
                 Log out
@@ -148,7 +153,7 @@ export function AdminHeader() {
       <Dialog open={showProfileDialog} onOpenChange={setShowProfileDialog}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
-            <DialogTitle>Edit Profile</DialogTitle>
+            <DialogTitle className="text-gray-900">Edit Profile</DialogTitle>
           </DialogHeader>
           <UserProfile onClose={() => setShowProfileDialog(false)} user={user} />
         </DialogContent>
@@ -158,7 +163,7 @@ export function AdminHeader() {
       <Dialog open={showPasswordDialog} onOpenChange={setShowPasswordDialog}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
-            <DialogTitle>Change Password</DialogTitle>
+            <DialogTitle className="text-gray-900">Change Password</DialogTitle>
           </DialogHeader>
           <ChangePassword onClose={() => setShowPasswordDialog(false)} userId={user?.id} />
         </DialogContent>

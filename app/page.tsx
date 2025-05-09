@@ -28,33 +28,43 @@ export default function Home() {
         <div className="container flex h-16 items-center justify-between py-4">
           <div className="flex items-center gap-2">
             <Link href="/" className="flex items-center">
-              <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" width={40} height={40} className="mr-2" />
-              <span className="text-xl font-bold">IPPIS</span>
+              <div className="relative h-10 w-10 overflow-hidden rounded-md mr-2">
+                <Image
+                  src="/images/ippis-logo.jpeg"
+                  alt="IPPIS Logo"
+                  width={40}
+                  height={40}
+                  className="object-contain"
+                />
+              </div>
+              <span className="text-xl font-bold text-gray-900">IPPIS</span>
             </Link>
           </div>
           <nav className="hidden md:flex items-center gap-6">
-            <Link href="/" className="text-sm font-medium">
+            <Link href="/" className="text-sm font-medium text-gray-900 hover:text-primary">
               Home
             </Link>
-            <Link href="#features" className="text-sm font-medium">
+            <Link href="#features" className="text-sm font-medium text-gray-900 hover:text-primary">
               Features
             </Link>
-            <Link href="#benefits" className="text-sm font-medium">
+            <Link href="#benefits" className="text-sm font-medium text-gray-900 hover:text-primary">
               Benefits
             </Link>
-            <Link href="#testimonials" className="text-sm font-medium">
+            <Link href="#testimonials" className="text-sm font-medium text-gray-900 hover:text-primary">
               Testimonials
             </Link>
-            <Link href="#contact" className="text-sm font-medium">
+            <Link href="#contact" className="text-sm font-medium text-gray-900 hover:text-primary">
               Contact
             </Link>
           </nav>
           <div className="hidden md:flex items-center gap-4">
             <Link href="/auth/login">
-              <Button variant="outline">Log in</Button>
+              <Button variant="outline" className="text-gray-900 border-gray-300 hover:bg-gray-100">
+                Log in
+              </Button>
             </Link>
             <Link href="/portal">
-              <Button className="bg-green-600 hover:bg-green-700">Employee Portal</Button>
+              <Button className="bg-green-600 hover:bg-green-700 text-white">Employee Portal</Button>
             </Link>
           </div>
           <MobileNav />
@@ -66,19 +76,21 @@ export default function Home() {
             <div className="grid gap-6 lg:grid-cols-[1fr_400px] lg:gap-12 xl:grid-cols-[1fr_600px]">
               <div className="flex flex-col justify-center space-y-4">
                 <div className="space-y-2">
-                  <h1 className="text-3xl font-bold tracking-tighter sm:text-5xl xl:text-6xl/none">
+                  <h1 className="text-3xl font-bold tracking-tighter sm:text-5xl xl:text-6xl/none text-gray-900">
                     Integrated Personnel and Payroll Information System
                   </h1>
-                  <p className="max-w-[600px] text-muted-foreground md:text-xl">
+                  <p className="max-w-[600px] text-gray-700 md:text-xl">
                     A centralized database system for managing government employee information and payroll processing.
                   </p>
                 </div>
                 <div className="flex flex-col gap-2 min-[400px]:flex-row">
                   <Link href="/register">
-                    <Button className="bg-green-600 hover:bg-green-700">Register Now</Button>
+                    <Button className="bg-green-600 hover:bg-green-700 text-white">Register Now</Button>
                   </Link>
                   <Link href="/track">
-                    <Button variant="outline">Track Application</Button>
+                    <Button variant="outline" className="text-gray-900 border-gray-300 hover:bg-gray-100">
+                      Track Application
+                    </Button>
                   </Link>
                 </div>
               </div>
@@ -314,21 +326,29 @@ export default function Home() {
         <div className="container flex flex-col gap-6 py-8 md:flex-row md:items-center md:justify-between md:py-12">
           <div className="flex flex-col gap-2">
             <Link href="/" className="flex items-center">
-              <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" width={40} height={40} className="mr-2" />
-              <span className="text-xl font-bold">IPPIS</span>
+              <div className="relative h-10 w-10 overflow-hidden rounded-md mr-2">
+                <Image
+                  src="/images/ippis-logo.jpeg"
+                  alt="IPPIS Logo"
+                  width={40}
+                  height={40}
+                  className="object-contain"
+                />
+              </div>
+              <span className="text-xl font-bold text-gray-900">IPPIS</span>
             </Link>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-gray-700">
               © 2023 Office of the Accountant-General of the Federation. All rights reserved.
             </p>
           </div>
           <div className="flex flex-col gap-2 md:flex-row md:gap-4">
-            <Link href="/privacy-policy" className="text-sm text-muted-foreground hover:underline">
+            <Link href="/privacy-policy" className="text-sm text-gray-700 hover:text-primary hover:underline">
               Privacy Policy
             </Link>
-            <Link href="/terms-of-service" className="text-sm text-muted-foreground hover:underline">
+            <Link href="/terms-of-service" className="text-sm text-gray-700 hover:text-primary hover:underline">
               Terms of Service
             </Link>
-            <Link href="/accessibility" className="text-sm text-muted-foreground hover:underline">
+            <Link href="/accessibility" className="text-sm text-gray-700 hover:text-primary hover:underline">
               Accessibility
             </Link>
           </div>
