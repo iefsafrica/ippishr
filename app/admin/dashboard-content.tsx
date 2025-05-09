@@ -27,6 +27,7 @@ import { Button } from "@/components/ui/button"
 export default function DashboardContent() {
   const [loading, setLoading] = useState(true)
   const [chartData, setChartData] = useState(null)
+  // Initialize with default values to prevent undefined errors
   const [stats, setStats] = useState({
     totalEmployees: 0,
     activeEmployees: 0,
@@ -62,9 +63,19 @@ export default function DashboardContent() {
 
         // Set the data
         if (chartData.success) setChartData(chartData.data)
-        if (statsData.success) setStats(statsData.data)
-        if (recentData.success) setRecentEmployees(recentData.data)
-        if (activitiesData.success) setActivities(activitiesData.data)
+        if (statsData.success) {
+          // Ensure all stats have default values if they're missing
+          setStats({
+            totalEmployees: statsData.data?.totalEmployees || 0,
+            activeEmployees: statsData.data?.activeEmployees || 0,
+            pendingEmployees: statsData.data?.pendingEmployees || 0,
+            documentsVerified: statsData.data?.documentsVerified || 0,
+            pendingDocuments: statsData.data?.pendingDocuments || 0,
+            rejectedDocuments: statsData.data?.rejectedDocuments || 0,
+          })
+        }
+        if (recentData.success) setRecentEmployees(recentData.data || [])
+        if (activitiesData.success) setActivities(activitiesData.data || [])
       } catch (error) {
         console.error("Error fetching dashboard data:", error)
         // Use mock data as fallback
@@ -189,6 +200,15 @@ export default function DashboardContent() {
     window.location.reload()
   }
 
+  // Safe calculation function to prevent division by zero or undefined errors
+  const calculatePercentage = (value, total) => {
+    if (!total || total === 0) return 0
+    return Math.round((value / total) * 100)
+  }
+
+  // Get total documents for percentage calculations
+  const totalDocuments = (stats.documentsVerified || 0) + (stats.pendingDocuments || 0) + (stats.rejectedDocuments || 0)
+
   const StatCard = ({ title, value, icon: Icon, trend, trendValue, loading, color = "primary" }) => {
     const colorClasses = {
       primary: "bg-primary/10 text-primary",
@@ -218,7 +238,10 @@ export default function DashboardContent() {
           {loading ? (
             <Skeleton className="h-7 w-20" />
           ) : (
-            <div className="text-2xl font-bold text-gray-900">{value.toLocaleString()}</div>
+            <div className="text-2xl font-bold text-gray-900">
+              {/* Ensure value is a number before calling toLocaleString */}
+              {typeof value === "number" ? value.toLocaleString() : "0"}
+            </div>
           )}
           {trendValue && !loading && (
             <div className="flex items-center text-xs mt-1">
@@ -324,19 +347,14 @@ export default function DashboardContent() {
                     <span className="text-gray-700">Verified</span>
                   </div>
                   <span className="font-medium text-gray-900">
-                    {Math.round(
-                      (stats.documentsVerified /
-                        (stats.documentsVerified + stats.pendingDocuments + stats.rejectedDocuments)) *
-                        100,
-                    )}
-                    %
+                    {calculatePercentage(stats.documentsVerified, totalDocuments)}%
                   </span>
                 </div>
                 <div className="w-full bg-gray-100 rounded-full h-1.5">
                   <div
                     className="bg-green-600 h-1.5 rounded-full"
                     style={{
-                      width: `${Math.round((stats.documentsVerified / (stats.documentsVerified + stats.pendingDocuments + stats.rejectedDocuments)) * 100)}%`,
+                      width: `${calculatePercentage(stats.documentsVerified, totalDocuments)}%`,
                     }}
                   ></div>
                 </div>
@@ -347,19 +365,14 @@ export default function DashboardContent() {
                     <span className="text-gray-700">Pending</span>
                   </div>
                   <span className="font-medium text-gray-900">
-                    {Math.round(
-                      (stats.pendingDocuments /
-                        (stats.documentsVerified + stats.pendingDocuments + stats.rejectedDocuments)) *
-                        100,
-                    )}
-                    %
+                    {calculatePercentage(stats.pendingDocuments, totalDocuments)}%
                   </span>
                 </div>
                 <div className="w-full bg-gray-100 rounded-full h-1.5">
                   <div
                     className="bg-amber-500 h-1.5 rounded-full"
                     style={{
-                      width: `${Math.round((stats.pendingDocuments / (stats.documentsVerified + stats.pendingDocuments + stats.rejectedDocuments)) * 100)}%`,
+                      width: `${calculatePercentage(stats.pendingDocuments, totalDocuments)}%`,
                     }}
                   ></div>
                 </div>
@@ -370,19 +383,14 @@ export default function DashboardContent() {
                     <span className="text-gray-700">Rejected</span>
                   </div>
                   <span className="font-medium text-gray-900">
-                    {Math.round(
-                      (stats.rejectedDocuments /
-                        (stats.documentsVerified + stats.pendingDocuments + stats.rejectedDocuments)) *
-                        100,
-                    )}
-                    %
+                    {calculatePercentage(stats.rejectedDocuments, totalDocuments)}%
                   </span>
                 </div>
                 <div className="w-full bg-gray-100 rounded-full h-1.5">
                   <div
                     className="bg-red-500 h-1.5 rounded-full"
                     style={{
-                      width: `${Math.round((stats.rejectedDocuments / (stats.documentsVerified + stats.pendingDocuments + stats.rejectedDocuments)) * 100)}%`,
+                      width: `${calculatePercentage(stats.rejectedDocuments, totalDocuments)}%`,
                     }}
                   ></div>
                 </div>
