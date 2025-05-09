@@ -1,26 +1,25 @@
-// Browser-compatible database connection stub
-// This file is used as a replacement for db-connection.ts in client components
+/**
+ * Browser-compatible stub for database connection
+ * This file is used when the code is running in the browser
+ */
 
-// Create stub functions that warn when called from the browser
+// Create stub functions that match the server-side API
 export const pool = {
-  query: () => {
-    console.warn("Database operations are not available in the browser")
-    return Promise.reject(new Error("Database operations are not available in the browser"))
+  query: async () => {
+    throw new Error("Database operations are not available in the browser")
   },
 }
 
-export const sqlClient = () => {
-  console.warn("Database operations are not available in the browser")
-  return Promise.reject(new Error("Database operations are not available in the browser"))
+export const sqlClient = async () => {
+  throw new Error("Database operations are not available in the browser")
 }
 
-export const runMigrations = async () => {
-  console.warn("Database operations are not available in the browser")
-  return false
+export async function runMigrations() {
+  throw new Error("Database operations are not available in the browser")
 }
 
-export const testConnection = async () => {
-  console.warn("Database operations are not available in the browser")
+export async function testConnection() {
+  throw new Error("Database operations are not available in the browser")
   return {
     success: false,
     message: "Database operations are not available in the browser",
@@ -28,7 +27,7 @@ export const testConnection = async () => {
   }
 }
 
-export const getSqlClient = () => {
-  console.warn("Database operations are not available in the browser")
-  return () => Promise.reject(new Error("Database operations are not available in the browser"))
+export async function getSqlClient() {
+  throw new Error("Database operations are not available in the browser")
+  return null
 }
