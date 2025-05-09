@@ -1,5 +1,7 @@
 "use client"
 
+import type React from "react"
+
 import { useState } from "react"
 import { formatDistanceToNow } from "date-fns"
 import { Bell, FileText, UserPlus, AlertTriangle, Info, Check } from "lucide-react"
@@ -20,7 +22,10 @@ interface NotificationProps {
 export function NotificationItem({ notification, onRead }: NotificationProps) {
   const [isRead, setIsRead] = useState(notification.read)
 
-  const handleClick = () => {
+  const handleClick = (e: React.MouseEvent) => {
+    // Prevent event bubbling
+    e.stopPropagation()
+
     if (!isRead) {
       setIsRead(true)
       onRead()

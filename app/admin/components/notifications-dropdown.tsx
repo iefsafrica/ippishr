@@ -117,7 +117,14 @@ export function NotificationsDropdown() {
           <span className="sr-only">Notifications</span>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-80 p-0 overflow-hidden rounded-xl border border-gray-200 shadow-lg">
+      <DropdownMenuContent
+        align="end"
+        className="w-80 p-0 overflow-hidden rounded-xl border border-gray-200 shadow-lg"
+        style={{ zIndex: 100 }} // Ensure high z-index
+        sideOffset={8} // Add some offset to prevent overlap with the trigger
+        alignOffset={0} // Adjust alignment offset
+        forceMount // Force mount to ensure proper positioning
+      >
         <div className="bg-gradient-to-r from-primary/10 to-primary/5 px-4 py-3 flex items-center justify-between">
           <DropdownMenuLabel className="p-0 flex items-center gap-2">
             <Bell className="h-4 w-4 text-primary" />
@@ -131,7 +138,10 @@ export function NotificationsDropdown() {
               variant="ghost"
               size="sm"
               className="h-8 px-2 py-0 text-xs text-primary font-medium hover:bg-primary/10 flex items-center gap-1"
-              onClick={markAllAsRead}
+              onClick={(e) => {
+                e.stopPropagation() // Prevent closing dropdown
+                markAllAsRead()
+              }}
             >
               <Check className="h-3 w-3" />
               Mark all as read
@@ -152,7 +162,15 @@ export function NotificationsDropdown() {
             <div className="p-4 text-center">
               <X className="h-5 w-5 text-red-500 mx-auto mb-2" />
               <p className="text-sm text-red-600 font-medium">{error}</p>
-              <Button variant="outline" size="sm" className="mt-2 text-xs h-8" onClick={() => setOpen(false)}>
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-2 text-xs h-8"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setOpen(false)
+                }}
+              >
                 Dismiss
               </Button>
             </div>
@@ -180,7 +198,10 @@ export function NotificationsDropdown() {
             variant="ghost"
             size="sm"
             className="text-xs text-gray-700 hover:text-primary hover:bg-primary/5 w-full justify-center"
-            onClick={() => setOpen(false)}
+            onClick={(e) => {
+              e.stopPropagation()
+              setOpen(false)
+            }}
           >
             View all notifications
           </Button>

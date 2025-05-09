@@ -94,6 +94,32 @@ html {
     sans-serif;
 }
 
+/* Z-index management */
+.dropdown-menu {
+  z-index: 100;
+}
+
+.modal,
+.dialog {
+  z-index: 50;
+}
+
+.tooltip {
+  z-index: 60;
+}
+
+.popover {
+  z-index: 40;
+}
+
+.header {
+  z-index: 30;
+}
+
+.sidebar {
+  z-index: 20;
+}
+
 @layer base {
   * {
     @apply border-border;
