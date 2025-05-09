@@ -1,75 +1,132 @@
+"use server"
+
+import { pool } from "./db-connection"
+
 /**
- * Service for handling verification of identity documents
+ * Verifies a BVN number against an external service
  */
+export async function verifyBVN(bvn: string): Promise<{
+  success: boolean
+  message: string
+  data?: any
+}> {
+  try {
+    // In a real implementation, this would call an external API
+    // For demo purposes, we'll simulate a verification
+    console.log(`Verifying BVN: ${bvn}`)
 
-// Simulate BVN verification
-export async function verifyBVN(bvn: string): Promise<{ verified: boolean; message: string }> {
-  // In a real application, this would call the BVN verification API
-  // For demo purposes, we'll simulate a successful verification
+    // Simulate API call delay
+    await new Promise((resolve) => setTimeout(resolve, 1000))
 
-  // Add a delay to simulate API call
-  await new Promise((resolve) => setTimeout(resolve, 1500))
-
-  // Validate BVN format (11 digits)
-  if (!/^\d{11}$/.test(bvn)) {
-    return {
-      verified: false,
-      message: "Invalid BVN format. BVN must be 11 digits.",
+    // For demo, accept BVNs that are 11 digits
+    if (!/^\d{11}$/.test(bvn)) {
+      return {
+        success: false,
+        message: "Invalid BVN format. BVN must be 11 digits.",
+      }
     }
-  }
 
-  // For demo purposes, always return success
-  return {
-    verified: true,
-    message: "BVN verified successfully",
+    // For demo purposes, we'll verify any BVN that ends with an even number
+    const lastDigit = Number.parseInt(bvn.charAt(bvn.length - 1))
+    const isVerified = lastDigit % 2 === 0
+
+    if (isVerified) {
+      return {
+        success: true,
+        message: "BVN verification successful",
+        data: {
+          bvn,
+          name: "John Doe", // In a real implementation, this would come from the API
+          dob: "1990-01-01",
+          phoneNumber: "08012345678",
+        },
+      }
+    } else {
+      return {
+        success: false,
+        message: "BVN verification failed. Please check your BVN and try again.",
+      }
+    }
+  } catch (error) {
+    console.error("BVN verification error:", error)
+    return {
+      success: false,
+      message: "An error occurred during BVN verification",
+    }
   }
 }
 
-// Simulate NIN verification
-export async function verifyNIN(nin: string): Promise<{ verified: boolean; message: string }> {
-  // In a real application, this would call the NIN verification API
-  // For demo purposes, we'll simulate a successful verification
+/**
+ * Verifies a NIN number against an external service
+ */
+export async function verifyNIN(nin: string): Promise<{
+  success: boolean
+  message: string
+  data?: any
+}> {
+  try {
+    // In a real implementation, this would call an external API
+    // For demo purposes, we'll simulate a verification
+    console.log(`Verifying NIN: ${nin}`)
 
-  // Add a delay to simulate API call
-  await new Promise((resolve) => setTimeout(resolve, 1500))
+    // Simulate API call delay
+    await new Promise((resolve) => setTimeout(resolve, 1000))
 
-  // Validate NIN format (11 digits)
-  if (!/^\d{11}$/.test(nin)) {
-    return {
-      verified: false,
-      message: "Invalid NIN format. NIN must be 11 digits.",
+    // For demo, accept NIMs that are 11 digits
+    if (!/^\d{11}$/.test(nin)) {
+      return {
+        success: false,
+        message: "Invalid NIN format. NIN must be 11 digits.",
+      }
     }
-  }
 
-  // For demo purposes, always return success
-  return {
-    verified: true,
-    message: "NIN verified successfully",
+    // For demo purposes, we'll verify any NIN that starts with an odd number
+    const firstDigit = Number.parseInt(nin.charAt(0))
+    const isVerified = firstDigit % 2 !== 0
+
+    if (isVerified) {
+      return {
+        success: true,
+        message: "NIN verification successful",
+        data: {
+          nin,
+          name: "Jane Doe", // In a real implementation, this would come from the API
+          dob: "1992-05-15",
+          phoneNumber: "08087654321",
+        },
+      }
+    } else {
+      return {
+        success: false,
+        message: "NIN verification failed. Please check your NIN and try again.",
+      }
+    }
+  } catch (error) {
+    console.error("NIN verification error:", error)
+    return {
+      success: false,
+      message: "An error occurred during NIN verification",
+    }
   }
 }
 
-// Function to validate bank account details
-export async function verifyBankAccount(
-  accountNumber: string,
-  bankCode: string,
-): Promise<{ verified: boolean; message: string }> {
-  // In a real application, this would call a bank verification API
-  // For demo purposes, we'll simulate a successful verification
-
-  // Add a delay to simulate API call
-  await new Promise((resolve) => setTimeout(resolve, 1000))
-
-  // Validate account number format (10 digits)
-  if (!/^\d{10}$/.test(accountNumber)) {
-    return {
-      verified: false,
-      message: "Invalid account number format. Account number must be 10 digits.",
-    }
-  }
-
-  // For demo purposes, always return success
-  return {
-    verified: true,
-    message: "Bank account verified successfully",
+/**
+ * Logs a verification attempt
+ */
+export async function logVerificationAttempt(
+  type: "BVN" | "NIN",
+  identifier: string,
+  success: boolean,
+  ipAddress: string,
+): Promise<void> {
+  try {
+    await pool.query(
+      `INSERT INTO verification_logs (type, identifier, success, ip_address) 
+       VALUES ($1, $2, $3, $4)`,
+      [type, identifier, success, ipAddress],
+    )
+  } catch (error) {
+    console.error("Failed to log verification attempt:", error)
+    // Don't throw here, as this is a non-critical operation
   }
 }

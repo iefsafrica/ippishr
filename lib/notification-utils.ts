@@ -1,86 +1,109 @@
-import { neon } from "@neondatabase/serverless"
+"use server"
 
-// Get database connection
-const sql = neon(process.env.DATABASE_URL!)
+import { pool } from "./db-connection"
+import { sendEmail } from "./email-utils"
 
-export async function createSystemNotification({
-  title,
-  message,
-  type = "info",
-  recipientId = null, // null means all admins
-  expiresAt = null,
-  actionUrl = null,
-}: {
-  title: string
-  message: string
-  type?: "info" | "warning" | "success" | "error"
-  recipientId?: number | null
-  expiresAt?: Date | null
-  actionUrl?: string | null
-}) {
+/**
+ * Creates a notification
+ */
+export async function createNotification(
+  userId: number,
+  title: string,
+  message: string,
+  type: string,
+  link?: string,
+): Promise<number> {
   try {
-    if (recipientId) {
-      // Create notification for a specific user
-      await sql(
-        `
-        INSERT INTO notifications 
-        (title, message, type, recipient_id, expires_at, action_url)
-        VALUES ($1, $2, $3, $4, $5, $6)
-        `,
-        [title, message, type, recipientId, expiresAt, actionUrl],
-      )
-    } else {
-      // Create notification for all admin users
-      const adminUsers = await sql("SELECT id FROM admin_users WHERE is_active = true")
+    const result = await pool.query(
+      `INSERT INTO notifications (user_id, title, message, type, link) 
+       VALUES ($1, $2, $3, $4, $5) 
+       RETURNING id`,
+      [userId, title, message, type, link],
+    )
 
-      for (const user of adminUsers) {
-        await sql(
-          `
-          INSERT INTO notifications 
-          (title, message, type, recipient_id, expires_at, action_url)
-          VALUES ($1, $2, $3, $4, $5, $6)
-          `,
-          [title, message, type, user.id, expiresAt, actionUrl],
-        )
-      }
-    }
+    return result.rows[0].id
+  } catch (error) {
+    console.error("Failed to create notification:", error)
+    throw new Error("Failed to create notification")
+  }
+}
+
+/**
+ * Marks a notification as read
+ */
+export async function markNotificationAsRead(notificationId: number): Promise<boolean> {
+  try {
+    await pool.query(
+      `UPDATE notifications 
+       SET read = TRUE, read_at = CURRENT_TIMESTAMP 
+       WHERE id = $1`,
+      [notificationId],
+    )
 
     return true
   } catch (error) {
-    console.error("Error creating system notification:", error)
+    console.error("Failed to mark notification as read:", error)
     return false
   }
 }
 
-// Helper function to create a notification when a new employee registers
-export async function notifyNewEmployeeRegistration(employeeName: string, employeeId: number) {
-  return createSystemNotification({
-    title: "New Employee Registration",
-    message: `${employeeName} has registered and requires approval.`,
-    type: "info",
-    actionUrl: `/admin/pending?highlight=${employeeId}`,
-  })
+/**
+ * Gets unread notifications for a user
+ */
+export async function getUnreadNotifications(userId: number) {
+  try {
+    const result = await pool.query(
+      `SELECT * FROM notifications 
+       WHERE user_id = $1 AND read = FALSE 
+       ORDER BY created_at DESC`,
+      [userId],
+    )
+
+    return result.rows
+  } catch (error) {
+    console.error("Failed to get unread notifications:", error)
+    throw new Error("Failed to get unread notifications")
+  }
 }
 
-// Helper function to create a notification when documents are uploaded
-export async function notifyDocumentsUploaded(employeeName: string, employeeId: number, documentCount: number) {
-  return createSystemNotification({
-    title: "Documents Uploaded",
-    message: `${employeeName} has uploaded ${documentCount} document(s) that require verification.`,
-    type: "info",
-    actionUrl: `/admin/documents?employee=${employeeId}`,
-  })
-}
-
-// Helper function to create a notification for system events
-export async function notifySystemEvent(
-  title: string,
+/**
+ * Sends a notification via email
+ */
+export async function sendNotificationEmail(
+  email: string,
+  subject: string,
   message: string,
-  type: "info" | "warning" | "success" | "error" = "info",
-) {
-  return createSystemNotification({
-    title,
-    message,
-    type,
-  })
+  link?: string,
+): Promise<boolean> {
+  try {
+    let htmlContent = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2>${subject}</h2>
+        <p>${message}</p>
+    `
+
+    if (link) {
+      htmlContent += `
+        <p>
+          <a href="${link}" style="display: inline-block; background-color: #4CAF50; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px;">
+            View Details
+          </a>
+        </p>
+      `
+    }
+
+    htmlContent += `
+        <p>Thank you,<br>IPPIS Team</p>
+      </div>
+    `
+
+    return await sendEmail({
+      to: email,
+      subject,
+      html: htmlContent,
+    })
+  } catch (error) {
+    console.error("Failed to send notification email:", error)
+    return false
+  }
 }

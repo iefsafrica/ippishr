@@ -107,3 +107,28 @@ export interface RegistrationHistory {
   performedBy?: string
   performedAt: Date
 }
+
+// Document Type
+export type DocumentType =
+  | "APPOINTMENT_LETTER"
+  | "EDUCATIONAL_CERTIFICATE"
+  | "PROMOTION_LETTER"
+  | "OTHER_DOCUMENT"
+  | "PROFILE_IMAGE"
+  | "SIGNATURE"
+
+// Document Status
+export enum DocumentStatus {
+  PENDING = "PENDING",
+  VERIFIED = "VERIFIED",
+  REJECTED = "REJECTED",
+}
+
+// Registration Status
+export enum RegistrationStatus {
+  DRAFT = "draft",
+  PENDING_APPROVAL = "pending_approval",
+  APPROVED = "approved",
+  REJECTED = "rejected",
+  INCOMPLETE = "incomplete",
+}

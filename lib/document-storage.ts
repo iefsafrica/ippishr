@@ -1,5 +1,8 @@
+"use server"
+
 import { put } from "@vercel/blob"
 import crypto from "crypto"
+import type { DocumentType } from "@/types/database"
 
 // Generate a unique filename
 function generateUniqueFilename(originalFilename: string): string {
@@ -35,6 +38,51 @@ export async function uploadFile(file: File, registrationId: string, fileType: s
   } catch (error) {
     console.error("Error uploading file to Vercel Blob:", error)
     throw error
+  }
+}
+
+/**
+ * Uploads a document to blob storage
+ */
+export async function uploadDocument(
+  file: File,
+  employeeId: string,
+  documentType: DocumentType,
+): Promise<{
+  success: boolean
+  url?: string
+  key?: string
+  error?: string
+}> {
+  try {
+    if (!file) {
+      return {
+        success: false,
+        error: "No file provided",
+      }
+    }
+
+    // Generate a unique filename
+    const timestamp = new Date().getTime()
+    const fileExtension = file.name.split(".").pop()
+    const filename = `${employeeId}/${documentType}/${timestamp}.${fileExtension}`
+
+    // Upload to Vercel Blob
+    const blob = await put(filename, file, {
+      access: "private",
+    })
+
+    return {
+      success: true,
+      url: blob.url,
+      key: blob.url,
+    }
+  } catch (error) {
+    console.error("Document upload error:", error)
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error occurred",
+    }
   }
 }
 

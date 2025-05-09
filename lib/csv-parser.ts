@@ -1,3 +1,5 @@
+"use server"
+
 import { parse } from "csv-parse/sync"
 
 export interface CSVValidationOptions {
@@ -20,7 +22,7 @@ export interface CSVValidationResult {
   invalidRecordsCount: number
 }
 
-export function validateCSV(csvContent: string, options: CSVValidationOptions): CSVValidationResult {
+export async function validateCSV(csvContent: string, options: CSVValidationOptions): Promise<CSVValidationResult> {
   try {
     // Parse CSV content
     const records = parse(csvContent, {
@@ -166,6 +168,113 @@ export function validateCSV(csvContent: string, options: CSVValidationOptions): 
       invalidRecordsCount: 0,
     }
   }
+}
+
+/**
+ * Parses a CSV file
+ */
+export async function parseCSV(csvContent: string, headers = true): Promise<any[]> {
+  try {
+    const records = parse(csvContent, {
+      columns: headers,
+      skip_empty_lines: true,
+      trim: true,
+    })
+
+    return records
+  } catch (error) {
+    console.error("CSV parsing error:", error)
+    throw new Error("Failed to parse CSV file")
+  }
+}
+
+/**
+ * Validates CSV data against a schema
+ */
+export async function validateCSVData(
+  data: any[],
+  requiredFields: string[],
+  validators: Record<string, (value: any) => boolean> = {},
+): Promise<{
+  valid: boolean
+  errors: Record<number, string[]>
+  missingFields: string[]
+}> {
+  const errors: Record<number, string[]> = {}
+  let valid = true
+
+  // Check if all required fields are present in the data
+  if (data.length === 0) {
+    return {
+      valid: false,
+      errors: { 0: ["CSV file is empty"] },
+      missingFields: requiredFields,
+    }
+  }
+
+  // Get the fields present in the data
+  const presentFields = Object.keys(data[0])
+
+  // Find missing fields
+  const missingFields = requiredFields.filter(
+    (field) => !presentFields.some((presentField) => presentField.toLowerCase() === field.toLowerCase()),
+  )
+
+  // Validate each row
+  data.forEach((row, index) => {
+    const rowErrors: string[] = []
+
+    // Check required fields
+    requiredFields.forEach((field) => {
+      // Find the actual field name in the data (case-insensitive)
+      const actualField = presentFields.find((presentField) => presentField.toLowerCase() === field.toLowerCase())
+
+      if (actualField && (!row[actualField] || row[actualField].trim() === "")) {
+        rowErrors.push(`Missing value for required field: ${field}`)
+      }
+    })
+
+    // Apply custom validators
+    Object.entries(validators).forEach(([field, validator]) => {
+      // Find the actual field name in the data (case-insensitive)
+      const actualField = presentFields.find((presentField) => presentField.toLowerCase() === field.toLowerCase())
+
+      if (actualField && row[actualField] && !validator(row[actualField])) {
+        rowErrors.push(`Invalid value for field: ${field}`)
+      }
+    })
+
+    if (rowErrors.length > 0) {
+      errors[index] = rowErrors
+      valid = false
+    }
+  })
+
+  return {
+    valid: valid && missingFields.length === 0,
+    errors,
+    missingFields,
+  }
+}
+
+/**
+ * Maps CSV data to a specific schema
+ */
+export async function mapCSVToSchema<T>(data: any[], mapping: Record<string, keyof T>): Promise<T[]> {
+  return data.map((row) => {
+    const result = {} as T
+
+    Object.entries(mapping).forEach(([csvField, schemaField]) => {
+      // Find the actual field name in the data (case-insensitive)
+      const actualField = Object.keys(row).find((field) => field.toLowerCase() === csvField.toLowerCase())
+
+      if (actualField) {
+        ;(result[schemaField] as any) = row[actualField]
+      }
+    })
+
+    return result
+  })
 }
 
 // Helper function to get field value with case-insensitive matching

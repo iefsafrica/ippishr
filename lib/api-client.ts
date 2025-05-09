@@ -1,93 +1,119 @@
-/**
- * API client utility for making requests to the backend
- */
-
-// Get the API base URL from environment variables
-// Falls back to relative path if not set
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "/api"
+"use server"
 
 /**
- * Make a GET request to the API
+ * Makes a GET request to the API
  */
-export async function apiGet<T>(endpoint: string, options = {}): Promise<T> {
-  const url = `${API_BASE_URL}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`
-
-  const response = await fetch(url, {
-    method: "GET",
-    headers: {
+export async function apiGet(endpoint: string, token?: string) {
+  try {
+    const headers: HeadersInit = {
       "Content-Type": "application/json",
-    },
-    ...options,
-  })
+    }
 
-  if (!response.ok) {
-    throw new Error(`API error: ${response.status} ${response.statusText}`)
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`
+    }
+
+    const response = await fetch(`${process.env.API_BASE_URL}${endpoint}`, {
+      method: "GET",
+      headers,
+    })
+
+    if (!response.ok) {
+      throw new Error(`API error: ${response.status} ${response.statusText}`)
+    }
+
+    return await response.json()
+  } catch (error) {
+    console.error(`API GET error for ${endpoint}:`, error)
+    throw error
   }
-
-  return response.json()
 }
 
 /**
- * Make a POST request to the API
+ * Makes a POST request to the API
  */
-export async function apiPost<T>(endpoint: string, data: any, options = {}): Promise<T> {
-  const url = `${API_BASE_URL}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`
-
-  const response = await fetch(url, {
-    method: "POST",
-    headers: {
+export async function apiPost(endpoint: string, data: any, token?: string) {
+  try {
+    const headers: HeadersInit = {
       "Content-Type": "application/json",
-    },
-    body: JSON.stringify(data),
-    ...options,
-  })
+    }
 
-  if (!response.ok) {
-    throw new Error(`API error: ${response.status} ${response.statusText}`)
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`
+    }
+
+    const response = await fetch(`${process.env.API_BASE_URL}${endpoint}`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(data),
+    })
+
+    if (!response.ok) {
+      throw new Error(`API error: ${response.status} ${response.statusText}`)
+    }
+
+    return await response.json()
+  } catch (error) {
+    console.error(`API POST error for ${endpoint}:`, error)
+    throw error
   }
-
-  return response.json()
 }
 
 /**
- * Make a PUT request to the API
+ * Makes a PUT request to the API
  */
-export async function apiPut<T>(endpoint: string, data: any, options = {}): Promise<T> {
-  const url = `${API_BASE_URL}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`
-
-  const response = await fetch(url, {
-    method: "PUT",
-    headers: {
+export async function apiPut(endpoint: string, data: any, token?: string) {
+  try {
+    const headers: HeadersInit = {
       "Content-Type": "application/json",
-    },
-    body: JSON.stringify(data),
-    ...options,
-  })
+    }
 
-  if (!response.ok) {
-    throw new Error(`API error: ${response.status} ${response.statusText}`)
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`
+    }
+
+    const response = await fetch(`${process.env.API_BASE_URL}${endpoint}`, {
+      method: "PUT",
+      headers,
+      body: JSON.stringify(data),
+    })
+
+    if (!response.ok) {
+      throw new Error(`API error: ${response.status} ${response.statusText}`)
+    }
+
+    return await response.json()
+  } catch (error) {
+    console.error(`API PUT error for ${endpoint}:`, error)
+    throw error
   }
-
-  return response.json()
 }
 
 /**
- * Make a DELETE request to the API
+ * Makes a DELETE request to the API
  */
-export async function apiDelete<T>(endpoint: string, options = {}): Promise<T> {
-  const url = `${API_BASE_URL}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`
-
-  const response = await fetch(url, {
-    method: "DELETE",
-    headers: {
+export async function apiDelete(endpoint: string, token?: string) {
+  try {
+    const headers: HeadersInit = {
       "Content-Type": "application/json",
-    },
-    ...options,
-  })
+    }
 
-  if (!response.ok) {
-    throw new Error(`API error: ${response.status} ${response.statusText}`)
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`
+    }
+
+    const response = await fetch(`${process.env.API_BASE_URL}${endpoint}`, {
+      method: "DELETE",
+      headers,
+    })
+
+    if (!response.ok) {
+      throw new Error(`API error: ${response.status} ${response.statusText}`)
+    }
+
+    return await response.json()
+  } catch (error) {
+    console.error(`API DELETE error for ${endpoint}:`, error)
+    throw error
   }
-
-  return response.json()
 }
