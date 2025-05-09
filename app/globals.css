@@ -226,38 +226,40 @@ html {
 }
 
 /* Override shadcn UI components for better contrast */
-.card-title {
-  @apply text-black dark:text-white font-bold !important;
-}
+@layer components {
+  .card-title {
+    @apply text-black dark:text-white font-bold;
+  }
 
-.card-description {
-  @apply text-black dark:text-white !important;
-}
+  .card-description {
+    @apply text-black dark:text-white;
+  }
 
-.dropdown-menu-item {
-  @apply text-black dark:text-white font-medium !important;
-}
+  .dropdown-menu-item {
+    @apply text-black dark:text-white font-medium;
+  }
 
-.tabs-trigger {
-  @apply text-black dark:text-white font-medium !important;
-}
+  .tabs-trigger {
+    @apply text-black dark:text-white font-medium;
+  }
 
-.tabs-content {
-  @apply text-black dark:text-white !important;
-}
+  .tabs-content {
+    @apply text-black dark:text-white;
+  }
 
-.dialog-title {
-  @apply text-black dark:text-white font-bold !important;
-}
+  .dialog-title {
+    @apply text-black dark:text-white font-bold;
+  }
 
-.dialog-description {
-  @apply text-black dark:text-white !important;
-}
+  .dialog-description {
+    @apply text-black dark:text-white;
+  }
 
-.button-text {
-  @apply font-medium !important;
-}
+  .button-text {
+    @apply font-medium;
+  }
 
-.muted-text {
-  @apply text-black dark:text-white !important;
+  .muted-text {
+    @apply text-black dark:text-white;
+  }
 }
