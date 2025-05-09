@@ -1,5 +1,7 @@
 "use client"
 
+import type React from "react"
+
 import { useState, useEffect } from "react"
 import { Bell, Check, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -32,6 +34,7 @@ export function NotificationsDropdown() {
 
   // Count unread notifications
   const unreadCount = notifications.filter((n) => !n.read).length
+  const hasUnread = unreadCount > 0
 
   // Fetch notifications
   useEffect(() => {
@@ -100,6 +103,11 @@ export function NotificationsDropdown() {
     }
   }
 
+  const handleMarkAllAsRead = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation() // Prevent closing dropdown
+    markAllAsRead()
+  }
+
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
@@ -109,10 +117,10 @@ export function NotificationsDropdown() {
           className="relative text-gray-500 hover:text-primary hover:bg-primary/5 rounded-full"
         >
           <Bell className="h-5 w-5" />
-          {unreadCount > 0 && (
-            <Badge className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-secondary text-[10px] font-medium text-white p-0 min-w-[16px] min-h-[16px]">
+          {hasUnread && (
+            <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#008751] text-[10px] font-medium text-white">
               {unreadCount}
-            </Badge>
+            </span>
           )}
           <span className="sr-only">Notifications</span>
         </Button>
@@ -137,11 +145,8 @@ export function NotificationsDropdown() {
             <Button
               variant="ghost"
               size="sm"
-              className="h-8 px-2 py-0 text-xs text-primary font-medium hover:bg-primary/10 flex items-center gap-1"
-              onClick={(e) => {
-                e.stopPropagation() // Prevent closing dropdown
-                markAllAsRead()
-              }}
+              onClick={handleMarkAllAsRead}
+              className="text-xs text-[#008751] hover:text-[#008751]/80 hover:bg-[#008751]/5"
             >
               <Check className="h-3 w-3" />
               Mark all as read

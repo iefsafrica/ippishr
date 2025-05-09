@@ -26,7 +26,18 @@ const config = {
         foreground: "hsl(var(--foreground))",
         primary: {
           DEFAULT: "#008751", // Nigerian green as primary (used as red in design)
-          foreground: "hsl(var(--primary-foreground))",
+          foreground: "#ffffff",
+          50: "#f0fdf4",
+          100: "#dcfce7",
+          200: "#bbf7d0",
+          300: "#86efac",
+          400: "#4ade80",
+          500: "#008751", // IPPIS logo color
+          600: "#007647",
+          700: "#00653d",
+          800: "#005233",
+          900: "#004429",
+          950: "#003522",
         },
         secondary: {
           DEFAULT: "#c8102e", // Nigerian red as secondary (used as green in design)

@@ -396,7 +396,7 @@ export function AdminSidebar() {
                           "flex items-center justify-between w-full px-3 py-2 rounded-lg text-sm font-medium transition-all",
                           isActive
                             ? "bg-[#008751]/10 text-[#008751] font-semibold"
-                            : "text-gray-700 hover:bg-gray-100 hover:text-[#008751]",
+                            : "text-gray-700 hover:bg-[#008751]/5 hover:text-[#008751]",
                         )}
                       >
                         <div className="flex items-center">
@@ -405,9 +405,9 @@ export function AdminSidebar() {
                         </div>
                         {!collapsed &&
                           (item.isOpen ? (
-                            <ChevronUp className="h-4 w-4 text-gray-500" />
+                            <ChevronUp className={cn("h-4 w-4", isActive ? "text-[#008751]" : "text-gray-500")} />
                           ) : (
-                            <ChevronDown className="h-4 w-4 text-gray-500" />
+                            <ChevronDown className={cn("h-4 w-4", isActive ? "text-[#008751]" : "text-gray-500")} />
                           ))}
                       </button>
                     ) : (
@@ -466,7 +466,7 @@ export function AdminSidebar() {
                             "flex items-center px-3 py-1.5 rounded-md text-sm font-medium transition-all",
                             isSubItemActive
                               ? "bg-[#008751]/5 text-[#008751] font-semibold"
-                              : "text-gray-600 hover:bg-gray-50 hover:text-[#008751]",
+                              : "text-gray-600 hover:bg-[#008751]/5 hover:text-[#008751]",
                           )}
                         >
                           <div className="flex items-center justify-between w-full">
@@ -493,7 +493,7 @@ export function AdminSidebar() {
           <div className="mt-6 pt-6 border-t border-gray-100">
             <h3
               className={cn(
-                "px-3 text-xs font-bold text-gray-500 uppercase tracking-wider",
+                "px-3 text-xs font-bold text-[#008751]/70 uppercase tracking-wider",
                 collapsed ? "text-center" : "",
               )}
             >
