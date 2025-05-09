@@ -4,107 +4,92 @@ import type React from "react"
 import { createContext, useContext, useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 
-// Define the User type
-export interface User {
+// Define the user type
+type User = {
   id: string
   name: string
   email: string
   role: string
-  username?: string
-}
+} | null
 
-// Define the AuthContextType
-interface AuthContextType {
-  user: User | null
+// Define the auth context type
+type AuthContextType = {
+  user: User
   loading: boolean
+  login: (email: string, password: string) => Promise<void>
+  logout: () => Promise<void>
   error: string | null
-  login: (username: string, password: string) => Promise<boolean>
-  logout: () => void
-  updateUser: (userData: Partial<User>) => void
 }
 
-// Create the context with a default value
+// Create the auth context with default values
 const AuthContext = createContext<AuthContextType>({
   user: null,
   loading: true,
+  login: async () => {},
+  logout: async () => {},
   error: null,
-  login: async () => false,
-  logout: () => {},
-  updateUser: () => {},
 })
 
 // Custom hook to use the auth context
 export const useAuth = () => useContext(AuthContext)
 
-// Provider component
+// Auth provider component
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-  const [user, setUser] = useState<User | null>(null)
+  const [user, setUser] = useState<User>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const router = useRouter()
 
-  // Function to check if the user is authenticated
-  const checkAuth = async () => {
-    try {
-      setLoading(true)
-
-      // Check if we have a token in cookies
-      const cookies = document.cookie.split(";")
-      const tokenCookie = cookies.find((cookie) => cookie.trim().startsWith("ippis_token="))
-
-      if (tokenCookie) {
-        // We have a token, so we're authenticated
-        // For demo purposes, set the mock user
-        const mockUser: User = {
-          id: "1",
-          name: "Admin User",
-          email: "admin@example.com",
-          role: "admin",
-        }
-
-        setUser(mockUser)
-        setError(null)
-        return
-      }
-
-      // No token found, user is not authenticated
-      setUser(null)
-    } catch (err) {
-      console.error("Auth check error:", err)
-      setUser(null)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  // Check authentication status on component mount
+  // Check if the user is logged in on component mount
   useEffect(() => {
+    const checkAuth = async () => {
+      try {
+        // Try to get the user from the API
+        const response = await fetch("/api/admin/auth/me")
+
+        if (response.ok) {
+          const data = await response.json()
+          setUser(data.user)
+        } else {
+          // If the API returns an error, the user is not logged in
+          setUser(null)
+        }
+      } catch (err) {
+        console.error("Auth check error:", err)
+        setUser(null)
+      } finally {
+        setLoading(false)
+      }
+    }
+
     checkAuth()
   }, [])
 
   // Login function
-  const login = async (username: string, password: string): Promise<boolean> => {
+  const login = async (email: string, password: string) => {
+    setLoading(true)
+    setError(null)
+
     try {
-      setLoading(true)
+      const response = await fetch("/api/admin/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email, password }),
+      })
 
-      // For demo purposes, always succeed
-      const mockUser: User = {
-        id: "1",
-        name: username || "Admin User",
-        email: "admin@example.com",
-        role: "admin",
+      if (response.ok) {
+        const data = await response.json()
+        setUser(data.user)
+        router.push("/admin")
+      } else {
+        const data = await response.json()
+        setError(data.message || "Login failed")
       }
-
-      setUser(mockUser)
-      setError(null)
-
-      // Set a mock token in a cookie
-      document.cookie = `ippis_token=mock-token; path=/; max-age=${60 * 60 * 8}` // 8 hours
-
-      return true
-    } catch (err: any) {
-      setError(err.message || "Login failed")
-      return false
+    } catch (err) {
+      console.error("Login error:", err)
+      setError("An unexpected error occurred")
     } finally {
       setLoading(false)
     }
@@ -112,24 +97,20 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   // Logout function
   const logout = async () => {
+    setLoading(true)
+
     try {
-      // Clear the token cookie
-      document.cookie = "ippis_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT"
+      await fetch("/api/admin/auth/logout", {
+        method: "POST",
+      })
       setUser(null)
-      router.push("/auth/login")
+      router.push("/admin/login")
     } catch (err) {
       console.error("Logout error:", err)
+    } finally {
+      setLoading(false)
     }
   }
 
-  // Update user data
-  const updateUser = (userData: Partial<User>) => {
-    if (user) {
-      setUser({ ...user, ...userData })
-    }
-  }
-
-  return (
-    <AuthContext.Provider value={{ user, loading, error, login, logout, updateUser }}>{children}</AuthContext.Provider>
-  )
+  return <AuthContext.Provider value={{ user, loading, login, logout, error }}>{children}</AuthContext.Provider>
 }

@@ -1,10 +1,12 @@
 "use client"
 
 import { Suspense } from "react"
-import AdminClientWrapper from "./client-wrapper"
 import DashboardContent from "./dashboard-content"
 import AdminLoading from "./loading"
 import { ErrorBoundary } from "react"
+import { useAuth } from "@/lib/auth-context"
+import { useRouter } from "next/navigation"
+import { useEffect } from "react"
 
 // Simple error fallback component
 function ErrorFallback() {
@@ -23,13 +25,28 @@ function ErrorFallback() {
 }
 
 export default function AdminDashboardPage() {
+  const { user, loading } = useAuth()
+  const router = useRouter()
+
+  useEffect(() => {
+    if (!loading && !user) {
+      router.push("/admin/login")
+    }
+  }, [user, loading, router])
+
+  if (loading) {
+    return <AdminLoading />
+  }
+
+  if (!user) {
+    return null // Will redirect in the useEffect
+  }
+
   return (
-    <AdminClientWrapper>
-      <ErrorBoundary fallback={<ErrorFallback />}>
-        <Suspense fallback={<AdminLoading />}>
-          <DashboardContent />
-        </Suspense>
-      </ErrorBoundary>
-    </AdminClientWrapper>
+    <ErrorBoundary fallback={<ErrorFallback />}>
+      <Suspense fallback={<AdminLoading />}>
+        <DashboardContent />
+      </Suspense>
+    </ErrorBoundary>
   )
 }

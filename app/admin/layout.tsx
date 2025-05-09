@@ -1,36 +1,35 @@
+"use client"
+
+import { usePathname } from "next/navigation"
 import type React from "react"
-import type { Metadata } from "next"
 import { AuthProvider } from "@/lib/auth-context"
 import { AdminSidebar } from "./components/admin-sidebar"
 import { AdminHeader } from "./components/admin-header"
 import { Suspense } from "react"
 import AdminLoading from "./loading"
 import GlobalPatch from "./global-patch"
-
-export const metadata: Metadata = {
-  title: "Admin Dashboard | IPPIS Nigeria",
-  description: "Administrative dashboard for the Integrated Personnel and Payroll Information System",
-  icons: {
-    icon: "/favicon.ico",
-    shortcut: "/favicon.ico",
-    apple: "/favicon.ico",
-  },
-}
+import { Toaster } from "@/components/ui/toaster"
 
 export default function AdminLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
-  // Check if the current URL is the login page
-  // This is a client-side check that will be properly handled during rendering
-  const isLoginPage =
-    typeof window !== "undefined" &&
-    (window.location.pathname === "/admin/login" || window.location.pathname === "/admin/forgot-password")
+  const pathname = usePathname()
 
-  // If it's the login page, just render the children without the admin layout
-  if (isLoginPage) {
-    return <>{children}</>
+  // Check if the current URL is an auth page
+  const isAuthPage =
+    pathname === "/admin/login" || pathname === "/admin/forgot-password" || pathname.startsWith("/admin/(auth)")
+
+  // If it's an auth page, just render the children without the admin layout
+  if (isAuthPage) {
+    return (
+      <>
+        <GlobalPatch />
+        {children}
+        <Toaster />
+      </>
+    )
   }
 
   // Otherwise, render the full admin layout with sidebar
@@ -48,6 +47,7 @@ export default function AdminLayout({
           </main>
         </div>
       </div>
+      <Toaster />
     </AuthProvider>
   )
 }

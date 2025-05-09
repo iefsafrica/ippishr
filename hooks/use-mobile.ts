@@ -4,6 +4,7 @@ import { useState, useEffect } from "react"
 
 export function useMobile() {
   const [isMobile, setIsMobile] = useState(false)
+  const [sidebarOpen, setSidebarOpen] = useState(false)
 
   useEffect(() => {
     const handleResize = () => {
@@ -22,5 +23,9 @@ export function useMobile() {
     }
   }, [])
 
-  return isMobile
+  const toggleSidebar = () => {
+    setSidebarOpen((prev) => !prev)
+  }
+
+  return { isMobile, sidebarOpen, toggleSidebar }
 }
