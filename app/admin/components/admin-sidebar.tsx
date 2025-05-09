@@ -53,6 +53,7 @@ export function AdminSidebar() {
   const [recruitmentOpen, setRecruitmentOpen] = useState(false)
   const [trainingOpen, setTrainingOpen] = useState(false)
   const [eventsMeetingsOpen, setEventsMeetingsOpen] = useState(false)
+  const [projectManagementOpen, setProjectManagementOpen] = useState(false)
   const [activeSection, setActiveSection] = useState("")
 
   // Update active section based on pathname
@@ -78,6 +79,9 @@ export function AdminSidebar() {
     } else if (pathname?.startsWith("/admin/events-meetings")) {
       setEventsMeetingsOpen(true)
       setActiveSection("events-meetings")
+    } else if (pathname?.startsWith("/admin/project-management")) {
+      setProjectManagementOpen(true)
+      setActiveSection("project-management")
     } else {
       setActiveSection("")
     }
@@ -361,8 +365,33 @@ export function AdminSidebar() {
     },
     {
       title: "Project Management",
-      href: "/admin/project-management",
       icon: FolderKanban,
+      isDropdown: true,
+      isOpen: projectManagementOpen,
+      section: "project-management",
+      toggle: () => setProjectManagementOpen(!projectManagementOpen),
+      subItems: [
+        {
+          title: "Projects",
+          href: "/admin/project-management/projects",
+        },
+        {
+          title: "Tasks",
+          href: "/admin/project-management/tasks",
+        },
+        {
+          title: "Client",
+          href: "/admin/project-management/client",
+        },
+        {
+          title: "Invoice",
+          href: "/admin/project-management/invoice",
+        },
+        {
+          title: "Tax Type",
+          href: "/admin/project-management/tax-type",
+        },
+      ],
       comingSoon: true,
     },
     {
