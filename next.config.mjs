@@ -17,10 +17,10 @@ const nextConfig = {
     ],
     unoptimized: true,
   },
-  // Use valid experimental options
-  experimental: {
-    serverComponentsExternalPackages: ['pg'],
-  },
+  // Updated experimental options for Next.js 15
+  experimental: {},
+  // Moved from experimental.serverComponentsExternalPackages to root level
+  serverExternalPackages: ['pg'],
   webpack: (config, { isServer }) => {
     // Provide fallbacks for node modules used on the client
     if (!isServer) {
