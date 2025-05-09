@@ -21,8 +21,10 @@ export default function MobileNav() {
           <div className="flex flex-col h-full">
             <div className="flex items-center justify-between p-4 border-b">
               <Link href="/" className="flex items-center" onClick={() => setIsOpen(false)}>
-                <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" width={40} height={40} className="mr-2" />
-                <span className="text-xl font-bold">IPPIS</span>
+                <div className="relative w-10 h-10 overflow-hidden rounded-md mr-2 flex-shrink-0 border border-gray-200">
+                  <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" fill className="object-contain" priority />
+                </div>
+                <span className="text-xl font-bold text-gray-900">IPPIS</span>
               </Link>
               <Button variant="ghost" size="icon" onClick={() => setIsOpen(false)}>
                 <X className="h-6 w-6" />
@@ -33,35 +35,35 @@ export default function MobileNav() {
               <nav className="flex flex-col space-y-4 px-4">
                 <Link
                   href="/"
-                  className="text-lg font-medium py-2 border-b border-gray-100"
+                  className="text-lg font-medium py-2 border-b border-gray-100 text-gray-900 hover:text-green-600"
                   onClick={() => setIsOpen(false)}
                 >
                   Home
                 </Link>
                 <Link
                   href="#features"
-                  className="text-lg font-medium py-2 border-b border-gray-100"
+                  className="text-lg font-medium py-2 border-b border-gray-100 text-gray-900 hover:text-green-600"
                   onClick={() => setIsOpen(false)}
                 >
                   Features
                 </Link>
                 <Link
                   href="#benefits"
-                  className="text-lg font-medium py-2 border-b border-gray-100"
+                  className="text-lg font-medium py-2 border-b border-gray-100 text-gray-900 hover:text-green-600"
                   onClick={() => setIsOpen(false)}
                 >
                   Benefits
                 </Link>
                 <Link
                   href="#testimonials"
-                  className="text-lg font-medium py-2 border-b border-gray-100"
+                  className="text-lg font-medium py-2 border-b border-gray-100 text-gray-900 hover:text-green-600"
                   onClick={() => setIsOpen(false)}
                 >
                   Testimonials
                 </Link>
                 <Link
                   href="#contact"
-                  className="text-lg font-medium py-2 border-b border-gray-100"
+                  className="text-lg font-medium py-2 border-b border-gray-100 text-gray-900 hover:text-green-600"
                   onClick={() => setIsOpen(false)}
                 >
                   Contact
@@ -71,12 +73,12 @@ export default function MobileNav() {
             <div className="p-4 border-t">
               <div className="flex flex-col space-y-4">
                 <Link href="/auth/login" className="w-full" onClick={() => setIsOpen(false)}>
-                  <Button variant="outline" className="w-full">
+                  <Button variant="outline" className="w-full font-medium">
                     Log in
                   </Button>
                 </Link>
                 <Link href="/portal" className="w-full" onClick={() => setIsOpen(false)}>
-                  <Button className="w-full bg-green-600 hover:bg-green-700">Employee Portal</Button>
+                  <Button className="w-full bg-green-600 hover:bg-green-700 font-medium">Employee Portal</Button>
                 </Link>
               </div>
             </div>
