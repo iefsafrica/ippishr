@@ -1,33 +1,32 @@
 "use client"
 
-import { useEffect } from "react"
+import Script from "next/script"
 
 export default function HeadScript() {
-  useEffect(() => {
-    // Safely initialize any scripts that might register service workers
-    const initializeScripts = async () => {
-      try {
-        // Add a small delay to ensure document is ready
-        await new Promise((resolve) => setTimeout(resolve, 100))
-
-        // Any service worker registration or initialization can go here
-        // This ensures the document is in a valid state first
-
-        console.log("Scripts initialized successfully")
-      } catch (error) {
-        console.error("Failed to initialize scripts:", error)
-      }
-    }
-
-    // Only run in browser environment
-    if (typeof window !== "undefined") {
-      initializeScripts()
-    }
-
-    return () => {
-      // Cleanup if needed
-    }
-  }, [])
-
-  return null
+  return (
+    <>
+      {/* Add any scripts that need to be loaded in the head */}
+      <Script
+        id="admin-analytics"
+        strategy="afterInteractive"
+        dangerouslySetInnerHTML={{
+          __html: `
+            // Example analytics or monitoring code
+            console.log('Admin analytics initialized');
+            
+            // You could add Google Analytics, Hotjar, or other tracking scripts here
+            // Example:
+            // (function(h,o,t,j,a,r){
+            //   h.hj=h.hj||function(){(h.hj.q=h.hj.q||[]).push(arguments)};
+            //   h._hjSettings={hjid:YOUR_HJID,hjsv:6};
+            //   a=o.getElementsByTagName('head')[0];
+            //   r=o.createElement('script');r.async=1;
+            //   r.src=t+h._hjSettings.hjid+j+h._hjSettings.hjsv;
+            //   a.appendChild(r);
+            // })(window,document,'https://static.hotjar.com/c/hotjar-','.js?sv=');
+          `,
+        }}
+      />
+    </>
+  )
 }
