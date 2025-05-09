@@ -1,20 +1,12 @@
 "use client"
 
 import { useState } from "react"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { CheckCircle, Clock, AlertTriangle, MoreHorizontal, Loader2, RefreshCw } from "lucide-react"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+import { CheckCircle, Clock, AlertTriangle, Loader2, RefreshCw } from "lucide-react"
 import { useToast } from "@/components/ui/use-toast"
 import { CommentDialog } from "./comment-dialog"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 
 interface Employee {
   id: string
@@ -199,6 +191,26 @@ export function RecentEmployeesTable({ data }: RecentEmployeesTableProps) {
     }
   }
 
+  const getStatusColor = (status: string) => {
+    switch (status.toLowerCase()) {
+      case "active":
+        return "bg-green-100 text-green-800 hover:bg-green-200"
+      case "pending":
+        return "bg-yellow-100 text-yellow-800 hover:bg-yellow-200"
+      case "inactive":
+        return "bg-gray-100 text-gray-800 hover:bg-gray-200"
+      case "suspended":
+        return "bg-red-100 text-red-800 hover:bg-red-200"
+      default:
+        return "bg-blue-100 text-blue-800 hover:bg-blue-200"
+    }
+  }
+
+  // If no data, show a message
+  if (!data || data.length === 0) {
+    return <div className="text-center py-4 text-black font-medium">No recent employees</div>
+  }
+
   return (
     <>
       <div className="overflow-x-auto">
@@ -220,111 +232,36 @@ export function RecentEmployeesTable({ data }: RecentEmployeesTableProps) {
             <Loader2 className="h-6 w-6 text-gray-500 animate-spin mr-2" />
             <span>Loading...</span>
           </div>
-        ) : employees.length === 0 ? (
-          <div className="text-center py-8 text-muted-foreground">No employees found.</div>
         ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-gray-200">
-                <th className="text-left font-medium text-gray-500 py-2">Employee</th>
-                <th className="text-left font-medium text-gray-500 py-2">Department</th>
-                <th className="text-left font-medium text-gray-500 py-2">Status</th>
-                <th className="text-right font-medium text-gray-500 py-2"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {employees.map((employee) => (
-                <tr
-                  key={employee.id}
-                  className={`border-b border-gray-100 hover:bg-gray-50 ${
-                    // Highlight rows for employees submitted today
-                    new Date(employee.date || "").toDateString() === new Date().toDateString() ? "bg-green-50" : ""
-                  }`}
-                >
-                  <td className="py-3">
-                    <div className="flex items-center">
-                      <Avatar className="h-8 w-8 mr-3">
-                        <AvatarImage
-                          src={`/abstract-geometric-shapes.png?height=32&width=32&query=${encodeURIComponent(employee.name)}`}
-                          alt={employee.name}
-                        />
-                        <AvatarFallback>{employee.name.substring(0, 2).toUpperCase()}</AvatarFallback>
-                      </Avatar>
+          <div className="rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="text-black font-bold">Name</TableHead>
+                  <TableHead className="text-black font-bold">Department</TableHead>
+                  <TableHead className="text-black font-bold">Status</TableHead>
+                  <TableHead className="text-black font-bold">Date</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {data.map((employee) => (
+                  <TableRow key={employee.id}>
+                    <TableCell className="font-medium text-black">
                       <div>
-                        <div className="font-medium">{employee.name}</div>
-                        <div className="text-gray-500 text-xs">{employee.email}</div>
+                        <div className="font-bold">{employee.name}</div>
+                        <div className="text-xs">{employee.email}</div>
                       </div>
-                    </div>
-                  </td>
-                  <td className="py-3">{employee.department}</td>
-                  <td className="py-3">{getStatusBadge(employee.status)}</td>
-                  <td className="py-3 text-right">
-                    {employee.status === "pending" || employee.status === "pending_approval" ? (
-                      <div className="flex justify-end gap-1">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 text-green-600"
-                          onClick={() => handleOpenApproveDialog(employee)}
-                        >
-                          <CheckCircle className="h-4 w-4" />
-                          <span className="sr-only">Approve</span>
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 text-red-600"
-                          onClick={() => handleOpenRejectDialog(employee)}
-                        >
-                          <AlertTriangle className="h-4 w-4" />
-                          <span className="sr-only">Reject</span>
-                        </Button>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8">
-                              <MoreHorizontal className="h-4 w-4" />
-                              <span className="sr-only">Open menu</span>
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuItem>View details</DropdownMenuItem>
-                            <DropdownMenuItem>View documents</DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem
-                              className="text-green-600"
-                              onClick={() => handleOpenApproveDialog(employee)}
-                            >
-                              Approve
-                            </DropdownMenuItem>
-                            <DropdownMenuItem className="text-red-600" onClick={() => handleOpenRejectDialog(employee)}>
-                              Reject
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </div>
-                    ) : (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
-                            <MoreHorizontal className="h-4 w-4" />
-                            <span className="sr-only">Open menu</span>
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                          <DropdownMenuItem>View details</DropdownMenuItem>
-                          <DropdownMenuItem>Edit employee</DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem className="text-red-600">Deactivate</DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                    </TableCell>
+                    <TableCell className="text-black">{employee.department}</TableCell>
+                    <TableCell>
+                      <Badge className={`${getStatusColor(employee.status)} font-medium`}>{employee.status}</Badge>
+                    </TableCell>
+                    <TableCell className="text-black">{employee.date}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         )}
       </div>
 

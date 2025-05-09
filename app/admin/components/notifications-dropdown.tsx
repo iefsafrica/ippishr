@@ -95,7 +95,7 @@ export function NotificationsDropdown() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="relative">
-          <Bell className="h-5 w-5" />
+          <Bell className="h-5 w-5 text-black" />
           {unreadCount > 0 && (
             <span className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] font-medium text-white">
               {unreadCount}
@@ -106,20 +106,25 @@ export function NotificationsDropdown() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80">
         <DropdownMenuLabel className="flex items-center justify-between">
-          <span>Notifications</span>
+          <span className="text-black font-bold">Notifications</span>
           {unreadCount > 0 && (
-            <Button variant="ghost" size="sm" className="h-auto p-0 text-xs text-blue-500" onClick={markAllAsRead}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-auto p-0 text-xs text-blue-600 font-medium"
+              onClick={markAllAsRead}
+            >
               Mark all as read
             </Button>
           )}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         {loading ? (
-          <div className="p-4 text-center text-sm text-gray-500">Loading notifications...</div>
+          <div className="p-4 text-center text-sm text-black">Loading notifications...</div>
         ) : error ? (
-          <div className="p-4 text-center text-sm text-red-500">{error}</div>
+          <div className="p-4 text-center text-sm text-red-600 font-medium">{error}</div>
         ) : notifications.length === 0 ? (
-          <div className="p-4 text-center text-sm text-gray-500">No notifications</div>
+          <div className="p-4 text-center text-sm text-black font-medium">No notifications</div>
         ) : (
           <DropdownMenuGroup>
             {notifications.map((notification) => (

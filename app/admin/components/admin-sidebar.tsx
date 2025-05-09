@@ -344,14 +344,14 @@ export function AdminSidebar() {
                       <button
                         onClick={item.toggle}
                         className={cn(
-                          "flex items-center justify-between w-full px-3 py-2 rounded-md text-sm font-medium transition-colors",
+                          "flex items-center justify-between w-full px-3 py-2 rounded-md text-sm font-bold transition-colors",
                           isActive
-                            ? "bg-green-50 text-green-700 font-semibold"
-                            : "text-gray-900 hover:bg-gray-100 hover:text-green-700",
+                            ? "bg-green-100 text-green-800 font-bold"
+                            : "text-black hover:bg-gray-100 hover:text-green-800",
                         )}
                       >
                         <div className="flex items-center">
-                          <item.icon className={cn("h-5 w-5", isActive ? "text-green-700" : "text-gray-700")} />
+                          <item.icon className={cn("h-5 w-5", isActive ? "text-green-800" : "text-black")} />
                           {!collapsed && <span className="ml-3">{item.title}</span>}
                         </div>
                         {!collapsed &&
@@ -361,13 +361,13 @@ export function AdminSidebar() {
                       <Link
                         href={item.href}
                         className={cn(
-                          "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
+                          "flex items-center px-3 py-2 rounded-md text-sm font-bold transition-colors",
                           isActive
-                            ? "bg-green-50 text-green-700 font-semibold"
-                            : "text-gray-900 hover:bg-gray-100 hover:text-green-700",
+                            ? "bg-green-100 text-green-800 font-bold"
+                            : "text-black hover:bg-gray-100 hover:text-green-800",
                         )}
                       >
-                        <item.icon className={cn("h-5 w-5", isActive ? "text-green-700" : "text-gray-700")} />
+                        <item.icon className={cn("h-5 w-5", isActive ? "text-green-800" : "text-black")} />
                         {!collapsed && <span className="ml-3">{item.title}</span>}
                       </Link>
                     )}
@@ -387,8 +387,8 @@ export function AdminSidebar() {
                           className={cn(
                             "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
                             isSubItemActive
-                              ? "bg-green-50 text-green-700 font-semibold"
-                              : "text-gray-800 hover:bg-gray-100 hover:text-green-700",
+                              ? "bg-green-100 text-green-800 font-bold"
+                              : "text-black hover:bg-gray-100 hover:text-green-800",
                           )}
                         >
                           <span>{subItem.title}</span>
@@ -405,7 +405,7 @@ export function AdminSidebar() {
           <div className="mt-6 pt-6 border-t border-gray-200">
             <h3
               className={cn(
-                "px-3 text-xs font-semibold text-gray-900 uppercase tracking-wider",
+                "px-3 text-xs font-bold text-black uppercase tracking-wider",
                 collapsed ? "text-center" : "",
               )}
             >
@@ -422,13 +422,13 @@ export function AdminSidebar() {
                       <Link
                         href={item.href}
                         className={cn(
-                          "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
+                          "flex items-center px-3 py-2 rounded-md text-sm font-bold transition-colors",
                           isActive
-                            ? "bg-amber-50 text-amber-700 font-semibold"
-                            : "text-amber-800 hover:bg-amber-50 hover:text-amber-900",
+                            ? "bg-amber-100 text-amber-800 font-bold"
+                            : "text-amber-900 hover:bg-amber-50 hover:text-amber-900",
                         )}
                       >
-                        <item.icon className={cn("h-5 w-5", isActive ? "text-amber-700" : "text-amber-700")} />
+                        <item.icon className={cn("h-5 w-5", isActive ? "text-amber-800" : "text-amber-800")} />
                         {!collapsed && <span className="ml-3">{item.title}</span>}
                       </Link>
                     </TooltipTrigger>
@@ -447,9 +447,9 @@ export function AdminSidebar() {
             <TooltipTrigger asChild>
               <Link
                 href="/admin/logout"
-                className="flex items-center px-3 py-2 rounded-md text-sm font-medium text-gray-900 hover:bg-gray-100 hover:text-red-600 transition-colors"
+                className="flex items-center px-3 py-2 rounded-md text-sm font-bold text-black hover:bg-gray-100 hover:text-red-600 transition-colors"
               >
-                <LogOut className="h-5 w-5 text-gray-700" />
+                <LogOut className="h-5 w-5 text-black" />
                 {!collapsed && <span className="ml-3">Logout</span>}
               </Link>
             </TooltipTrigger>
@@ -475,7 +475,7 @@ export function AdminSidebar() {
                 <div className="relative h-8 w-8 overflow-hidden rounded-md mr-2">
                   <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" fill className="object-contain" />
                 </div>
-                <span className="ml-2 font-bold text-lg text-gray-900">IPPIS Admin</span>
+                <span className="ml-2 font-bold text-lg text-black">IPPIS Admin</span>
               </div>
               {sidebarContent}
             </div>
@@ -493,7 +493,7 @@ export function AdminSidebar() {
               <div className="relative h-8 w-8 overflow-hidden rounded-md">
                 <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" fill className="object-contain" />
               </div>
-              {!collapsed && <span className="ml-2 font-bold text-lg text-gray-900">IPPIS Admin</span>}
+              {!collapsed && <span className="ml-2 font-bold text-lg text-black">IPPIS Admin</span>}
             </div>
             {!collapsed && (
               <Button

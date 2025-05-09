@@ -57,7 +57,7 @@ export function AdminHeader() {
           <div className="relative h-10 w-10 overflow-hidden rounded-md mr-2">
             <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" fill className="object-contain" />
           </div>
-          <h1 className="text-lg font-semibold text-gray-900">
+          <h1 className="text-lg font-bold text-black">
             {pathname === "/admin" && "Dashboard"}
             {pathname === "/admin/employees" && "Employees"}
             {pathname === "/admin/pending" && "Pending Registrations"}
@@ -76,18 +76,18 @@ export function AdminHeader() {
         <div className="flex items-center gap-4">
           {showSearch ? (
             <div className="relative w-64">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-700" />
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-black" />
               <Input
                 type="search"
                 placeholder="Search..."
-                className="w-full bg-white pl-8 focus-visible:ring-primary text-gray-900"
+                className="w-full bg-white pl-8 focus-visible:ring-primary text-black"
                 autoFocus
                 onBlur={() => setShowSearch(false)}
               />
             </div>
           ) : (
             <Button variant="ghost" size="icon" onClick={() => setShowSearch(true)}>
-              <Search className="h-5 w-5 text-gray-700" />
+              <Search className="h-5 w-5 text-black" />
               <span className="sr-only">Search</span>
             </Button>
           )}
@@ -111,8 +111,8 @@ export function AdminHeader() {
                 <div className="flex flex-col space-y-1 leading-none">
                   {user && (
                     <>
-                      <p className="font-medium text-gray-900">{user.name || "User"}</p>
-                      <p className="w-[200px] truncate text-sm text-gray-700">{user.email || ""}</p>
+                      <p className="font-bold text-black">{user.name || "User"}</p>
+                      <p className="w-[200px] truncate text-sm text-black">{user.email || ""}</p>
                     </>
                   )}
                 </div>
@@ -123,7 +123,7 @@ export function AdminHeader() {
                   e.preventDefault()
                   setShowProfileDialog(true)
                 }}
-                className="text-gray-900"
+                className="text-black font-medium"
               >
                 <User className="mr-2 h-4 w-4" />
                 Profile
@@ -133,7 +133,7 @@ export function AdminHeader() {
                   e.preventDefault()
                   setShowPasswordDialog(true)
                 }}
-                className="text-gray-900"
+                className="text-black font-medium"
               >
                 <Settings className="mr-2 h-4 w-4" />
                 Change Password
@@ -143,7 +143,7 @@ export function AdminHeader() {
                 onClick={() => {
                   if (logout) logout()
                 }}
-                className="text-gray-900"
+                className="text-black font-medium"
               >
                 <LogOut className="mr-2 h-4 w-4" />
                 Log out
@@ -157,7 +157,7 @@ export function AdminHeader() {
       <Dialog open={showProfileDialog} onOpenChange={setShowProfileDialog}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
-            <DialogTitle className="text-gray-900">Edit Profile</DialogTitle>
+            <DialogTitle className="text-black font-bold">Edit Profile</DialogTitle>
           </DialogHeader>
           <UserProfile onClose={() => setShowProfileDialog(false)} user={user} />
         </DialogContent>
@@ -167,7 +167,7 @@ export function AdminHeader() {
       <Dialog open={showPasswordDialog} onOpenChange={setShowPasswordDialog}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
-            <DialogTitle className="text-gray-900">Change Password</DialogTitle>
+            <DialogTitle className="text-black font-bold">Change Password</DialogTitle>
           </DialogHeader>
           <ChangePassword onClose={() => setShowPasswordDialog(false)} userId={user?.id} />
         </DialogContent>

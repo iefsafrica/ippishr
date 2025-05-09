@@ -359,7 +359,7 @@ export default function DashboardContent() {
       <div className="flex items-center justify-center h-[60vh]">
         <div className="flex flex-col items-center space-y-4">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          <p className="text-muted-foreground">Loading dashboard data...</p>
+          <p className="text-black font-medium">Loading dashboard data...</p>
         </div>
       </div>
     )
@@ -405,18 +405,18 @@ export default function DashboardContent() {
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-3xl font-bold tracking-tight">Dashboard</h2>
+        <h2 className="text-3xl font-bold tracking-tight text-black">Dashboard</h2>
         <div className="flex space-x-2">
           <Button variant="outline" size="sm" onClick={handleRefresh} disabled={refreshing}>
             {refreshing ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Refreshing...
+                <span className="text-black font-medium">Refreshing...</span>
               </>
             ) : (
               <>
                 <RefreshCw className="mr-2 h-4 w-4" />
-                Refresh
+                <span className="text-black font-medium">Refresh</span>
               </>
             )}
           </Button>
@@ -433,55 +433,63 @@ export default function DashboardContent() {
 
       <Tabs defaultValue="overview" className="space-y-4">
         <TabsList>
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="hr">HR</TabsTrigger>
-          <TabsTrigger value="operations">Operations</TabsTrigger>
-          <TabsTrigger value="admin">Administration</TabsTrigger>
+          <TabsTrigger value="overview" className="text-black font-medium">
+            Overview
+          </TabsTrigger>
+          <TabsTrigger value="hr" className="text-black font-medium">
+            HR
+          </TabsTrigger>
+          <TabsTrigger value="operations" className="text-black font-medium">
+            Operations
+          </TabsTrigger>
+          <TabsTrigger value="admin" className="text-black font-medium">
+            Administration
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Employees</CardTitle>
-                <Users className="h-4 w-4 text-muted-foreground" />
+                <CardTitle className="text-sm font-bold text-black">Total Employees</CardTitle>
+                <Users className="h-4 w-4 text-black" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{displayStats.totalEmployees.toLocaleString()}</div>
-                <p className="text-xs text-muted-foreground">Registered in the system</p>
+                <div className="text-2xl font-bold text-black">{displayStats.totalEmployees.toLocaleString()}</div>
+                <p className="text-xs text-black">Registered in the system</p>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Pending Registrations</CardTitle>
-                <Users className="h-4 w-4 text-muted-foreground" />
+                <CardTitle className="text-sm font-bold text-black">Pending Registrations</CardTitle>
+                <Users className="h-4 w-4 text-black" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{displayStats.pendingRegistrations}</div>
-                <p className="text-xs text-muted-foreground">Awaiting approval</p>
+                <div className="text-2xl font-bold text-black">{displayStats.pendingRegistrations}</div>
+                <p className="text-xs text-black">Awaiting approval</p>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Verified Documents</CardTitle>
-                <FileCheck className="h-4 w-4 text-muted-foreground" />
+                <CardTitle className="text-sm font-bold text-black">Verified Documents</CardTitle>
+                <FileCheck className="h-4 w-4 text-black" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{displayStats.verifiedDocuments.toLocaleString()}</div>
-                <p className="text-xs text-muted-foreground">Processed and verified</p>
+                <div className="text-2xl font-bold text-black">{displayStats.verifiedDocuments.toLocaleString()}</div>
+                <p className="text-xs text-black">Processed and verified</p>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Pending Documents</CardTitle>
-                <FileX className="h-4 w-4 text-muted-foreground" />
+                <CardTitle className="text-sm font-bold text-black">Pending Documents</CardTitle>
+                <FileX className="h-4 w-4 text-black" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{displayStats.pendingDocuments}</div>
-                <p className="text-xs text-muted-foreground">Awaiting verification</p>
+                <div className="text-2xl font-bold text-black">{displayStats.pendingDocuments}</div>
+                <p className="text-xs text-black">Awaiting verification</p>
               </CardContent>
             </Card>
           </div>
@@ -489,7 +497,7 @@ export default function DashboardContent() {
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
             <Card className="col-span-4">
               <CardHeader>
-                <CardTitle>Employee Registration Overview</CardTitle>
+                <CardTitle className="text-black font-bold">Employee Registration Overview</CardTitle>
               </CardHeader>
               <CardContent className="pl-2">
                 <DashboardChart data={displayChartData} />
@@ -498,8 +506,8 @@ export default function DashboardContent() {
 
             <Card className="col-span-3">
               <CardHeader>
-                <CardTitle>Recent Activity</CardTitle>
-                <CardDescription>Latest system activities</CardDescription>
+                <CardTitle className="text-black font-bold">Recent Activity</CardTitle>
+                <CardDescription className="text-black">Latest system activities</CardDescription>
               </CardHeader>
               <CardContent>
                 <ActivityFeed activities={activities} />
@@ -510,8 +518,8 @@ export default function DashboardContent() {
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-1">
             <Card className="col-span-1">
               <CardHeader>
-                <CardTitle>Recent Employees</CardTitle>
-                <CardDescription>Recently registered employees</CardDescription>
+                <CardTitle className="text-black font-bold">Recent Employees</CardTitle>
+                <CardDescription className="text-black">Recently registered employees</CardDescription>
               </CardHeader>
               <CardContent>
                 <RecentEmployeesTable data={recentEmployees} />
@@ -524,45 +532,45 @@ export default function DashboardContent() {
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Performance Rating</CardTitle>
-                <Award className="h-4 w-4 text-muted-foreground" />
+                <CardTitle className="text-sm font-bold text-black">Performance Rating</CardTitle>
+                <Award className="h-4 w-4 text-black" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{displayStats.performance}%</div>
-                <p className="text-xs text-muted-foreground">Average employee rating</p>
+                <div className="text-2xl font-bold text-black">{displayStats.performance}%</div>
+                <p className="text-xs text-black">Average employee rating</p>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Active Timesheets</CardTitle>
-                <Clock className="h-4 w-4 text-muted-foreground" />
+                <CardTitle className="text-sm font-bold text-black">Active Timesheets</CardTitle>
+                <Clock className="h-4 w-4 text-black" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{displayStats.timesheets}</div>
-                <p className="text-xs text-muted-foreground">Pending approval</p>
+                <div className="text-2xl font-bold text-black">{displayStats.timesheets}</div>
+                <p className="text-xs text-black">Pending approval</p>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Upcoming Events</CardTitle>
-                <CalendarDays className="h-4 w-4 text-muted-foreground" />
+                <CardTitle className="text-sm font-bold text-black">Upcoming Events</CardTitle>
+                <CalendarDays className="h-4 w-4 text-black" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{displayStats.events}</div>
-                <p className="text-xs text-muted-foreground">Scheduled this month</p>
+                <div className="text-2xl font-bold text-black">{displayStats.events}</div>
+                <p className="text-xs text-black">Scheduled this month</p>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Training Programs</CardTitle>
-                <GraduationCap className="h-4 w-4 text-muted-foreground" />
+                <CardTitle className="text-sm font-bold text-black">Training Programs</CardTitle>
+                <GraduationCap className="h-4 w-4 text-black" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{displayStats.trainings}</div>
-                <p className="text-xs text-muted-foreground">Active programs</p>
+                <div className="text-2xl font-bold text-black">{displayStats.trainings}</div>
+                <p className="text-xs text-black">Active programs</p>
               </CardContent>
             </Card>
           </div>
@@ -570,34 +578,34 @@ export default function DashboardContent() {
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Open Positions</CardTitle>
-                <UserPlus className="h-4 w-4 text-muted-foreground" />
+                <CardTitle className="text-sm font-bold text-black">Open Positions</CardTitle>
+                <UserPlus className="h-4 w-4 text-black" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{displayStats.recruitment}</div>
-                <p className="text-xs text-muted-foreground">Currently recruiting</p>
+                <div className="text-2xl font-bold text-black">{displayStats.recruitment}</div>
+                <p className="text-xs text-black">Currently recruiting</p>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">HR Calendar Events</CardTitle>
-                <Calendar className="h-4 w-4 text-muted-foreground" />
+                <CardTitle className="text-sm font-bold text-black">HR Calendar Events</CardTitle>
+                <Calendar className="h-4 w-4 text-black" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{displayStats.events}</div>
-                <p className="text-xs text-muted-foreground">Upcoming this month</p>
+                <div className="text-2xl font-bold text-black">{displayStats.events}</div>
+                <p className="text-xs text-black">Upcoming this month</p>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">HR Reports</CardTitle>
-                <BarChart3 className="h-4 w-4 text-muted-foreground" />
+                <CardTitle className="text-sm font-bold text-black">HR Reports</CardTitle>
+                <BarChart3 className="h-4 w-4 text-black" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{displayStats.documents}</div>
-                <p className="text-xs text-muted-foreground">Generated reports</p>
+                <div className="text-2xl font-bold text-black">{displayStats.documents}</div>
+                <p className="text-xs text-black">Generated reports</p>
               </CardContent>
             </Card>
           </div>
@@ -607,45 +615,45 @@ export default function DashboardContent() {
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Active Projects</CardTitle>
-                <FolderKanban className="h-4 w-4 text-muted-foreground" />
+                <CardTitle className="text-sm font-bold text-black">Active Projects</CardTitle>
+                <FolderKanban className="h-4 w-4 text-black" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{displayStats.projects}</div>
-                <p className="text-xs text-muted-foreground">In progress</p>
+                <div className="text-2xl font-bold text-black">{displayStats.projects}</div>
+                <p className="text-xs text-black">In progress</p>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Support Tickets</CardTitle>
-                <LifeBuoy className="h-4 w-4 text-muted-foreground" />
+                <CardTitle className="text-sm font-bold text-black">Support Tickets</CardTitle>
+                <LifeBuoy className="h-4 w-4 text-black" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{displayStats.tickets}</div>
-                <p className="text-xs text-muted-foreground">Open tickets</p>
+                <div className="text-2xl font-bold text-black">{displayStats.tickets}</div>
+                <p className="text-xs text-black">Open tickets</p>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Payroll Amount</CardTitle>
-                <DollarSign className="h-4 w-4 text-muted-foreground" />
+                <CardTitle className="text-sm font-bold text-black">Payroll Amount</CardTitle>
+                <DollarSign className="h-4 w-4 text-black" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">₦{displayStats.payroll.toLocaleString()}</div>
-                <p className="text-xs text-muted-foreground">Monthly payroll</p>
+                <div className="text-2xl font-bold text-black">₦{displayStats.payroll.toLocaleString()}</div>
+                <p className="text-xs text-black">Monthly payroll</p>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Financial Overview</CardTitle>
-                <Wallet className="h-4 w-4 text-muted-foreground" />
+                <CardTitle className="text-sm font-bold text-black">Financial Overview</CardTitle>
+                <Wallet className="h-4 w-4 text-black" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">₦{displayStats.finance.toLocaleString()}</div>
-                <p className="text-xs text-muted-foreground">Quarterly budget</p>
+                <div className="text-2xl font-bold text-black">₦{displayStats.finance.toLocaleString()}</div>
+                <p className="text-xs text-black">Quarterly budget</p>
               </CardContent>
             </Card>
           </div>
@@ -655,45 +663,45 @@ export default function DashboardContent() {
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Assets</CardTitle>
-                <Building className="h-4 w-4 text-muted-foreground" />
+                <CardTitle className="text-sm font-bold text-black">Assets</CardTitle>
+                <Building className="h-4 w-4 text-black" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{displayStats.assets}</div>
-                <p className="text-xs text-muted-foreground">Registered assets</p>
+                <div className="text-2xl font-bold text-black">{displayStats.assets}</div>
+                <p className="text-xs text-black">Registered assets</p>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">File Manager</CardTitle>
-                <FolderArchive className="h-4 w-4 text-muted-foreground" />
+                <CardTitle className="text-sm font-bold text-black">File Manager</CardTitle>
+                <FolderArchive className="h-4 w-4 text-black" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{displayStats.files}</div>
-                <p className="text-xs text-muted-foreground">Total files</p>
+                <div className="text-2xl font-bold text-black">{displayStats.files}</div>
+                <p className="text-xs text-black">Total files</p>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Documents</CardTitle>
-                <FileText className="h-4 w-4 text-muted-foreground" />
+                <CardTitle className="text-sm font-bold text-black">Documents</CardTitle>
+                <FileText className="h-4 w-4 text-black" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{displayStats.documents}</div>
-                <p className="text-xs text-muted-foreground">Stored documents</p>
+                <div className="text-2xl font-bold text-black">{displayStats.documents}</div>
+                <p className="text-xs text-black">Stored documents</p>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Database Status</CardTitle>
-                <Database className="h-4 w-4 text-muted-foreground" />
+                <CardTitle className="text-sm font-bold text-black">Database Status</CardTitle>
+                <Database className="h-4 w-4 text-black" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-green-500">Online</div>
-                <p className="text-xs text-muted-foreground">System operational</p>
+                <div className="text-2xl font-bold text-green-600">Online</div>
+                <p className="text-xs text-black">System operational</p>
               </CardContent>
             </Card>
           </div>
