@@ -2,6 +2,19 @@ import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 
 export function middleware(request: NextRequest) {
+  // Clone the request headers
+  const requestHeaders = new Headers(request.headers)
+
+  // Add the pathname to the request headers
+  requestHeaders.set("x-pathname", request.nextUrl.pathname)
+
+  // Return the response with the modified headers
+  const response = NextResponse.next({
+    request: {
+      headers: requestHeaders,
+    },
+  })
+
   // Get the service worker header
   const serviceWorkerHeader = request.headers.get("service-worker")
 
@@ -15,7 +28,6 @@ export function middleware(request: NextRequest) {
   }
 
   // Add headers to prevent service worker registration
-  const response = NextResponse.next()
   response.headers.set("Service-Worker-Allowed", "false")
   response.headers.set("Clear-Site-Data", '"storage"')
   response.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate")
@@ -59,7 +71,6 @@ export function middleware(request: NextRequest) {
   return response
 }
 
-// Run the middleware on all routes
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/admin/:path*"],
 }

@@ -2,8 +2,8 @@ import type React from "react"
 import type { Metadata } from "next"
 
 export const metadata: Metadata = {
-  title: "Forgot Password | IPPIS Admin",
-  description: "Reset your IPPIS Admin Portal password",
+  title: "Forgot Password | IPPIS",
+  description: "Reset your password for the IPPIS Admin Portal",
   icons: {
     icon: "/favicon.ico",
     shortcut: "/favicon.ico",

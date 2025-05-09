@@ -2,8 +2,8 @@ import type React from "react"
 import type { Metadata } from "next"
 
 export const metadata: Metadata = {
-  title: "Admin Login | IPPIS",
-  description: "Login to the IPPIS Admin Portal",
+  title: "Admin Authentication | IPPIS",
+  description: "Authentication for the IPPIS Admin Portal",
   icons: {
     icon: "/favicon.ico",
     shortcut: "/favicon.ico",
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   },
 }
 
-export default function LoginLayout({
+export default function AuthLayout({
   children,
 }: {
   children: React.ReactNode

@@ -1,5 +1,6 @@
 import type React from "react"
 import type { Metadata } from "next"
+import { headers } from "next/headers"
 import { AuthProvider } from "@/lib/auth-context"
 import { AdminSidebar } from "./components/admin-sidebar"
 import { AdminHeader } from "./components/admin-header"
@@ -17,7 +18,24 @@ export const metadata: Metadata = {
   },
 }
 
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
+export default function AdminLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  // Get the current pathname from headers
+  const headersList = headers()
+  const pathname = headersList.get("x-pathname") || ""
+
+  // Check if the current URL is an auth page
+  const isAuthPage = pathname.includes("/admin/login") || pathname.includes("/admin/forgot-password")
+
+  // If it's an auth page, don't show the admin layout
+  if (isAuthPage) {
+    return <>{children}</>
+  }
+
+  // Otherwise, render the full admin layout with sidebar
   return (
     <AuthProvider>
       <div className="min-h-screen bg-gray-50 flex">
