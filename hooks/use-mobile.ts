@@ -1,31 +1,43 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 
-export function useMobile() {
+interface MobileHookReturn {
+  isMobile: boolean
+  toggleSidebar: () => void
+}
+
+export function useMobile(): MobileHookReturn {
   const [isMobile, setIsMobile] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
-  useEffect(() => {
-    const handleResize = () => {
-      setIsMobile(window.innerWidth < 768) // Adjust breakpoint as needed
-    }
-
-    // Set initial value
-    handleResize()
-
-    // Listen for window resize events
-    window.addEventListener("resize", handleResize)
-
-    // Remove event listener on cleanup
-    return () => {
-      window.removeEventListener("resize", handleResize)
+  // Function to check if the screen is mobile
+  const checkMobile = useCallback(() => {
+    if (typeof window !== "undefined") {
+      setIsMobile(window.innerWidth < 768)
     }
   }, [])
 
-  const toggleSidebar = () => {
+  // Toggle sidebar function
+  const toggleSidebar = useCallback(() => {
     setSidebarOpen((prev) => !prev)
-  }
+  }, [])
 
-  return { isMobile, sidebarOpen, toggleSidebar }
+  // Check on mount and on resize
+  useEffect(() => {
+    // Initial check
+    checkMobile()
+
+    // Add resize listener
+    window.addEventListener("resize", checkMobile)
+
+    // Cleanup
+    return () => {
+      window.removeEventListener("resize", checkMobile)
+    }
+  }, [checkMobile])
+
+  return { isMobile, toggleSidebar }
 }
+
+export default useMobile

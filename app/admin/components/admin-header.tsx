@@ -24,7 +24,7 @@ import UserProfile from "./user-profile"
 import ChangePassword from "./change-password"
 
 export function AdminHeader() {
-  const pathname = usePathname()
+  const pathname = usePathname() || ""
   const { isMobile, toggleSidebar } = useMobile()
   const [showSearch, setShowSearch] = useState(false)
   const { user, logout } = useAuth()

@@ -19,7 +19,7 @@ export default function AdminLayout({
 
   // Check if the current URL is an auth page
   const isAuthPage =
-    pathname === "/admin/login" || pathname === "/admin/forgot-password" || pathname.startsWith("/admin/(auth)")
+    pathname === "/admin/login" || pathname === "/admin/forgot-password" || pathname?.includes("(auth)") || false
 
   // If it's an auth page, just render the children without the admin layout
   if (isAuthPage) {
