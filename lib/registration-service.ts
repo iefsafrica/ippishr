@@ -2,36 +2,83 @@
  * Service for handling registration data
  */
 
+import { sqlClient } from "./db"
+
 // In-memory storage for demo purposes
 // In a real application, this would be a database
 const registrations = []
 
-// Function to save registration data
-export async function saveRegistrationData(data: any): Promise<{ id: string }> {
-  // In a real application, this would save to a database
-  // For demo purposes, we'll save to our in-memory storage
+// Save registration data with auto-generated employee ID
+export async function saveRegistrationData(data) {
+  try {
+    // Generate employee ID if not provided
+    if (!data.employeeId) {
+      // The database will auto-generate this via trigger, but we can also do it here
+      // for cases where we need the ID before inserting
+      const employeeIdResult = await sqlClient`SELECT generate_employee_id() as employee_id`
+      data.employeeId = employeeIdResult[0]?.employee_id
+    }
 
-  // Generate a unique ID
-  const id = `reg_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`
+    // Insert into pending_employees table
+    const result = await sqlClient`
+      INSERT INTO pending_employees (
+        employee_id,
+        registration_id,
+        surname,
+        firstname,
+        email,
+        department,
+        position,
+        status,
+        source,
+        metadata,
+        created_at,
+        updated_at,
+        submission_date
+      ) VALUES (
+        ${data.employeeId},
+        ${data.registrationId},
+        ${data.surname},
+        ${data.firstName},
+        ${data.email},
+        ${data.department},
+        ${data.rankPosition},
+        'pending_approval',
+        'form',
+        ${JSON.stringify(data)},
+        NOW(),
+        NOW(),
+        NOW()
+      )
+      RETURNING *
+    `
 
-  // Add metadata
-  const registrationData = {
-    ...data,
-    id,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-    status: "pending_approval",
-    currentStep: "submitted",
-    comments: [],
+    // Log the activity
+    await sqlClient`
+      INSERT INTO activities (
+        action,
+        entity_type,
+        entity_id,
+        employee_id,
+        description,
+        performed_by,
+        performed_at
+      ) VALUES (
+        'registration',
+        'pending_employee',
+        ${result[0].id},
+        ${data.employeeId},
+        ${"New employee registration submitted"},
+        'system',
+        NOW()
+      )
+    `
+
+    return result[0]
+  } catch (error) {
+    console.error("Error saving registration data:", error)
+    throw error
   }
-
-  // Save to our in-memory storage
-  registrations.push(registrationData)
-
-  // In a real application, we would send a confirmation email
-  // await sendConfirmationEmail(registrationData);
-
-  return { id }
 }
 
 // Function to get registration status

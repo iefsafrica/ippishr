@@ -80,9 +80,7 @@ export async function POST(request: Request) {
   }
 }
 
-// Update the insertRecords function to ensure records are added in descending order
-// and don't override existing records
-
+// Update the insertRecords function to ensure records are added with employee IDs
 async function insertRecords(sql, records) {
   let insertedCount = 0
 
@@ -128,6 +126,7 @@ async function insertRecords(sql, records) {
       delete metadata.department
       delete metadata.position
 
+      // Let the database trigger generate the employee_id
       // Insert into database with the new columns
       await sql`
         INSERT INTO pending_employees (

@@ -3,7 +3,7 @@ import { pgTable, serial, text, timestamp, integer, json } from "drizzle-orm/pg-
 // Employees table
 export const employees = pgTable("employees", {
   id: serial("id").primaryKey(),
-  employeeId: text("employee_id").notNull().unique(),
+  employeeId: text("employee_id").notNull().unique(), // This will be auto-generated in format IPPIS000000001
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
   department: text("department").notNull(),
@@ -18,6 +18,7 @@ export const employees = pgTable("employees", {
 // Pending employees table
 export const pendingEmployees = pgTable("pending_employees", {
   id: serial("id").primaryKey(),
+  employeeId: text("employee_id").unique(), // Will be auto-generated in format IPPIS000000001
   registrationId: text("registration_id").notNull().unique(),
   surname: text("surname").notNull(),
   firstname: text("firstname").notNull(),
@@ -39,7 +40,7 @@ export const documents = pgTable("documents", {
   documentId: text("document_id").notNull().unique(),
   name: text("name").notNull(),
   type: text("type").notNull(), // Appointment Letter, Educational Certificate, etc.
-  employeeId: text("employee_id").notNull(),
+  employeeId: text("employee_id").notNull(), // References the IPPIS000000001 format ID
   employeeName: text("employee_name").notNull(),
   status: text("status").notNull().default("pending"), // verified, pending, rejected
   uploadDate: timestamp("upload_date").notNull().defaultNow(),
@@ -61,6 +62,7 @@ export const activities = pgTable("activities", {
   action: text("action").notNull(), // approved, rejected, verified, etc.
   entityType: text("entity_type").notNull(), // employee, document, etc.
   entityId: text("entity_id").notNull(),
+  employeeId: text("employee_id"), // References the IPPIS000000001 format ID
   description: text("description").notNull(),
   performedBy: text("performed_by").notNull(),
   performedAt: timestamp("performed_at").notNull().defaultNow(),
@@ -89,4 +91,56 @@ export const backups = pgTable("backups", {
   createdBy: text("created_by"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   metadata: json("metadata"),
+})
+
+// Add tables for other modules that need to reference employee_id
+// Example for payroll
+export const payroll = pgTable("payroll", {
+  id: serial("id").primaryKey(),
+  employeeId: text("employee_id").notNull(), // References the IPPIS000000001 format ID
+  month: text("month").notNull(),
+  year: integer("year").notNull(),
+  basicSalary: integer("basic_salary").notNull(),
+  allowances: json("allowances"),
+  deductions: json("deductions"),
+  netPay: integer("net_pay").notNull(),
+  paymentStatus: text("payment_status").notNull().default("pending"), // pending, processed, paid
+  paymentDate: timestamp("payment_date"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+})
+
+// Example for leave requests
+export const leaveRequests = pgTable("leave_requests", {
+  id: serial("id").primaryKey(),
+  employeeId: text("employee_id").notNull(), // References the IPPIS000000001 format ID
+  leaveType: text("leave_type").notNull(), // annual, sick, maternity, etc.
+  startDate: timestamp("start_date").notNull(),
+  endDate: timestamp("end_date").notNull(),
+  reason: text("reason"),
+  status: text("status").notNull().default("pending"), // pending, approved, rejected
+  approvedBy: text("approved_by"),
+  approvedAt: timestamp("approved_at"),
+  rejectedBy: text("rejected_by"),
+  rejectedAt: timestamp("rejected_at"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+})
+
+// Example for performance reviews
+export const performanceReviews = pgTable("performance_reviews", {
+  id: serial("id").primaryKey(),
+  employeeId: text("employee_id").notNull(), // References the IPPIS000000001 format ID
+  reviewPeriod: text("review_period").notNull(), // e.g., "Q1 2023"
+  reviewDate: timestamp("review_date").notNull(),
+  reviewerId: text("reviewer_id").notNull(),
+  ratings: json("ratings"),
+  comments: text("comments"),
+  goals: json("goals"),
+  overallRating: integer("overall_rating"),
+  status: text("status").notNull().default("draft"), // draft, submitted, acknowledged
+  submittedAt: timestamp("submitted_at"),
+  acknowledgedAt: timestamp("acknowledged_at"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
 })
