@@ -51,6 +51,7 @@ export function AdminSidebar() {
   const [timesheetsOpen, setTimesheetsOpen] = useState(false)
   const [hrReportsOpen, setHrReportsOpen] = useState(false)
   const [activeSection, setActiveSection] = useState("")
+  const [recruitmentOpen, setRecruitmentOpen] = useState(false)
 
   // Update active section based on pathname
   useEffect(() => {
@@ -66,6 +67,9 @@ export function AdminSidebar() {
     } else if (pathname?.startsWith("/admin/hr-reports")) {
       setHrReportsOpen(true)
       setActiveSection("hr-reports")
+    } else if (pathname?.startsWith("/admin/recruitment")) {
+      setRecruitmentOpen(true)
+      setActiveSection("recruitment")
     } else {
       setActiveSection("")
     }
@@ -274,8 +278,35 @@ export function AdminSidebar() {
     },
     {
       title: "Recruitment",
-      href: "/admin/recruitment",
       icon: UserPlus,
+      isDropdown: true,
+      isOpen: false,
+      section: "recruitment",
+      toggle: () => {
+        const newState = !recruitmentOpen
+        setRecruitmentOpen(newState)
+        if (newState && pathname?.startsWith("/admin/recruitment")) {
+          setActiveSection("recruitment")
+        }
+      },
+      subItems: [
+        {
+          title: "Job Post",
+          href: "/admin/recruitment/job-post",
+        },
+        {
+          title: "Job Candidates",
+          href: "/admin/recruitment/job-candidates",
+        },
+        {
+          title: "Job Interview",
+          href: "/admin/recruitment/job-interview",
+        },
+        {
+          title: "CMS",
+          href: "/admin/recruitment/cms",
+        },
+      ],
       comingSoon: true,
     },
     {
