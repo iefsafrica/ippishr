@@ -54,6 +54,7 @@ export function AdminSidebar() {
   const [trainingOpen, setTrainingOpen] = useState(false)
   const [eventsMeetingsOpen, setEventsMeetingsOpen] = useState(false)
   const [projectManagementOpen, setProjectManagementOpen] = useState(false)
+  const [payrollOpen, setPayrollOpen] = useState(false)
   const [activeSection, setActiveSection] = useState("")
 
   // Update active section based on pathname
@@ -82,6 +83,9 @@ export function AdminSidebar() {
     } else if (pathname?.startsWith("/admin/project-management")) {
       setProjectManagementOpen(true)
       setActiveSection("project-management")
+    } else if (pathname?.startsWith("/admin/payroll")) {
+      setPayrollOpen(true)
+      setActiveSection("payroll")
     } else {
       setActiveSection("")
     }
@@ -359,8 +363,21 @@ export function AdminSidebar() {
     },
     {
       title: "Payroll",
-      href: "/admin/payroll",
       icon: DollarSign,
+      isDropdown: true,
+      isOpen: payrollOpen,
+      section: "payroll",
+      toggle: () => setPayrollOpen(!payrollOpen),
+      subItems: [
+        {
+          title: "New Payment",
+          href: "/admin/payroll/new-payment",
+        },
+        {
+          title: "Payment History",
+          href: "/admin/payroll/payment-history",
+        },
+      ],
       comingSoon: true,
     },
     {
