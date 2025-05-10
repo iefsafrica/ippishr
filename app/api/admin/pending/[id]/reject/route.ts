@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server"
 import { neon } from "@neondatabase/serverless"
-import { enhancedEmailService } from "@/app/admin/services/enhanced-email-service"
 
 export async function POST(request: Request, { params }: { params: { id: string } }) {
   const sql = neon(process.env.DATABASE_URL!)
@@ -50,15 +49,6 @@ export async function POST(request: Request, { params }: { params: { id: string 
       SET 
         status = 'rejected',
         rejected_at = CURRENT_TIMESTAMP,
-        updated_at = CURRENT_TIMESTAMP
-      WHERE registration_id = ${registrationId}
-    `
-
-    // Update pending_employees status
-    await sql`
-      UPDATE pending_employees
-      SET 
-        status = 'rejected',
         updated_at = CURRENT_TIMESTAMP
       WHERE registration_id = ${registrationId}
     `
@@ -116,18 +106,9 @@ export async function POST(request: Request, { params }: { params: { id: string 
       )
     `
 
-    // Send email notification to the applicant
-    try {
-      await enhancedEmailService.sendRejectionNotification(
-        checkResult[0].email,
-        checkResult[0].name,
-        registrationId,
-        comment,
-      )
-    } catch (emailError) {
-      console.error("Failed to send rejection email:", emailError)
-      // Continue with the rejection even if email fails
-    }
+    // In a real application, send email notification to the applicant
+    // This would typically use a service like SendGrid, Mailgun, etc.
+    console.log(`Email notification would be sent to ${checkResult[0].email} about rejection`)
 
     return NextResponse.json({
       success: true,
