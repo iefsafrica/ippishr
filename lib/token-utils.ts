@@ -1,104 +1,27 @@
-"use server"
+import jwt from "jsonwebtoken"
 
-import crypto from "crypto"
-import { pool } from "./db-connection"
+const JWT_SECRET = process.env.JWT_SECRET || "ippis-secure-token-secret"
 
 /**
- * Generates a secure random token
+ * Generate a JWT token
+ * @param payload Data to encode in the token
+ * @param expiresIn Token expiration time (default: 7 days)
+ * @returns JWT token string
  */
-export async function generateToken(length = 32): Promise<string> {
-  return crypto.randomBytes(length).toString("hex")
+export function generateToken(payload: Record<string, any>, expiresIn = "7d"): string {
+  return jwt.sign(payload, JWT_SECRET, { expiresIn })
 }
 
 /**
- * Stores a token in the database
+ * Verify and decode a JWT token
+ * @param token JWT token to verify
+ * @returns Decoded payload or null if invalid
  */
-export async function storeToken(
-  token: string,
-  userId: number,
-  purpose: string,
-  expiresIn: number = 24 * 60 * 60 * 1000, // 24 hours in milliseconds
-): Promise<boolean> {
+export function verifyToken<T = Record<string, any>>(token: string): T | null {
   try {
-    const expiresAt = new Date(Date.now() + expiresIn)
-
-    await pool.query(
-      `INSERT INTO tokens (token, user_id, purpose, expires_at) 
-       VALUES ($1, $2, $3, $4)`,
-      [token, userId, purpose, expiresAt],
-    )
-
-    return true
+    return jwt.verify(token, JWT_SECRET) as T
   } catch (error) {
-    console.error("Failed to store token:", error)
-    return false
-  }
-}
-
-/**
- * Verifies a token
- */
-export async function verifyToken(
-  token: string,
-  purpose: string,
-): Promise<{
-  valid: boolean
-  userId?: number
-}> {
-  try {
-    const result = await pool.query(
-      `SELECT * FROM tokens 
-       WHERE token = $1 AND purpose = $2 AND expires_at > NOW() AND used = FALSE`,
-      [token, purpose],
-    )
-
-    if (result.rows.length === 0) {
-      return { valid: false }
-    }
-
-    return {
-      valid: true,
-      userId: result.rows[0].user_id,
-    }
-  } catch (error) {
-    console.error("Failed to verify token:", error)
-    return { valid: false }
-  }
-}
-
-/**
- * Marks a token as used
- */
-export async function markTokenAsUsed(token: string): Promise<boolean> {
-  try {
-    await pool.query(
-      `UPDATE tokens 
-       SET used = TRUE, used_at = NOW() 
-       WHERE token = $1`,
-      [token],
-    )
-
-    return true
-  } catch (error) {
-    console.error("Failed to mark token as used:", error)
-    return false
-  }
-}
-
-/**
- * Deletes expired tokens
- */
-export async function deleteExpiredTokens(): Promise<number> {
-  try {
-    const result = await pool.query(
-      `DELETE FROM tokens 
-       WHERE expires_at < NOW() 
-       RETURNING id`,
-    )
-
-    return result.rows.length
-  } catch (error) {
-    console.error("Failed to delete expired tokens:", error)
-    return 0
+    console.error("Token verification failed:", error)
+    return null
   }
 }

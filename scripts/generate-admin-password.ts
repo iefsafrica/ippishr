@@ -1,15 +1,11 @@
 import { generatePasswordHashSync } from "../lib/password-utils"
 
-async function main() {
-  const password = process.argv[2] || "admin123"
+// Default admin password
+const DEFAULT_PASSWORD = "admin123"
 
-  try {
-    const hash = await generatePasswordHashSync(password)
-    console.log(`Password: ${password}`)
-    console.log(`Hash: ${hash}`)
-  } catch (error) {
-    console.error("Error generating password hash:", error)
-  }
-}
+// Generate hash
+const hash = generatePasswordHashSync(DEFAULT_PASSWORD)
 
-main().catch(console.error)
+console.log("Generated password hash for admin user:")
+console.log(hash)
+console.log("\nYou can use this hash in your admin_schema.sql file.")

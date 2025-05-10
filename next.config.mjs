@@ -17,37 +17,36 @@ const nextConfig = {
     ],
     unoptimized: true,
   },
-  // Updated experimental options for Next.js 15
-  experimental: {},
-  // Moved from experimental.serverComponentsExternalPackages to root level
-  serverExternalPackages: ['pg'],
-  webpack: (config, { isServer }) => {
+  // Use valid experimental options
+  experimental: {
+    serverComponentsExternalPackages: ['pg'],
+  },
+  webpack: (config) => {
     // Provide fallbacks for node modules used on the client
-    if (!isServer) {
-      config.resolve.fallback = {
-        ...config.resolve.fallback,
-        fs: false,
-        net: false,
-        tls: false,
-        dns: false,
-        crypto: false,
-        os: false,
-        path: false,
-        stream: false,
-        zlib: false,
-        http: false,
-        https: false,
-        util: false,
-        url: false,
-        assert: false,
-        buffer: false,
-        querystring: false,
-        events: false,
-        child_process: false,
-        worker_threads: false,
-        process: false,
-      };
-    }
+    config.resolve.fallback = {
+      ...config.resolve.fallback,
+      fs: false,
+      net: false,
+      tls: false,
+      crypto: false,
+      os: false,
+      path: false,
+      stream: false,
+      zlib: false,
+      http: false,
+      https: false,
+      util: false,
+      url: false,
+      assert: false,
+      buffer: false,
+      querystring: false,
+      events: false,
+      child_process: false,
+      worker_threads: false,
+      process: false,
+    };
+    
+    // Remove service worker plugin filtering as it's not needed
     
     return config;
   },

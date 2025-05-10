@@ -1,8 +1,3 @@
-"use server"
-
-import { pool } from "./db-connection"
-import { type DocumentType, DocumentStatus } from "@/types/database"
-
 /**
  * Service for handling document uploads and storage
  */
@@ -38,107 +33,16 @@ export async function uploadDocument(file: File, path: string): Promise<string> 
   return mockUrl
 }
 
-/**
- * Saves document metadata to the database
- */
-export async function saveDocumentMetadata(
-  employeeId: string,
-  documentType: DocumentType,
-  filename: string,
-  fileSize: number,
-  mimeType: string,
-  storageKey: string,
-): Promise<number> {
-  try {
-    const result = await pool.query(
-      `INSERT INTO employee_documents 
-       (employee_id, document_type, filename, file_size, mime_type, storage_key, status) 
-       VALUES ($1, $2, $3, $4, $5, $6, $7) 
-       RETURNING id`,
-      [employeeId, documentType, filename, fileSize, mimeType, storageKey, DocumentStatus.PENDING],
-    )
-
-    return result.rows[0].id
-  } catch (error) {
-    console.error("Failed to save document metadata:", error)
-    throw new Error("Failed to save document metadata")
-  }
+// Function to get a document by its URL
+export async function getDocument(url: string): Promise<Blob | null> {
+  // In a real application, this would fetch the document from storage
+  // For demo purposes, we'll return null
+  return null
 }
 
-/**
- * Updates the status of a document
- */
-export async function updateDocumentStatus(
-  documentId: number,
-  status: DocumentStatus,
-  comments?: string,
-): Promise<boolean> {
-  try {
-    await pool.query(
-      `UPDATE employee_documents 
-       SET status = $1, comments = $2, updated_at = CURRENT_TIMESTAMP 
-       WHERE id = $3`,
-      [status, comments || null, documentId],
-    )
-
-    return true
-  } catch (error) {
-    console.error("Failed to update document status:", error)
-    return false
-  }
-}
-
-/**
- * Gets documents for an employee
- */
-export async function getEmployeeDocuments(employeeId: string) {
-  try {
-    const result = await pool.query(
-      `SELECT * FROM employee_documents 
-       WHERE employee_id = $1 
-       ORDER BY created_at DESC`,
-      [employeeId],
-    )
-
-    return result.rows
-  } catch (error) {
-    console.error("Failed to get employee documents:", error)
-    throw new Error("Failed to get employee documents")
-  }
-}
-
-/**
- * Gets a specific document by ID
- */
-export async function getDocumentById(documentId: number) {
-  try {
-    const result = await pool.query(
-      `SELECT * FROM employee_documents 
-       WHERE id = $1`,
-      [documentId],
-    )
-
-    return result.rows[0] || null
-  } catch (error) {
-    console.error("Failed to get document:", error)
-    throw new Error("Failed to get document")
-  }
-}
-
-/**
- * Deletes a document
- */
-export async function deleteDocument(documentId: number): Promise<boolean> {
-  try {
-    await pool.query(
-      `DELETE FROM employee_documents 
-       WHERE id = $1`,
-      [documentId],
-    )
-
-    return true
-  } catch (error) {
-    console.error("Failed to delete document:", error)
-    return false
-  }
+// Function to delete a document
+export async function deleteDocument(url: string): Promise<boolean> {
+  // In a real application, this would delete the document from storage
+  // For demo purposes, we'll return true
+  return true
 }

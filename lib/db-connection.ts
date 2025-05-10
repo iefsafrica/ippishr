@@ -1,5 +1,3 @@
-"use server"
-
 /**
  * Database connection and utility functions
  */
@@ -63,6 +61,4 @@ async function testConnection(): Promise<{ success: boolean; message: string; ti
 export { pool, sqlClient, runMigrations, testConnection }
 
 // Export the sqlClient as getSqlClient
-export async function getSqlClient() {
-  return sqlClient
-}
+export const getSqlClient = () => sqlClient

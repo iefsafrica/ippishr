@@ -1,7 +1,3 @@
-"use server"
-
-import { sendEmail } from "@/lib/email-utils"
-
 /**
  * Enhanced Email Service
  * Provides comprehensive email notification functionality for the IPPIS system
@@ -35,7 +31,7 @@ interface EmailResult {
   error?: string
 }
 
-class EnhancedEmailService {
+export class EnhancedEmailService {
   private transporter: nodemailer.Transporter | null = null
   private _initialized = false
   private baseUrl: string
@@ -45,7 +41,7 @@ class EnhancedEmailService {
   }
 
   // Initialize the email service
-  async initialize() {
+  initialize() {
     if (this._initialized) return
 
     try {
@@ -65,9 +61,9 @@ class EnhancedEmailService {
   }
 
   // Check if initialized and initialize if needed
-  private async ensureInitialized() {
+  private ensureInitialized() {
     if (!this._initialized) {
-      await this.initialize()
+      this.initialize()
     }
   }
 
@@ -211,7 +207,7 @@ class EnhancedEmailService {
 
   // Send an email
   async sendEmail(options: EmailOptions): Promise<EmailResult> {
-    await this.ensureInitialized()
+    this.ensureInitialized()
 
     if (!this.transporter) {
       return {
@@ -257,7 +253,7 @@ class EnhancedEmailService {
   ): Promise<EmailResult> {
     const updateLink = this.generateSecureUpdateLink(registrationId, email)
 
-    return await this.sendEmail({
+    return this.sendEmail({
       to: email,
       subject: "Your IPPIS Registration Information",
       templateType: "import_notification",
@@ -269,92 +265,68 @@ class EnhancedEmailService {
     })
   }
 
+  // Send approval notification
+  async sendApprovalNotification(
+    email: string,
+    name: string,
+    employeeId: string,
+    comments?: string,
+  ): Promise<EmailResult> {
+    const portalLink = this.generatePortalLink(employeeId)
+
+    return this.sendEmail({
+      to: email,
+      subject: "Your IPPIS Registration Has Been Approved",
+      templateType: "approval_notification",
+      data: {
+        name,
+        employeeId,
+        comments,
+        portalLink,
+      },
+    })
+  }
+
+  // Send rejection notification
+  async sendRejectionNotification(
+    email: string,
+    name: string,
+    registrationId: string,
+    comments: string,
+  ): Promise<EmailResult> {
+    const updateLink = this.generateSecureUpdateLink(registrationId, email)
+
+    return this.sendEmail({
+      to: email,
+      subject: "Action Required: Your IPPIS Registration Needs Updates",
+      templateType: "rejection_notification",
+      data: {
+        name,
+        comments,
+        updateLink,
+      },
+    })
+  }
+
+  // Send missing information notification
   async sendMissingInformationNotification(
     email: string,
     name: string,
     registrationId: string,
     missingFields: string[],
-  ) {
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "https://ippishr.vercel.app"
-    const updateUrl = `${baseUrl}/register/update/${registrationId}`
+  ): Promise<EmailResult> {
+    const updateLink = this.generateSecureUpdateLink(registrationId, email)
 
-    const missingFieldsList = missingFields
-      .map((field) => {
-        // Convert camelCase or snake_case to readable format
-        return field
-          .replace(/([A-Z])/g, " $1")
-          .replace(/_/g, " ")
-          .replace(/^\w/, (c) => c.toUpperCase())
-      })
-      .join(", ")
-
-    const html = `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 5px;">
-        <h2 style="color: #333;">Complete Your IPPIS Registration</h2>
-        <p>Dear ${name || "Employee"},</p>
-        <p>Your information has been imported into the Integrated Personnel and Payroll Information System (IPPIS), but we need some additional information to complete your registration.</p>
-        <p>The following information is missing from your profile:</p>
-        <p style="font-weight: bold;">${missingFieldsList}</p>
-        <p>Please click the button below to complete your registration:</p>
-        <div style="text-align: center; margin: 30px 0;">
-          <a href="${updateUrl}" style="background-color: #007bff; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">Complete Registration</a>
-        </div>
-        <p>If the button above doesn't work, you can copy and paste the following URL into your browser:</p>
-        <p style="word-break: break-all;">${updateUrl}</p>
-        <p>Thank you for your cooperation.</p>
-        <p>Best regards,<br>IPPIS Administration Team</p>
-      </div>
-    `
-
-    return await sendEmail(email, "Complete Your IPPIS Registration", html)
-  }
-
-  async sendRejectionNotification(email: string, name: string, registrationId: string, reason: string) {
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "https://ippishr.vercel.app"
-    const updateUrl = `${baseUrl}/register/update/${registrationId}`
-
-    const html = `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 5px;">
-        <h2 style="color: #333;">IPPIS Registration Update Required</h2>
-        <p>Dear ${name || "Employee"},</p>
-        <p>Your registration in the Integrated Personnel and Payroll Information System (IPPIS) requires some updates before it can be approved.</p>
-        <p><strong>Reason for rejection:</strong> ${reason || "Information needs to be updated or corrected."}</p>
-        <p>Please click the button below to update your registration:</p>
-        <div style="text-align: center; margin: 30px 0;">
-          <a href="${updateUrl}" style="background-color: #dc3545; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">Update Registration</a>
-        </div>
-        <p>If the button above doesn't work, you can copy and paste the following URL into your browser:</p>
-        <p style="word-break: break-all;">${updateUrl}</p>
-        <p>Thank you for your cooperation.</p>
-        <p>Best regards,<br>IPPIS Administration Team</p>
-      </div>
-    `
-
-    return await sendEmail(email, "IPPIS Registration Update Required", html)
-  }
-
-  async sendApprovalNotification(email: string, name: string, employeeId: string) {
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "https://ippishr.vercel.app"
-    const portalUrl = `${baseUrl}/portal`
-
-    const html = `
-      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eaeaea; border-radius: 5px;">
-        <h2 style="color: #333;">IPPIS Registration Approved</h2>
-        <p>Dear ${name || "Employee"},</p>
-        <p>Congratulations! Your registration in the Integrated Personnel and Payroll Information System (IPPIS) has been approved.</p>
-        <p><strong>Your Employee ID:</strong> ${employeeId}</p>
-        <p>You can now access the employee portal using your email and password.</p>
-        <div style="text-align: center; margin: 30px 0;">
-          <a href="${portalUrl}" style="background-color: #28a745; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; font-weight: bold;">Access Employee Portal</a>
-        </div>
-        <p>If the button above doesn't work, you can copy and paste the following URL into your browser:</p>
-        <p style="word-break: break-all;">${portalUrl}</p>
-        <p>Thank you for your cooperation.</p>
-        <p>Best regards,<br>IPPIS Administration Team</p>
-      </div>
-    `
-
-    return await sendEmail(email, "IPPIS Registration Approved", html)
+    return this.sendEmail({
+      to: email,
+      subject: "IPPIS Registration: Missing Information Required",
+      templateType: "missing_information",
+      data: {
+        name,
+        missingFields,
+        updateLink,
+      },
+    })
   }
 
   // Send document verification notification
@@ -367,7 +339,7 @@ class EnhancedEmailService {
   ): Promise<EmailResult> {
     const updateLink = registrationId ? this.generateSecureUpdateLink(registrationId, email) : ""
 
-    return await this.sendEmail({
+    return this.sendEmail({
       to: email,
       subject: `IPPIS Document ${status === "verified" ? "Verification Successful" : "Verification Failed"}`,
       templateType: "document_verification",

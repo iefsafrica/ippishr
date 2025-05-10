@@ -1,6 +1,4 @@
-"use server"
-
-import bcrypt from "bcryptjs"
+import bcryptjs from "bcryptjs"
 
 // Number of salt rounds for bcryptjs
 const SALT_ROUNDS = 10
@@ -11,7 +9,7 @@ const SALT_ROUNDS = 10
  * @returns The hashed password
  */
 export async function hashPassword(password: string): Promise<string> {
-  return bcrypt.hash(password, SALT_ROUNDS)
+  return bcryptjs.hash(password, SALT_ROUNDS)
 }
 
 /**
@@ -21,7 +19,7 @@ export async function hashPassword(password: string): Promise<string> {
  * @returns True if the passwords match, false otherwise
  */
 export async function comparePassword(password: string, hashedPassword: string): Promise<boolean> {
-  return bcrypt.compare(password, hashedPassword)
+  return bcryptjs.compare(password, hashedPassword)
 }
 
 /**
@@ -30,6 +28,6 @@ export async function comparePassword(password: string, hashedPassword: string):
  * @param password The plain text password
  * @returns The hashed password
  */
-export async function generatePasswordHashSync(password: string): Promise<string> {
-  return bcrypt.hash(password, SALT_ROUNDS)
+export function generatePasswordHashSync(password: string): string {
+  return bcryptjs.hashSync(password, SALT_ROUNDS)
 }
