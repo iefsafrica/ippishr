@@ -1,429 +1,317 @@
 "use client"
 
+import type React from "react"
+
 import { useState } from "react"
-import { Search, Plus, FileText, Folder, ChevronRight, MoreHorizontal, Eye, Edit, Trash2 } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { KnowledgeBaseCard } from "../components/knowledge-base-card"
+import { ExportButtons } from "../components/export-buttons"
+import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { Badge } from "@/components/ui/badge"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import {
+  Search,
+  Plus,
+  FileText,
+  HelpCircle,
+  Folder,
+  FolderOpen,
+  Settings,
+  Users,
+  Shield,
+  Database,
+  Laptop,
+} from "lucide-react"
 
-// Mock data for categories
-const mockCategories = [
-  {
-    id: 1,
-    name: "Getting Started",
-    description: "Basic guides for new users",
-    articleCount: 5,
-    icon: "Folder",
-  },
-  {
-    id: 2,
-    name: "Account Management",
-    description: "User account settings and security",
-    articleCount: 8,
-    icon: "Folder",
-  },
-  {
-    id: 3,
-    name: "Employee Registration",
-    description: "How to register new employees",
-    articleCount: 6,
-    icon: "Folder",
-  },
-  {
-    id: 4,
-    name: "Document Verification",
-    description: "Document upload and verification process",
-    articleCount: 7,
-    icon: "Folder",
-  },
-  {
-    id: 5,
-    name: "Troubleshooting",
-    description: "Common issues and solutions",
-    articleCount: 12,
-    icon: "Folder",
-  },
-  {
-    id: 6,
-    name: "System Administration",
-    description: "Admin-only guides and procedures",
-    articleCount: 9,
-    icon: "Folder",
-  },
-]
-
-// Mock data for articles
+// Mock data for knowledge base articles
 const mockArticles = [
   {
-    id: 101,
+    id: "kb-1001",
     title: "How to Reset Your Password",
+    excerpt: "Learn how to reset your password if you've forgotten it or need to update it for security reasons.",
     category: "Account Management",
-    categoryId: 2,
-    excerpt: "Step-by-step guide to reset your password if you forgot it or need to change it for security reasons.",
+    tags: ["password", "security", "account"],
     views: 1245,
+    lastUpdated: "2023-04-15",
     helpful: 89,
-    lastUpdated: "2023-04-15T10:30:00",
-    author: "Admin Team",
+    comments: 5,
   },
   {
-    id: 102,
-    title: "Employee Registration Process Overview",
-    category: "Employee Registration",
-    categoryId: 3,
-    excerpt: "Complete overview of the employee registration process from start to finish.",
+    id: "kb-1002",
+    title: "Accessing Employee Self-Service Portal",
+    excerpt:
+      "Step-by-step guide to accessing and navigating the employee self-service portal for managing your information.",
+    category: "Portal Access",
+    tags: ["portal", "access", "employee"],
     views: 987,
+    lastUpdated: "2023-05-02",
     helpful: 76,
-    lastUpdated: "2023-04-20T14:45:00",
-    author: "HR Department",
+    comments: 3,
   },
   {
-    id: 103,
-    title: "Document Upload Guidelines",
-    category: "Document Verification",
-    categoryId: 4,
-    excerpt: "Learn about the acceptable document formats, size limits, and verification process.",
+    id: "kb-1003",
+    title: "Submitting Time Off Requests",
+    excerpt: "Learn how to submit time off requests through the HR system and track their approval status.",
+    category: "HR Procedures",
+    tags: ["time-off", "leave", "hr"],
     views: 1532,
+    lastUpdated: "2023-03-28",
     helpful: 124,
-    lastUpdated: "2023-05-02T09:15:00",
-    author: "Verification Team",
+    comments: 8,
   },
   {
-    id: 104,
-    title: "Common Login Issues",
-    category: "Troubleshooting",
-    categoryId: 5,
-    excerpt: "Solutions for the most common login problems users encounter.",
-    views: 2341,
-    helpful: 198,
-    lastUpdated: "2023-05-05T16:20:00",
-    author: "Support Team",
+    id: "kb-1004",
+    title: "Troubleshooting VPN Connection Issues",
+    excerpt: "Common solutions for VPN connection problems when working remotely or accessing internal systems.",
+    category: "IT Support",
+    tags: ["vpn", "remote", "connection"],
+    views: 2156,
+    lastUpdated: "2023-05-10",
+    helpful: 187,
+    comments: 12,
   },
   {
-    id: 105,
-    title: "System Requirements",
-    category: "Getting Started",
-    categoryId: 1,
-    excerpt: "Minimum system requirements and browser compatibility information.",
+    id: "kb-1005",
+    title: "Expense Report Submission Guidelines",
+    excerpt: "Guidelines and best practices for submitting expense reports for timely processing and reimbursement.",
+    category: "Finance",
+    tags: ["expenses", "reimbursement", "finance"],
     views: 876,
-    helpful: 67,
-    lastUpdated: "2023-03-28T11:10:00",
-    author: "IT Department",
+    lastUpdated: "2023-04-05",
+    helpful: 65,
+    comments: 4,
   },
   {
-    id: 106,
-    title: "Backup and Restore Procedures",
-    category: "System Administration",
-    categoryId: 6,
-    excerpt: "How to backup and restore system data for administrators.",
-    views: 543,
-    helpful: 45,
-    lastUpdated: "2023-04-10T13:25:00",
-    author: "Admin Team",
+    id: "kb-1006",
+    title: "Setting Up Multi-Factor Authentication",
+    excerpt: "Instructions for setting up multi-factor authentication to enhance the security of your account.",
+    category: "Security",
+    tags: ["mfa", "security", "authentication"],
+    views: 1345,
+    lastUpdated: "2023-05-08",
+    helpful: 112,
+    comments: 6,
   },
 ]
+
+// Category icons mapping
+const categoryIcons: Record<string, React.ReactNode> = {
+  "Account Management": <Users className="h-5 w-5" />,
+  "Portal Access": <Laptop className="h-5 w-5" />,
+  "HR Procedures": <FileText className="h-5 w-5" />,
+  "IT Support": <Settings className="h-5 w-5" />,
+  Finance: <Database className="h-5 w-5" />,
+  Security: <Shield className="h-5 w-5" />,
+}
 
 export default function KnowledgeBaseContent() {
   const [searchTerm, setSearchTerm] = useState("")
-  const [activeTab, setActiveTab] = useState("categories")
-  const [selectedCategory, setSelectedCategory] = useState<number | null>(null)
-  const [isAddArticleDialogOpen, setIsAddArticleDialogOpen] = useState(false)
-  const [isAddCategoryDialogOpen, setIsAddCategoryDialogOpen] = useState(false)
+  const [selectedCategory, setSelectedCategory] = useState("all")
 
-  // Filter articles based on search term and selected category
+  // Get unique categories
+  const categories = Array.from(new Set(mockArticles.map((article) => article.category)))
+
+  // Filter articles based on search and category
   const filteredArticles = mockArticles.filter((article) => {
     const matchesSearch =
       article.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
       article.excerpt.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      article.category.toLowerCase().includes(searchTerm.toLowerCase())
+      article.tags.some((tag) => tag.toLowerCase().includes(searchTerm.toLowerCase()))
 
-    const matchesCategory = selectedCategory === null || article.categoryId === selectedCategory
+    const matchesCategory = selectedCategory === "all" || article.category === selectedCategory
 
     return matchesSearch && matchesCategory
   })
 
-  // Filter categories based on search term
-  const filteredCategories = mockCategories.filter((category) => {
-    return (
-      category.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      category.description.toLowerCase().includes(searchTerm.toLowerCase())
-    )
-  })
-
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString)
-    return new Intl.DateTimeFormat("en-US", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    }).format(date)
-  }
-
-  const handleCategoryClick = (categoryId: number) => {
-    setSelectedCategory(categoryId)
-    setActiveTab("articles")
-  }
-
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold">Knowledge Base</h1>
-        <div className="flex gap-2">
-          <Dialog open={isAddCategoryDialogOpen} onOpenChange={setIsAddCategoryDialogOpen}>
-            <DialogTrigger asChild>
-              <Button variant="outline">
-                <Plus className="mr-2 h-4 w-4" /> Add Category
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-[500px]">
-              <DialogHeader>
-                <DialogTitle>Create New Category</DialogTitle>
-                <DialogDescription>Add a new category to organize knowledge base articles.</DialogDescription>
-              </DialogHeader>
-              <div className="grid gap-4 py-4">
-                <div>
-                  <Label htmlFor="categoryName">Category Name</Label>
-                  <Input id="categoryName" placeholder="Enter category name" />
-                </div>
-                <div>
-                  <Label htmlFor="categoryDescription">Description</Label>
-                  <Textarea id="categoryDescription" placeholder="Enter category description" rows={3} />
-                </div>
-              </div>
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setIsAddCategoryDialogOpen(false)}>
-                  Cancel
-                </Button>
-                <Button onClick={() => setIsAddCategoryDialogOpen(false)}>Create Category</Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-3xl font-bold tracking-tight">Knowledge Base</h2>
+        <p className="text-muted-foreground">Browse articles and solutions to common questions and issues.</p>
+      </div>
 
-          <Dialog open={isAddArticleDialogOpen} onOpenChange={setIsAddArticleDialogOpen}>
+      {/* Search and actions */}
+      <div className="flex flex-col sm:flex-row justify-between gap-4">
+        <div className="flex flex-col sm:flex-row gap-2">
+          <Dialog>
             <DialogTrigger asChild>
-              <Button>
-                <Plus className="mr-2 h-4 w-4" /> Add Article
+              <Button className="flex items-center gap-1">
+                <Plus className="h-4 w-4" />
+                New Article
               </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[700px]">
               <DialogHeader>
-                <DialogTitle>Create New Knowledge Base Article</DialogTitle>
-                <DialogDescription>
-                  Add a new article to help users find solutions to common problems.
-                </DialogDescription>
+                <DialogTitle>Create Knowledge Base Article</DialogTitle>
               </DialogHeader>
               <div className="grid gap-4 py-4">
-                <div>
-                  <Label htmlFor="articleTitle">Article Title</Label>
-                  <Input id="articleTitle" placeholder="Enter article title" />
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <label htmlFor="title" className="text-right">
+                    Title
+                  </label>
+                  <Input id="title" placeholder="Article title" className="col-span-3" />
                 </div>
-                <div>
-                  <Label htmlFor="articleCategory">Category</Label>
-                  <Select>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select category" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {mockCategories.map((category) => (
-                        <SelectItem key={category.id} value={category.id.toString()}>
-                          {category.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <label htmlFor="category" className="text-right">
+                    Category
+                  </label>
+                  <select id="category" className="col-span-3 border rounded-md p-2">
+                    {categories.map((category) => (
+                      <option key={category} value={category}>
+                        {category}
+                      </option>
+                    ))}
+                    <option value="new">+ Add New Category</option>
+                  </select>
                 </div>
-                <div>
-                  <Label htmlFor="articleExcerpt">Short Description</Label>
-                  <Textarea id="articleExcerpt" placeholder="Enter a brief description" rows={2} />
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <label htmlFor="tags" className="text-right">
+                    Tags
+                  </label>
+                  <Input id="tags" placeholder="Enter tags separated by commas" className="col-span-3" />
                 </div>
-                <div>
-                  <Label htmlFor="articleContent">Content</Label>
-                  <Textarea id="articleContent" placeholder="Enter article content" rows={10} />
+                <div className="grid grid-cols-4 items-start gap-4">
+                  <label htmlFor="content" className="text-right pt-2">
+                    Content
+                  </label>
+                  <div className="col-span-3 border rounded-md p-2 min-h-[300px]">
+                    {/* Rich text editor would go here */}
+                    <div className="border-b pb-2 mb-2 flex gap-2">
+                      <Button variant="outline" size="sm">
+                        B
+                      </Button>
+                      <Button variant="outline" size="sm">
+                        I
+                      </Button>
+                      <Button variant="outline" size="sm">
+                        U
+                      </Button>
+                      <Button variant="outline" size="sm">
+                        Link
+                      </Button>
+                      <Button variant="outline" size="sm">
+                        Image
+                      </Button>
+                      <Button variant="outline" size="sm">
+                        List
+                      </Button>
+                    </div>
+                    <textarea
+                      id="content"
+                      placeholder="Article content..."
+                      className="w-full min-h-[250px] resize-none border-none focus:outline-none"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <Label htmlFor="articleTags">Tags (comma separated)</Label>
-                  <Input id="articleTags" placeholder="e.g., password, reset, account" />
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <label htmlFor="attachments" className="text-right">
+                    Attachments
+                  </label>
+                  <Input id="attachments" type="file" multiple className="col-span-3" />
                 </div>
               </div>
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setIsAddArticleDialogOpen(false)}>
-                  Cancel
-                </Button>
-                <Button onClick={() => setIsAddArticleDialogOpen(false)}>Create Article</Button>
-              </DialogFooter>
+              <div className="flex justify-end gap-2">
+                <Button variant="outline">Save as Draft</Button>
+                <Button>Publish Article</Button>
+              </div>
             </DialogContent>
           </Dialog>
-        </div>
-      </div>
 
-      {/* Search and Tabs */}
-      <div className="space-y-4">
-        <div className="relative w-full md:w-96">
+          <ExportButtons />
+        </div>
+
+        <div className="relative">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500" />
           <Input
             placeholder="Search knowledge base..."
-            className="pl-8"
+            className="pl-8 w-full"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
-
-        <Tabs defaultValue="categories" value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full md:w-[400px] grid-cols-2">
-            <TabsTrigger value="categories">Categories</TabsTrigger>
-            <TabsTrigger value="articles">Articles</TabsTrigger>
-          </TabsList>
-        </Tabs>
       </div>
 
-      {/* Categories View */}
-      <TabsContent value="categories" className="mt-0">
-        {selectedCategory !== null && (
-          <div className="mb-4">
-            <Button variant="outline" onClick={() => setSelectedCategory(null)}>
-              Back to All Categories
-            </Button>
+      {/* Categories */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        <Card
+          className={`cursor-pointer hover:bg-gray-50 ${selectedCategory === "all" ? "border-primary" : ""}`}
+          onClick={() => setSelectedCategory("all")}
+        >
+          <CardContent className="flex flex-col items-center justify-center p-4">
+            <FolderOpen className="h-8 w-8 mb-2 text-primary" />
+            <CardTitle className="text-sm font-medium text-center">All Categories</CardTitle>
+            <CardDescription className="text-xs text-center">{mockArticles.length} articles</CardDescription>
+          </CardContent>
+        </Card>
+
+        {categories.map((category) => (
+          <Card
+            key={category}
+            className={`cursor-pointer hover:bg-gray-50 ${selectedCategory === category ? "border-primary" : ""}`}
+            onClick={() => setSelectedCategory(category)}
+          >
+            <CardContent className="flex flex-col items-center justify-center p-4">
+              {categoryIcons[category] || <Folder className="h-8 w-8 mb-2 text-primary" />}
+              <CardTitle className="text-sm font-medium text-center">{category}</CardTitle>
+              <CardDescription className="text-xs text-center">
+                {mockArticles.filter((a) => a.category === category).length} articles
+              </CardDescription>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Articles tabs */}
+      <Tabs defaultValue="featured">
+        <TabsList className="grid grid-cols-3 w-full max-w-md">
+          <TabsTrigger value="featured">Featured</TabsTrigger>
+          <TabsTrigger value="recent">Recently Updated</TabsTrigger>
+          <TabsTrigger value="popular">Most Viewed</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="featured" className="mt-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredArticles.slice(0, 6).map((article) => (
+              <KnowledgeBaseCard key={article.id} article={article} />
+            ))}
           </div>
-        )}
+        </TabsContent>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredCategories.length === 0 ? (
-            <div className="col-span-full text-center py-8 text-gray-500">No categories found matching your search</div>
-          ) : (
-            filteredCategories.map((category) => (
-              <Card
-                key={category.id}
-                className="cursor-pointer hover:shadow-md transition-shadow"
-                onClick={() => handleCategoryClick(category.id)}
-              >
-                <CardHeader>
-                  <div className="flex justify-between items-start">
-                    <div className="flex items-center">
-                      <Folder className="h-5 w-5 mr-2 text-blue-500" />
-                      <CardTitle>{category.name}</CardTitle>
-                    </div>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="sm">
-                          <MoreHorizontal className="h-4 w-4" />
-                          <span className="sr-only">Open menu</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                        <DropdownMenuItem>
-                          <Edit className="mr-2 h-4 w-4" /> Edit Category
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem className="text-red-600">
-                          <Trash2 className="mr-2 h-4 w-4" /> Delete Category
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                  <CardDescription>{category.description}</CardDescription>
-                </CardHeader>
-                <CardFooter className="flex justify-between">
-                  <div className="text-sm text-gray-500">{category.articleCount} articles</div>
-                  <ChevronRight className="h-4 w-4 text-gray-400" />
-                </CardFooter>
-              </Card>
-            ))
-          )}
-        </div>
-      </TabsContent>
-
-      {/* Articles View */}
-      <TabsContent value="articles" className="mt-0">
-        {selectedCategory !== null && (
-          <div className="mb-4">
-            <Button variant="outline" onClick={() => setSelectedCategory(null)}>
-              Back to All Categories
-            </Button>
+        <TabsContent value="recent" className="mt-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredArticles
+              .sort((a, b) => new Date(b.lastUpdated).getTime() - new Date(a.lastUpdated).getTime())
+              .slice(0, 6)
+              .map((article) => (
+                <KnowledgeBaseCard key={article.id} article={article} />
+              ))}
           </div>
-        )}
+        </TabsContent>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {filteredArticles.length === 0 ? (
-            <div className="col-span-full text-center py-8 text-gray-500">No articles found matching your search</div>
-          ) : (
-            filteredArticles.map((article) => (
-              <Card key={article.id} className="cursor-pointer hover:shadow-md transition-shadow">
-                <CardHeader>
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <CardTitle className="flex items-center">
-                        <FileText className="h-5 w-5 mr-2 text-blue-500" />
-                        {article.title}
-                      </CardTitle>
-                      <CardDescription className="mt-1">
-                        <Badge variant="outline" className="mr-2">
-                          {article.category}
-                        </Badge>
-                        <span className="text-xs text-gray-500">Updated {formatDate(article.lastUpdated)}</span>
-                      </CardDescription>
-                    </div>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="sm">
-                          <MoreHorizontal className="h-4 w-4" />
-                          <span className="sr-only">Open menu</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                        <DropdownMenuItem>
-                          <Eye className="mr-2 h-4 w-4" /> View Article
-                        </DropdownMenuItem>
-                        <DropdownMenuItem>
-                          <Edit className="mr-2 h-4 w-4" /> Edit Article
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem className="text-red-600">
-                          <Trash2 className="mr-2 h-4 w-4" /> Delete Article
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-sm text-gray-700">{article.excerpt}</p>
-                </CardContent>
-                <CardFooter className="flex justify-between">
-                  <div className="text-sm text-gray-500">
-                    <span className="mr-4">{article.views} views</span>
-                    <span>{article.helpful} found helpful</span>
-                  </div>
-                  <Button variant="ghost" size="sm">
-                    Read More <ChevronRight className="ml-1 h-4 w-4" />
-                  </Button>
-                </CardFooter>
-              </Card>
-            ))
-          )}
-        </div>
-      </TabsContent>
+        <TabsContent value="popular" className="mt-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredArticles
+              .sort((a, b) => b.views - a.views)
+              .slice(0, 6)
+              .map((article) => (
+                <KnowledgeBaseCard key={article.id} article={article} />
+              ))}
+          </div>
+        </TabsContent>
+      </Tabs>
+
+      {/* Help section */}
+      {filteredArticles.length === 0 && (
+        <Card className="bg-gray-50">
+          <CardContent className="flex flex-col items-center justify-center p-8 text-center">
+            <HelpCircle className="h-12 w-12 text-gray-400 mb-4" />
+            <h3 className="text-lg font-medium mb-2">Can't find what you're looking for?</h3>
+            <p className="text-gray-500 mb-4">Try adjusting your search or browse through different categories.</p>
+            <Button>Create Support Ticket</Button>
+          </CardContent>
+        </Card>
+      )}
     </div>
   )
 }
