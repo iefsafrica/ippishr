@@ -1,10 +1,11 @@
-import { ComingSoon } from "../../components/coming-soon"
+import { FileConfiguration } from "./file-configuration"
+import type { Metadata } from "next"
+
+export const metadata: Metadata = {
+  title: "File Configuration | IPPIS Admin",
+  description: "Configure file management settings",
+}
 
 export default function FileConfigurationPage() {
-  return (
-    <ComingSoon
-      featureName="File Configuration"
-      description="The File Configuration section will allow administrators to set up file storage locations, access permissions, retention policies, and other file management settings."
-    />
-  )
+  return <FileConfiguration />
 }

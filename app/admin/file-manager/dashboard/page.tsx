@@ -1,10 +1,11 @@
-import { ComingSoon } from "../../components/coming-soon"
+import { FileManagerDashboard } from "./file-manager-dashboard"
+import type { Metadata } from "next"
 
-export default function FileManagerDashboardPage() {
-  return (
-    <ComingSoon
-      featureName="File Manager Dashboard"
-      description="The File Manager Dashboard will provide an overview of all files and documents in the system, with quick access to recently uploaded and frequently accessed files."
-    />
-  )
+export const metadata: Metadata = {
+  title: "File Manager | IPPIS Admin",
+  description: "Manage all your files and documents in one place",
+}
+
+export default function FileManagerPage() {
+  return <FileManagerDashboard />
 }

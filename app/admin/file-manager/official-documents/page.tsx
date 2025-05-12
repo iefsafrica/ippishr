@@ -1,10 +1,11 @@
-import { ComingSoon } from "../../components/coming-soon"
+import { OfficialDocuments } from "./official-documents"
+import type { Metadata } from "next"
+
+export const metadata: Metadata = {
+  title: "Official Documents | IPPIS Admin",
+  description: "Manage official organizational documents",
+}
 
 export default function OfficialDocumentsPage() {
-  return (
-    <ComingSoon
-      featureName="Official Documents"
-      description="The Official Documents section will provide a secure repository for storing, organizing, and accessing important organizational documents such as policies, procedures, and templates."
-    />
-  )
+  return <OfficialDocuments />
 }
