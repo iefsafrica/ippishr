@@ -1,18 +1,26 @@
 "use client"
 
 import { useState } from "react"
-import { EnhancedDataTable } from "@/app/admin/components/enhanced-data-table"
-import { EnhancedForm, type FormField } from "@/app/admin/components/enhanced-form"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
 import { Badge } from "@/components/ui/badge"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
+import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Printer, FileSpreadsheet, FileIcon as FilePdf, Search, Plus, Pencil, Trash2, Eye } from "lucide-react"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { format, differenceInDays } from "date-fns"
 
 export function ManageHolidayContent() {
+  const [searchTerm, setSearchTerm] = useState("")
   const [addDialogOpen, setAddDialogOpen] = useState(false)
   const [editDialogOpen, setEditDialogOpen] = useState(false)
   const [viewDialogOpen, setViewDialogOpen] = useState(false)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [selectedItem, setSelectedItem] = useState<any>(null)
-  const [isLoading, setIsLoading] = useState(false)
 
   // Mock data for demonstration
   const holidayData = [
@@ -58,156 +66,153 @@ export function ManageHolidayContent() {
     },
   ]
 
-  const columns = [
-    {
-      key: "name",
-      label: "Holiday Name",
-      sortable: true,
-    },
-    {
-      key: "startDate",
-      label: "Start Date",
-      sortable: true,
-      render: (value: string) => format(new Date(value), "PPP"),
-    },
-    {
-      key: "endDate",
-      label: "End Date",
-      sortable: true,
-      render: (value: string) => format(new Date(value), "PPP"),
-    },
-    {
-      key: "days",
-      label: "Days",
-      sortable: false,
-      render: (_: any, row: any) => {
-        const days = differenceInDays(new Date(row.endDate), new Date(row.startDate)) + 1
-        return days
-      },
-    },
-    {
-      key: "status",
-      label: "Status",
-      sortable: true,
-      render: (value: string) => {
-        return (
-          <Badge className={value === "active" ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}>
-            {value === "active" ? "Active" : "Inactive"}
-          </Badge>
-        )
-      },
-    },
-  ]
-
-  const filterOptions = [
-    {
-      id: "status",
-      label: "Status",
-      type: "select" as const,
-      options: [
-        { value: "active", label: "Active" },
-        { value: "inactive", label: "Inactive" },
-      ],
-    },
-  ]
-
-  const formFields: FormField[] = [
-    {
-      name: "name",
-      label: "Holiday Name",
-      type: "text",
-      required: true,
-      placeholder: "Enter holiday name",
-    },
-    {
-      name: "startDate",
-      label: "Start Date",
-      type: "date",
-      required: true,
-    },
-    {
-      name: "endDate",
-      label: "End Date",
-      type: "date",
-      required: true,
-    },
-    {
-      name: "description",
-      label: "Description",
-      type: "textarea",
-      placeholder: "Enter holiday description",
-    },
-    {
-      name: "status",
-      label: "Status",
-      type: "select",
-      required: true,
-      options: [
-        { value: "active", label: "Active" },
-        { value: "inactive", label: "Inactive" },
-      ],
-    },
-  ]
-
   const handleAdd = () => {
     setAddDialogOpen(true)
   }
 
-  const handleEdit = (id: string) => {
-    const item = holidayData.find((item) => item.id === id)
+  const handleEdit = (item: any) => {
     setSelectedItem(item)
     setEditDialogOpen(true)
   }
 
-  const handleView = (id: string) => {
-    const item = holidayData.find((item) => item.id === id)
+  const handleView = (item: any) => {
     setSelectedItem(item)
     setViewDialogOpen(true)
   }
 
-  const handleDelete = (id: string) => {
-    console.log("Delete item with ID:", id)
-    // Implement delete logic here
+  const handleDelete = (item: any) => {
+    setSelectedItem(item)
+    setDeleteDialogOpen(true)
   }
 
-  const handleSubmitAdd = (data: Record<string, any>) => {
-    console.log("Add holiday:", data)
-    setIsLoading(true)
-    // Simulate API call
-    setTimeout(() => {
-      setIsLoading(false)
-      setAddDialogOpen(false)
-    }, 1000)
+  const handleExportCSV = () => {
+    console.log("Exporting to CSV...")
+    // Implement CSV export logic
   }
 
-  const handleSubmitEdit = (data: Record<string, any>) => {
-    console.log("Edit holiday:", data)
-    setIsLoading(true)
-    // Simulate API call
-    setTimeout(() => {
-      setIsLoading(false)
-      setEditDialogOpen(false)
-    }, 1000)
+  const handleExportPDF = () => {
+    console.log("Exporting to PDF...")
+    // Implement PDF export logic
   }
+
+  const handlePrint = () => {
+    console.log("Printing...")
+    window.print()
+  }
+
+  const filteredData = holidayData.filter((item) => item.name.toLowerCase().includes(searchTerm.toLowerCase()))
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-3xl font-bold tracking-tight">Manage Holiday</h1>
+        <div className="flex items-center gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm">
+                <FileSpreadsheet className="mr-2 h-4 w-4" />
+                Export
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={handleExportCSV}>
+                <FileSpreadsheet className="mr-2 h-4 w-4" />
+                Export to CSV
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleExportPDF}>
+                <FilePdf className="mr-2 h-4 w-4" />
+                Export to PDF
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handlePrint}>
+                <Printer className="mr-2 h-4 w-4" />
+                Print
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button onClick={handleAdd}>
+            <Plus className="mr-2 h-4 w-4" />
+            Add Holiday
+          </Button>
+        </div>
       </div>
 
-      <EnhancedDataTable
-        title="Holiday Management"
-        description="Set up company holidays and special days"
-        columns={columns}
-        data={holidayData}
-        filterOptions={filterOptions}
-        onAdd={handleAdd}
-        onEdit={handleEdit}
-        onDelete={handleDelete}
-        onView={handleView}
-        isLoading={isLoading}
-      />
+      <Card>
+        <CardHeader>
+          <CardTitle>Holiday Management</CardTitle>
+          <CardDescription>Set up company holidays and special days</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="mb-4 flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500" />
+              <Input
+                type="search"
+                placeholder="Search holidays..."
+                className="pl-8"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Holiday Name</TableHead>
+                  <TableHead>Start Date</TableHead>
+                  <TableHead>End Date</TableHead>
+                  <TableHead>Days</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredData.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={6} className="h-24 text-center">
+                      No holidays found.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  filteredData.map((holiday) => (
+                    <TableRow key={holiday.id}>
+                      <TableCell className="font-medium">{holiday.name}</TableCell>
+                      <TableCell>{format(new Date(holiday.startDate), "PPP")}</TableCell>
+                      <TableCell>{format(new Date(holiday.endDate), "PPP")}</TableCell>
+                      <TableCell>
+                        {differenceInDays(new Date(holiday.endDate), new Date(holiday.startDate)) + 1}
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          className={
+                            holiday.status === "active" ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"
+                          }
+                        >
+                          {holiday.status === "active" ? "Active" : "Inactive"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-2">
+                          <Button variant="ghost" size="icon" onClick={() => handleView(holiday)}>
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon" onClick={() => handleEdit(holiday)}>
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon" onClick={() => handleDelete(holiday)}>
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Add Holiday Dialog */}
       <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
@@ -215,13 +220,44 @@ export function ManageHolidayContent() {
           <DialogHeader>
             <DialogTitle>Add New Holiday</DialogTitle>
           </DialogHeader>
-          <EnhancedForm
-            fields={formFields}
-            onSubmit={handleSubmitAdd}
-            onCancel={() => setAddDialogOpen(false)}
-            isSubmitting={isLoading}
-            submitLabel="Save Holiday"
-          />
+          <div className="grid gap-4 py-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="name">Holiday Name</Label>
+                <Input id="name" placeholder="Enter holiday name" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="status">Status</Label>
+                <Select defaultValue="active">
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="active">Active</SelectItem>
+                    <SelectItem value="inactive">Inactive</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="startDate">Start Date</Label>
+                <Input id="startDate" type="date" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="endDate">End Date</Label>
+                <Input id="endDate" type="date" />
+              </div>
+              <div className="col-span-2 space-y-2">
+                <Label htmlFor="description">Description</Label>
+                <Textarea id="description" placeholder="Enter holiday description" />
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAddDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={() => setAddDialogOpen(false)}>Save Holiday</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
@@ -231,14 +267,46 @@ export function ManageHolidayContent() {
           <DialogHeader>
             <DialogTitle>Edit Holiday</DialogTitle>
           </DialogHeader>
-          <EnhancedForm
-            fields={formFields}
-            onSubmit={handleSubmitEdit}
-            onCancel={() => setEditDialogOpen(false)}
-            isSubmitting={isLoading}
-            submitLabel="Update Holiday"
-            initialValues={selectedItem}
-          />
+          {selectedItem && (
+            <div className="grid gap-4 py-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="edit-name">Holiday Name</Label>
+                  <Input id="edit-name" defaultValue={selectedItem.name} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-status">Status</Label>
+                  <Select defaultValue={selectedItem.status}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="active">Active</SelectItem>
+                      <SelectItem value="inactive">Inactive</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-startDate">Start Date</Label>
+                  <Input id="edit-startDate" type="date" defaultValue={selectedItem.startDate} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-endDate">End Date</Label>
+                  <Input id="edit-endDate" type="date" defaultValue={selectedItem.endDate} />
+                </div>
+                <div className="col-span-2 space-y-2">
+                  <Label htmlFor="edit-description">Description</Label>
+                  <Textarea id="edit-description" defaultValue={selectedItem.description} />
+                </div>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={() => setEditDialogOpen(false)}>Update Holiday</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
@@ -284,6 +352,26 @@ export function ManageHolidayContent() {
               </div>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Confirm Deletion</DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <p>Are you sure you want to delete the holiday "{selectedItem?.name}"? This action cannot be undone.</p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={() => setDeleteDialogOpen(false)}>
+              Delete
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

@@ -6,12 +6,23 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { FileUp, Download, AlertCircle, CheckCircle, X, FileText } from "lucide-react"
+import {
+  FileUp,
+  Download,
+  AlertCircle,
+  CheckCircle,
+  X,
+  FileText,
+  Printer,
+  FileSpreadsheet,
+  FileIcon as FilePdf,
+} from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Progress } from "@/components/ui/progress"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 
 export function ImportAttendancesContent() {
   const [file, setFile] = useState<File | null>(null)
@@ -139,14 +150,56 @@ export function ImportAttendancesContent() {
     }, 1500)
   }
 
+  const handleExportCSV = () => {
+    console.log("Exporting to CSV...")
+    // Implement CSV export logic
+  }
+
+  const handleExportPDF = () => {
+    console.log("Exporting to PDF...")
+    // Implement PDF export logic
+  }
+
+  const handlePrint = () => {
+    console.log("Printing...")
+    window.print()
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-3xl font-bold tracking-tight">Import Attendances</h1>
-        <Button variant="outline" size="sm" onClick={handleDownloadTemplate}>
-          <Download className="mr-2 h-4 w-4" />
-          Download Template
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={handleDownloadTemplate}>
+            <Download className="mr-2 h-4 w-4" />
+            Download Template
+          </Button>
+
+          {uploadComplete && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm">
+                  <FileSpreadsheet className="mr-2 h-4 w-4" />
+                  Export
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={handleExportCSV}>
+                  <FileSpreadsheet className="mr-2 h-4 w-4" />
+                  Export to CSV
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleExportPDF}>
+                  <FilePdf className="mr-2 h-4 w-4" />
+                  Export to PDF
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handlePrint}>
+                  <Printer className="mr-2 h-4 w-4" />
+                  Print
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </div>
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>

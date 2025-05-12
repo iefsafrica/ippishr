@@ -1,17 +1,24 @@
 "use client"
 
 import { useState } from "react"
-import { EnhancedDataTable } from "@/app/admin/components/enhanced-data-table"
-import { EnhancedForm, type FormField } from "@/app/admin/components/enhanced-form"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
+import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Printer, FileSpreadsheet, FileIcon as FilePdf, Search, Plus, Pencil, Trash2, Eye } from "lucide-react"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 
 export function OfficeShiftContent() {
+  const [searchTerm, setSearchTerm] = useState("")
   const [addDialogOpen, setAddDialogOpen] = useState(false)
   const [editDialogOpen, setEditDialogOpen] = useState(false)
   const [viewDialogOpen, setViewDialogOpen] = useState(false)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [selectedItem, setSelectedItem] = useState<any>(null)
-  const [isLoading, setIsLoading] = useState(false)
 
   // Mock data for demonstration
   const shiftData = [
@@ -67,137 +74,6 @@ export function OfficeShiftContent() {
     },
   ]
 
-  const columns = [
-    {
-      key: "name",
-      label: "Shift Name",
-      sortable: true,
-    },
-    {
-      key: "startTime",
-      label: "Start Time",
-      sortable: true,
-      render: (value: string) => formatTime(value),
-    },
-    {
-      key: "endTime",
-      label: "End Time",
-      sortable: true,
-      render: (value: string) => formatTime(value),
-    },
-    {
-      key: "lateMarkTime",
-      label: "Late Mark Time",
-      sortable: true,
-      render: (value: string) => formatTime(value),
-    },
-    {
-      key: "department",
-      label: "Department",
-      sortable: true,
-    },
-    {
-      key: "status",
-      label: "Status",
-      sortable: true,
-      render: (value: string) => {
-        return (
-          <Badge className={value === "active" ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}>
-            {value === "active" ? "Active" : "Inactive"}
-          </Badge>
-        )
-      },
-    },
-    {
-      key: "createdAt",
-      label: "Created Date",
-      sortable: true,
-    },
-  ]
-
-  const filterOptions = [
-    {
-      id: "department",
-      label: "Department",
-      type: "select" as const,
-      options: [
-        { value: "All Departments", label: "All Departments" },
-        { value: "IT", label: "IT" },
-        { value: "HR", label: "HR" },
-        { value: "Finance", label: "Finance" },
-        { value: "Marketing", label: "Marketing" },
-        { value: "Operations", label: "Operations" },
-        { value: "Customer Support", label: "Customer Support" },
-      ],
-    },
-    {
-      id: "status",
-      label: "Status",
-      type: "select" as const,
-      options: [
-        { value: "active", label: "Active" },
-        { value: "inactive", label: "Inactive" },
-      ],
-    },
-  ]
-
-  const formFields: FormField[] = [
-    {
-      name: "name",
-      label: "Shift Name",
-      type: "text",
-      required: true,
-      placeholder: "Enter shift name",
-    },
-    {
-      name: "startTime",
-      label: "Start Time",
-      type: "text",
-      required: true,
-      placeholder: "HH:MM",
-    },
-    {
-      name: "endTime",
-      label: "End Time",
-      type: "text",
-      required: true,
-      placeholder: "HH:MM",
-    },
-    {
-      name: "lateMarkTime",
-      label: "Late Mark Time",
-      type: "text",
-      required: true,
-      placeholder: "HH:MM",
-      description: "Time after which an employee is marked as late",
-    },
-    {
-      name: "department",
-      label: "Department",
-      type: "select",
-      required: true,
-      options: [
-        { value: "All Departments", label: "All Departments" },
-        { value: "IT", label: "IT" },
-        { value: "HR", label: "HR" },
-        { value: "Finance", label: "Finance" },
-        { value: "Marketing", label: "Marketing" },
-        { value: "Operations", label: "Operations" },
-        { value: "Customer Support", label: "Customer Support" },
-      ],
-    },
-    {
-      name: "status",
-      label: "Status",
-      type: "select",
-      required: true,
-      options: [
-        { value: "active", label: "Active" },
-        { value: "inactive", label: "Inactive" },
-      ],
-    },
-  ]
-
   const formatTime = (time: string) => {
     if (!time) return "--"
 
@@ -213,61 +89,153 @@ export function OfficeShiftContent() {
     setAddDialogOpen(true)
   }
 
-  const handleEdit = (id: string) => {
-    const item = shiftData.find((item) => item.id === id)
+  const handleEdit = (item: any) => {
     setSelectedItem(item)
     setEditDialogOpen(true)
   }
 
-  const handleView = (id: string) => {
-    const item = shiftData.find((item) => item.id === id)
+  const handleView = (item: any) => {
     setSelectedItem(item)
     setViewDialogOpen(true)
   }
 
-  const handleDelete = (id: string) => {
-    console.log("Delete item with ID:", id)
-    // Implement delete logic here
+  const handleDelete = (item: any) => {
+    setSelectedItem(item)
+    setDeleteDialogOpen(true)
   }
 
-  const handleSubmitAdd = (data: Record<string, any>) => {
-    console.log("Add shift:", data)
-    setIsLoading(true)
-    // Simulate API call
-    setTimeout(() => {
-      setIsLoading(false)
-      setAddDialogOpen(false)
-    }, 1000)
+  const handleExportCSV = () => {
+    console.log("Exporting to CSV...")
+    // Implement CSV export logic
   }
 
-  const handleSubmitEdit = (data: Record<string, any>) => {
-    console.log("Edit shift:", data)
-    setIsLoading(true)
-    // Simulate API call
-    setTimeout(() => {
-      setIsLoading(false)
-      setEditDialogOpen(false)
-    }, 1000)
+  const handleExportPDF = () => {
+    console.log("Exporting to PDF...")
+    // Implement PDF export logic
   }
+
+  const handlePrint = () => {
+    console.log("Printing...")
+    window.print()
+  }
+
+  const filteredData = shiftData.filter(
+    (item) =>
+      item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.department.toLowerCase().includes(searchTerm.toLowerCase()),
+  )
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-3xl font-bold tracking-tight">Office Shift</h1>
+        <div className="flex items-center gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm">
+                <FileSpreadsheet className="mr-2 h-4 w-4" />
+                Export
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={handleExportCSV}>
+                <FileSpreadsheet className="mr-2 h-4 w-4" />
+                Export to CSV
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleExportPDF}>
+                <FilePdf className="mr-2 h-4 w-4" />
+                Export to PDF
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handlePrint}>
+                <Printer className="mr-2 h-4 w-4" />
+                Print
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button onClick={handleAdd}>
+            <Plus className="mr-2 h-4 w-4" />
+            Add Shift
+          </Button>
+        </div>
       </div>
 
-      <EnhancedDataTable
-        title="Shift Management"
-        description="Configure and assign office shifts"
-        columns={columns}
-        data={shiftData}
-        filterOptions={filterOptions}
-        onAdd={handleAdd}
-        onEdit={handleEdit}
-        onDelete={handleDelete}
-        onView={handleView}
-        isLoading={isLoading}
-      />
+      <Card>
+        <CardHeader>
+          <CardTitle>Shift Management</CardTitle>
+          <CardDescription>Configure and assign office shifts</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="mb-4 flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500" />
+              <Input
+                type="search"
+                placeholder="Search shifts..."
+                className="pl-8"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Shift Name</TableHead>
+                  <TableHead>Start Time</TableHead>
+                  <TableHead>End Time</TableHead>
+                  <TableHead>Late Mark Time</TableHead>
+                  <TableHead>Department</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredData.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={7} className="h-24 text-center">
+                      No shifts found.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  filteredData.map((shift) => (
+                    <TableRow key={shift.id}>
+                      <TableCell className="font-medium">{shift.name}</TableCell>
+                      <TableCell>{formatTime(shift.startTime)}</TableCell>
+                      <TableCell>{formatTime(shift.endTime)}</TableCell>
+                      <TableCell>{formatTime(shift.lateMarkTime)}</TableCell>
+                      <TableCell>{shift.department}</TableCell>
+                      <TableCell>
+                        <Badge
+                          className={
+                            shift.status === "active" ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"
+                          }
+                        >
+                          {shift.status === "active" ? "Active" : "Inactive"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex justify-end gap-2">
+                          <Button variant="ghost" size="icon" onClick={() => handleView(shift)}>
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon" onClick={() => handleEdit(shift)}>
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon" onClick={() => handleDelete(shift)}>
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Add Shift Dialog */}
       <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
@@ -275,13 +243,61 @@ export function OfficeShiftContent() {
           <DialogHeader>
             <DialogTitle>Add New Shift</DialogTitle>
           </DialogHeader>
-          <EnhancedForm
-            fields={formFields}
-            onSubmit={handleSubmitAdd}
-            onCancel={() => setAddDialogOpen(false)}
-            isSubmitting={isLoading}
-            submitLabel="Save Shift"
-          />
+          <div className="grid gap-4 py-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="name">Shift Name</Label>
+                <Input id="name" placeholder="Enter shift name" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="department">Department</Label>
+                <Select>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select department" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Departments</SelectItem>
+                    <SelectItem value="it">IT</SelectItem>
+                    <SelectItem value="hr">HR</SelectItem>
+                    <SelectItem value="finance">Finance</SelectItem>
+                    <SelectItem value="marketing">Marketing</SelectItem>
+                    <SelectItem value="operations">Operations</SelectItem>
+                    <SelectItem value="support">Customer Support</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="startTime">Start Time</Label>
+                <Input id="startTime" type="time" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="endTime">End Time</Label>
+                <Input id="endTime" type="time" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="lateMarkTime">Late Mark Time</Label>
+                <Input id="lateMarkTime" type="time" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="status">Status</Label>
+                <Select defaultValue="active">
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="active">Active</SelectItem>
+                    <SelectItem value="inactive">Inactive</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAddDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={() => setAddDialogOpen(false)}>Save Shift</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
@@ -291,14 +307,63 @@ export function OfficeShiftContent() {
           <DialogHeader>
             <DialogTitle>Edit Shift</DialogTitle>
           </DialogHeader>
-          <EnhancedForm
-            fields={formFields}
-            onSubmit={handleSubmitEdit}
-            onCancel={() => setEditDialogOpen(false)}
-            isSubmitting={isLoading}
-            submitLabel="Update Shift"
-            initialValues={selectedItem}
-          />
+          {selectedItem && (
+            <div className="grid gap-4 py-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="edit-name">Shift Name</Label>
+                  <Input id="edit-name" defaultValue={selectedItem.name} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-department">Department</Label>
+                  <Select defaultValue={selectedItem.department.toLowerCase().replace(/\s+/g, "")}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select department" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Departments</SelectItem>
+                      <SelectItem value="it">IT</SelectItem>
+                      <SelectItem value="hr">HR</SelectItem>
+                      <SelectItem value="finance">Finance</SelectItem>
+                      <SelectItem value="marketing">Marketing</SelectItem>
+                      <SelectItem value="operations">Operations</SelectItem>
+                      <SelectItem value="support">Customer Support</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-startTime">Start Time</Label>
+                  <Input id="edit-startTime" type="time" defaultValue={selectedItem.startTime} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-endTime">End Time</Label>
+                  <Input id="edit-endTime" type="time" defaultValue={selectedItem.endTime} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-lateMarkTime">Late Mark Time</Label>
+                  <Input id="edit-lateMarkTime" type="time" defaultValue={selectedItem.lateMarkTime} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-status">Status</Label>
+                  <Select defaultValue={selectedItem.status}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="active">Active</SelectItem>
+                      <SelectItem value="inactive">Inactive</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={() => setEditDialogOpen(false)}>Update Shift</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
@@ -348,6 +413,26 @@ export function OfficeShiftContent() {
               </div>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Confirm Deletion</DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <p>Are you sure you want to delete the shift "{selectedItem?.name}"? This action cannot be undone.</p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={() => setDeleteDialogOpen(false)}>
+              Delete
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
