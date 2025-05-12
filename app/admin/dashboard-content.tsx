@@ -228,17 +228,17 @@ export default function DashboardContent() {
 
     return (
       <Card className="overflow-hidden border border-gray-200 shadow-sm hover:shadow-md transition-shadow">
-        <CardHeader className="p-4 pb-2 flex flex-row items-center justify-between space-y-0">
-          <CardTitle className="text-sm font-medium text-gray-500">{title}</CardTitle>
-          <div className={`rounded-full p-2 ${colorClasses[color]}`}>
-            <Icon className="h-4 w-4" />
+        <CardHeader className="p-3 sm:p-4 pb-1 sm:pb-2 flex flex-row items-center justify-between space-y-0">
+          <CardTitle className="text-xs sm:text-sm font-medium text-gray-500">{title}</CardTitle>
+          <div className={`rounded-full p-1.5 sm:p-2 ${colorClasses[color]}`}>
+            <Icon className="h-3 w-3 sm:h-4 sm:w-4" />
           </div>
         </CardHeader>
-        <CardContent className="p-4 pt-2">
+        <CardContent className="p-3 sm:p-4 pt-1 sm:pt-2">
           {loading ? (
-            <Skeleton className="h-7 w-20" />
+            <Skeleton className="h-6 sm:h-7 w-16 sm:w-20" />
           ) : (
-            <div className="text-2xl font-bold text-gray-900">
+            <div className="text-xl sm:text-2xl font-bold text-gray-900">
               {/* Ensure value is a number before calling toLocaleString */}
               {typeof value === "number" ? value.toLocaleString() : "0"}
             </div>
@@ -258,11 +258,11 @@ export default function DashboardContent() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight text-gray-900">Dashboard</h2>
-          <p className="text-gray-500 mt-1">Welcome to your IPPIS admin dashboard</p>
+          <h2 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight text-gray-900">Dashboard</h2>
+          <p className="text-sm text-gray-500 mt-1">Welcome to your IPPIS admin dashboard</p>
         </div>
         <Button
           variant="outline"
@@ -272,11 +272,11 @@ export default function DashboardContent() {
           className="flex items-center gap-1 border-gray-200 text-gray-700 hover:bg-[#008751]/5 hover:text-[#008751] hover:border-[#008751]"
         >
           <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
-          Refresh
+          <span className="hidden sm:inline">Refresh</span>
         </Button>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-3 sm:gap-4 grid-cols-2 md:grid-cols-3">
         <StatCard
           title="Total Employees"
           value={stats.totalEmployees}
@@ -306,7 +306,7 @@ export default function DashboardContent() {
         />
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:gap-4 grid-cols-2 md:grid-cols-4">
         <StatCard
           title="Documents Verified"
           value={stats.documentsVerified}
@@ -329,15 +329,15 @@ export default function DashboardContent() {
           color="red"
         />
         <Card className="overflow-hidden border border-gray-200 shadow-sm hover:shadow-md transition-shadow">
-          <CardHeader className="p-4 pb-0 flex flex-row items-center justify-between space-y-0">
-            <CardTitle className="text-sm font-medium text-gray-500">Document Status</CardTitle>
+          <CardHeader className="p-3 sm:p-4 pb-0 flex flex-row items-center justify-between space-y-0">
+            <CardTitle className="text-xs sm:text-sm font-medium text-gray-500">Document Status</CardTitle>
           </CardHeader>
-          <CardContent className="p-4">
+          <CardContent className="p-3 sm:p-4">
             {loading ? (
               <div className="space-y-2">
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-3 sm:h-4 w-full" />
+                <Skeleton className="h-3 sm:h-4 w-full" />
+                <Skeleton className="h-3 sm:h-4 w-full" />
               </div>
             ) : (
               <div className="space-y-2">
@@ -402,30 +402,30 @@ export default function DashboardContent() {
 
       <div className="grid gap-4 md:grid-cols-7">
         <Card className="col-span-7 md:col-span-5 border border-gray-200 shadow-sm hover:shadow-md transition-shadow">
-          <CardHeader className="p-4 pb-2">
-            <CardTitle className="text-xl font-bold text-gray-900">Employee Registration Trends</CardTitle>
-            <CardDescription className="text-gray-500">
+          <CardHeader className="p-3 sm:p-4 pb-1 sm:pb-2">
+            <CardTitle className="text-lg sm:text-xl font-bold text-gray-900">Employee Registration Trends</CardTitle>
+            <CardDescription className="text-xs sm:text-sm text-gray-500">
               Monthly employee registration and document processing trends
             </CardDescription>
           </CardHeader>
-          <CardContent className="p-4 pt-2">
+          <CardContent className="p-3 sm:p-4 pt-1 sm:pt-2">
             {loading ? <FallbackChart /> : <DashboardChart data={chartData} />}
           </CardContent>
         </Card>
         <Card className="col-span-7 md:col-span-2 border border-gray-200 shadow-sm hover:shadow-md transition-shadow">
-          <CardHeader className="p-4 pb-2">
-            <CardTitle className="text-xl font-bold text-gray-900">Recent Activity</CardTitle>
-            <CardDescription className="text-gray-500">Latest system activities</CardDescription>
+          <CardHeader className="p-3 sm:p-4 pb-1 sm:pb-2">
+            <CardTitle className="text-lg sm:text-xl font-bold text-gray-900">Recent Activity</CardTitle>
+            <CardDescription className="text-xs sm:text-sm text-gray-500">Latest system activities</CardDescription>
           </CardHeader>
-          <CardContent className="p-4 pt-2">
+          <CardContent className="p-3 sm:p-4 pt-1 sm:pt-2">
             {loading ? (
               <div className="space-y-4">
                 {[...Array(5)].map((_, i) => (
                   <div key={i} className="flex items-start space-x-3">
-                    <Skeleton className="h-8 w-8 rounded-full" />
+                    <Skeleton className="h-6 w-6 sm:h-8 sm:w-8 rounded-full" />
                     <div className="space-y-2 flex-1">
-                      <Skeleton className="h-4 w-full" />
-                      <Skeleton className="h-3 w-3/4" />
+                      <Skeleton className="h-3 sm:h-4 w-full" />
+                      <Skeleton className="h-2 sm:h-3 w-3/4" />
                     </div>
                   </div>
                 ))}
@@ -438,42 +438,44 @@ export default function DashboardContent() {
       </div>
 
       <Card className="border border-gray-200 shadow-sm hover:shadow-md transition-shadow">
-        <CardHeader className="p-4 pb-2">
-          <div className="flex items-center justify-between">
+        <CardHeader className="p-3 sm:p-4 pb-1 sm:pb-2">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <CardTitle className="text-xl font-bold text-gray-900">Recent Employees</CardTitle>
-              <CardDescription className="text-gray-500">Recently registered and updated employees</CardDescription>
+              <CardTitle className="text-lg sm:text-xl font-bold text-gray-900">Recent Employees</CardTitle>
+              <CardDescription className="text-xs sm:text-sm text-gray-500">
+                Recently registered and updated employees
+              </CardDescription>
             </div>
-            <Tabs defaultValue="recent" className="w-[400px]">
-              <TabsList className="bg-gray-100 p-0.5">
+            <Tabs defaultValue="recent" className="w-full sm:w-auto">
+              <TabsList className="bg-gray-100 p-0.5 grid grid-cols-3 h-auto">
                 <TabsTrigger
                   value="recent"
-                  className="text-xs data-[state=active]:bg-white data-[state=active]:text-[#008751] data-[state=active]:shadow-sm"
+                  className="text-xs py-1 px-2 data-[state=active]:bg-white data-[state=active]:text-[#008751] data-[state=active]:shadow-sm"
                 >
-                  Recent Registrations
+                  Recent
                 </TabsTrigger>
                 <TabsTrigger
                   value="pending"
-                  className="text-xs data-[state=active]:bg-white data-[state=active]:text-[#008751] data-[state=active]:shadow-sm"
+                  className="text-xs py-1 px-2 data-[state=active]:bg-white data-[state=active]:text-[#008751] data-[state=active]:shadow-sm"
                 >
-                  Pending Approval
+                  Pending
                 </TabsTrigger>
                 <TabsTrigger
                   value="active"
-                  className="text-xs data-[state=active]:bg-white data-[state=active]:text-[#008751] data-[state=active]:shadow-sm"
+                  className="text-xs py-1 px-2 data-[state=active]:bg-white data-[state=active]:text-[#008751] data-[state=active]:shadow-sm"
                 >
-                  Active Employees
+                  Active
                 </TabsTrigger>
               </TabsList>
             </Tabs>
           </div>
         </CardHeader>
-        <CardContent className="p-4 pt-2">
+        <CardContent className="p-3 sm:p-4 pt-1 sm:pt-2 overflow-x-auto">
           {loading ? (
             <div className="space-y-4">
-              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-8 sm:h-10 w-full" />
               {[...Array(5)].map((_, i) => (
-                <Skeleton key={i} className="h-12 w-full" />
+                <Skeleton key={i} className="h-10 sm:h-12 w-full" />
               ))}
             </div>
           ) : (

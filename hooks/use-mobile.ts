@@ -1,43 +1,65 @@
 "use client"
 
-import { useState, useEffect, useCallback } from "react"
+import type React from "react"
 
-interface MobileHookReturn {
+import { createContext, useContext, useState, useEffect } from "react"
+
+interface MobileContextType {
   isMobile: boolean
+  isSidebarOpen: boolean
   toggleSidebar: () => void
+  openSidebar: () => void
+  closeSidebar: () => void
 }
 
-export function useMobile(): MobileHookReturn {
+const MobileContext = createContext<MobileContextType>({
+  isMobile: false,
+  isSidebarOpen: false,
+  toggleSidebar: () => {},
+  openSidebar: () => {},
+  closeSidebar: () => {},
+})
+
+export function MobileProvider({ children }: { children: React.ReactNode }) {
   const [isMobile, setIsMobile] = useState(false)
-  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false)
 
-  // Function to check if the screen is mobile
-  const checkMobile = useCallback(() => {
-    if (typeof window !== "undefined") {
-      setIsMobile(window.innerWidth < 768)
-    }
-  }, [])
-
-  // Toggle sidebar function
-  const toggleSidebar = useCallback(() => {
-    setSidebarOpen((prev) => !prev)
-  }, [])
-
-  // Check on mount and on resize
   useEffect(() => {
-    // Initial check
-    checkMobile()
+    // Check if we're on the client side
+    if (typeof window !== "undefined") {
+      const checkMobile = () => {
+        setIsMobile(window.innerWidth < 768)
+        // Close sidebar automatically on mobile when resizing
+        if (window.innerWidth < 768) {
+          setIsSidebarOpen(false)
+        } else {
+          // On desktop, sidebar is open by default
+          setIsSidebarOpen(true)
+        }
+      }
 
-    // Add resize listener
-    window.addEventListener("resize", checkMobile)
+      // Initial check
+      checkMobile()
 
-    // Cleanup
-    return () => {
-      window.removeEventListener("resize", checkMobile)
+      // Add event listener for window resize
+      window.addEventListener("resize", checkMobile)
+
+      // Clean up
+      return () => window.removeEventListener("resize", checkMobile)
     }
-  }, [checkMobile])
+  }, [])
 
-  return { isMobile, toggleSidebar }
+  const toggleSidebar = () => setIsSidebarOpen(!isSidebarOpen)
+  const openSidebar = () => setIsSidebarOpen(true)
+  const closeSidebar = () => setIsSidebarOpen(false)
+
+  return (
+    <MobileContext.Provider value={{ isMobile, isSidebarOpen, toggleSidebar, openSidebar, closeSidebar }}>
+      {children}
+    </MobileContext.Provider>
+  )
 }
 
-export default useMobile
+export function useMobile() {
+  return useContext(MobileContext)
+}

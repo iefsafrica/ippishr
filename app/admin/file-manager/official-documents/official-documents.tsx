@@ -29,6 +29,15 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Textarea } from "@/components/ui/textarea"
+import { ScrollArea } from "@/components/ui/scroll-area"
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination"
 
 // Mock data for official documents
 const mockDocuments = [
@@ -146,6 +155,9 @@ export function OfficialDocuments() {
   const [selectedCategory, setSelectedCategory] = useState("All")
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false)
   const [isNewDocumentDialogOpen, setIsNewDocumentDialogOpen] = useState(false)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [showSearch, setShowSearch] = useState(false)
+  const itemsPerPage = 5
 
   // Filter documents based on search term and selected category
   const filteredDocuments = mockDocuments.filter((doc) => {
@@ -153,6 +165,12 @@ export function OfficialDocuments() {
     const matchesCategory = selectedCategory === "All" || doc.category === selectedCategory
     return matchesSearch && matchesCategory
   })
+
+  // Paginate documents
+  const indexOfLastDoc = currentPage * itemsPerPage
+  const indexOfFirstDoc = indexOfLastDoc - itemsPerPage
+  const currentDocs = filteredDocuments.slice(indexOfFirstDoc, indexOfLastDoc)
+  const totalPages = Math.ceil(filteredDocuments.length / itemsPerPage)
 
   // Get status badge color
   const getStatusBadge = (status: string) => {
@@ -171,26 +189,27 @@ export function OfficialDocuments() {
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-4 md:p-6 space-y-4 md:space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Official Documents</h1>
-          <p className="text-muted-foreground">Manage and organize all official organizational documents</p>
+          <h1 className="text-xl md:text-2xl font-bold tracking-tight">Official Documents</h1>
+          <p className="text-sm text-muted-foreground">Manage and organize all official organizational documents</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 w-full md:w-auto">
           <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
             <DialogTrigger asChild>
-              <Button className="bg-[#008751] hover:bg-[#00724a]">
+              <Button className="bg-[#008751] hover:bg-[#00724a] w-full md:w-auto">
                 <Upload className="mr-2 h-4 w-4" />
-                Upload Document
+                <span className="hidden md:inline">Upload Document</span>
+                <span className="inline md:hidden">Upload</span>
               </Button>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent className="sm:max-w-md">
               <DialogHeader>
                 <DialogTitle>Upload Official Document</DialogTitle>
               </DialogHeader>
               <div className="grid gap-4 py-4">
-                <div className="border-2 border-dashed rounded-lg p-12 text-center">
+                <div className="border-2 border-dashed rounded-lg p-6 md:p-12 text-center">
                   <Upload className="h-8 w-8 mx-auto text-gray-400" />
                   <p className="mt-2 text-sm text-gray-600">Drag and drop document here, or click to browse</p>
                   <Input type="file" className="hidden" id="document-upload" onChange={() => {}} />
@@ -237,9 +256,10 @@ export function OfficialDocuments() {
 
           <Dialog open={isNewDocumentDialogOpen} onOpenChange={setIsNewDocumentDialogOpen}>
             <DialogTrigger asChild>
-              <Button variant="outline">
+              <Button variant="outline" className="w-full md:w-auto">
                 <FilePlus2 className="mr-2 h-4 w-4" />
-                New Document
+                <span className="hidden md:inline">New Document</span>
+                <span className="inline md:hidden">New</span>
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-md">
@@ -300,10 +320,10 @@ export function OfficialDocuments() {
       </div>
 
       {/* Document Browser */}
-      <div className="mt-6">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
+      <div className="mt-4 md:mt-6">
+        <ScrollArea className="w-full">
           <Tabs defaultValue="All" value={selectedCategory} onValueChange={setSelectedCategory} className="w-full">
-            <TabsList className="mb-4 flex flex-wrap h-auto">
+            <TabsList className="mb-4 flex h-auto">
               {documentCategories.map((category) => (
                 <TabsTrigger key={category} value={category}>
                   {category}
@@ -311,11 +331,37 @@ export function OfficialDocuments() {
               ))}
             </TabsList>
           </Tabs>
-        </div>
+        </ScrollArea>
 
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
           <div className="flex items-center gap-2 w-full md:w-auto">
-            <div className="relative flex-1 md:w-64">
+            {showSearch ? (
+              <div className="relative flex-1 md:w-64">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  type="search"
+                  placeholder="Search documents..."
+                  className="pl-8"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  autoFocus
+                  onBlur={() => {
+                    if (searchTerm === "") setShowSearch(false)
+                  }}
+                />
+              </div>
+            ) : (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setShowSearch(true)}
+                className="md:hidden text-gray-500 hover:text-[#008751] hover:bg-[#008751]/5 rounded-full"
+              >
+                <Search className="h-5 w-5" />
+                <span className="sr-only">Search</span>
+              </Button>
+            )}
+            <div className="hidden md:block relative w-64">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
                 type="search"
@@ -340,7 +386,7 @@ export function OfficialDocuments() {
             </DropdownMenu>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm">
+                <Button variant="outline" size="sm" className="hidden md:flex">
                   <FileOutput className="mr-2 h-4 w-4" />
                   Export
                 </Button>
@@ -363,87 +409,136 @@ export function OfficialDocuments() {
           </div>
         </div>
 
-        <div className="border rounded-md">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[40px]">
-                  <Checkbox />
-                </TableHead>
-                <TableHead>Document Name</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Version</TableHead>
-                <TableHead>Publish Date</TableHead>
-                <TableHead>Expiry Date</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredDocuments.length === 0 ? (
+        <div className="border rounded-md overflow-hidden">
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
-                    No documents found. Try adjusting your search or filters.
-                  </TableCell>
+                  <TableHead className="w-[40px]">
+                    <Checkbox />
+                  </TableHead>
+                  <TableHead>Document Name</TableHead>
+                  <TableHead className="hidden md:table-cell">Category</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="hidden md:table-cell">Version</TableHead>
+                  <TableHead className="hidden lg:table-cell">Publish Date</TableHead>
+                  <TableHead className="hidden lg:table-cell">Expiry Date</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
-              ) : (
-                filteredDocuments.map((doc) => (
-                  <TableRow key={doc.id}>
-                    <TableCell>
-                      <Checkbox />
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        {doc.icon}
-                        <span>{doc.name}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell>{doc.category}</TableCell>
-                    <TableCell>{getStatusBadge(doc.status)}</TableCell>
-                    <TableCell>{doc.version}</TableCell>
-                    <TableCell>{doc.publishDate}</TableCell>
-                    <TableCell>{doc.expiryDate}</TableCell>
-                    <TableCell className="text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon">
-                            <MoreVertical className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem>
-                            <Eye className="mr-2 h-4 w-4" />
-                            View
-                          </DropdownMenuItem>
-                          <DropdownMenuItem>
-                            <Download className="mr-2 h-4 w-4" />
-                            Download
-                          </DropdownMenuItem>
-                          <DropdownMenuItem>
-                            <Edit className="mr-2 h-4 w-4" />
-                            Edit
-                          </DropdownMenuItem>
-                          <DropdownMenuItem>
-                            <FileCheck className="mr-2 h-4 w-4" />
-                            Publish
-                          </DropdownMenuItem>
-                          <DropdownMenuItem>
-                            <FileWarning className="mr-2 h-4 w-4" />
-                            Archive
-                          </DropdownMenuItem>
-                          <DropdownMenuItem>
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Delete
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+              </TableHeader>
+              <TableBody>
+                {currentDocs.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                      No documents found. Try adjusting your search or filters.
                     </TableCell>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+                ) : (
+                  currentDocs.map((doc) => (
+                    <TableRow key={doc.id}>
+                      <TableCell>
+                        <Checkbox />
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          {doc.icon}
+                          <span className="truncate max-w-[150px] md:max-w-none">{doc.name}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell className="hidden md:table-cell">{doc.category}</TableCell>
+                      <TableCell>{getStatusBadge(doc.status)}</TableCell>
+                      <TableCell className="hidden md:table-cell">{doc.version}</TableCell>
+                      <TableCell className="hidden lg:table-cell">{doc.publishDate}</TableCell>
+                      <TableCell className="hidden lg:table-cell">{doc.expiryDate}</TableCell>
+                      <TableCell className="text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon">
+                              <MoreVertical className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem>
+                              <Eye className="mr-2 h-4 w-4" />
+                              View
+                            </DropdownMenuItem>
+                            <DropdownMenuItem>
+                              <Download className="mr-2 h-4 w-4" />
+                              Download
+                            </DropdownMenuItem>
+                            <DropdownMenuItem>
+                              <Edit className="mr-2 h-4 w-4" />
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem>
+                              <FileCheck className="mr-2 h-4 w-4" />
+                              Publish
+                            </DropdownMenuItem>
+                            <DropdownMenuItem>
+                              <FileWarning className="mr-2 h-4 w-4" />
+                              Archive
+                            </DropdownMenuItem>
+                            <DropdownMenuItem>
+                              <Trash2 className="mr-2 h-4 w-4" />
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
         </div>
+
+        {/* Pagination */}
+        {filteredDocuments.length > itemsPerPage && (
+          <Pagination className="mt-4">
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious
+                  href="#"
+                  onClick={(e) => {
+                    e.preventDefault()
+                    if (currentPage > 1) setCurrentPage(currentPage - 1)
+                  }}
+                  className={currentPage === 1 ? "pointer-events-none opacity-50" : ""}
+                />
+              </PaginationItem>
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                <PaginationItem key={page} className="hidden md:inline-block">
+                  <PaginationLink
+                    href="#"
+                    onClick={(e) => {
+                      e.preventDefault()
+                      setCurrentPage(page)
+                    }}
+                    isActive={currentPage === page}
+                  >
+                    {page}
+                  </PaginationLink>
+                </PaginationItem>
+              ))}
+              <PaginationItem className="md:hidden">
+                <span className="px-4 py-2 text-sm">
+                  Page {currentPage} of {totalPages}
+                </span>
+              </PaginationItem>
+              <PaginationItem>
+                <PaginationNext
+                  href="#"
+                  onClick={(e) => {
+                    e.preventDefault()
+                    if (currentPage < totalPages) setCurrentPage(currentPage + 1)
+                  }}
+                  className={currentPage === totalPages ? "pointer-events-none opacity-50" : ""}
+                />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+        )}
       </div>
     </div>
   )

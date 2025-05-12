@@ -15,6 +15,7 @@ import { Switch } from "@/components/ui/switch"
 import { Slider } from "@/components/ui/slider"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Checkbox } from "@/components/ui/checkbox"
+import { ScrollArea } from "@/components/ui/scroll-area"
 
 // Mock data for file types
 const fileTypes = [
@@ -51,35 +52,38 @@ export function FileConfiguration() {
   const [compressionEnabled, setCompressionEnabled] = useState(true)
   const [auditLoggingEnabled, setAuditLoggingEnabled] = useState(true)
   const [retentionPeriod, setRetentionPeriod] = useState(365) // days
+  const [activeTab, setActiveTab] = useState("general")
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-4 md:p-6 space-y-4 md:space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">File Configuration</h1>
-          <p className="text-muted-foreground">Configure file storage, permissions, and other settings</p>
+          <h1 className="text-xl md:text-2xl font-bold tracking-tight">File Configuration</h1>
+          <p className="text-sm text-muted-foreground">Configure file storage, permissions, and other settings</p>
         </div>
-        <Button className="bg-[#008751] hover:bg-[#00724a]">
+        <Button className="bg-[#008751] hover:bg-[#00724a] w-full md:w-auto">
           <Save className="mr-2 h-4 w-4" />
           Save Changes
         </Button>
       </div>
 
-      <Tabs defaultValue="general">
-        <TabsList className="mb-4">
-          <TabsTrigger value="general">General Settings</TabsTrigger>
-          <TabsTrigger value="storage">Storage</TabsTrigger>
-          <TabsTrigger value="security">Security</TabsTrigger>
-          <TabsTrigger value="file-types">File Types</TabsTrigger>
-          <TabsTrigger value="folders">Folder Structure</TabsTrigger>
-        </TabsList>
+      <Tabs defaultValue="general" value={activeTab} onValueChange={setActiveTab}>
+        <ScrollArea className="w-full">
+          <TabsList className="mb-4 flex h-auto">
+            <TabsTrigger value="general">General</TabsTrigger>
+            <TabsTrigger value="storage">Storage</TabsTrigger>
+            <TabsTrigger value="security">Security</TabsTrigger>
+            <TabsTrigger value="file-types">File Types</TabsTrigger>
+            <TabsTrigger value="folders">Folders</TabsTrigger>
+          </TabsList>
+        </ScrollArea>
 
         {/* General Settings Tab */}
         <TabsContent value="general">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
             <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Document Versioning</CardTitle>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base md:text-lg">Document Versioning</CardTitle>
                 <CardDescription>Configure version control for documents</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -110,8 +114,8 @@ export function FileConfiguration() {
             </Card>
 
             <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Retention Policy</CardTitle>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base md:text-lg">Retention Policy</CardTitle>
                 <CardDescription>Configure document retention settings</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -142,8 +146,8 @@ export function FileConfiguration() {
             </Card>
 
             <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Audit Logging</CardTitle>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base md:text-lg">Audit Logging</CardTitle>
                 <CardDescription>Configure file activity tracking</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -201,8 +205,8 @@ export function FileConfiguration() {
             </Card>
 
             <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Default Settings</CardTitle>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base md:text-lg">Default Settings</CardTitle>
                 <CardDescription>Configure default behavior for new files</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -241,10 +245,10 @@ export function FileConfiguration() {
 
         {/* Storage Tab */}
         <TabsContent value="storage">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
             <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Storage Limits</CardTitle>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base md:text-lg">Storage Limits</CardTitle>
                 <CardDescription>Configure storage space allocation</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -297,8 +301,8 @@ export function FileConfiguration() {
             </Card>
 
             <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Compression Settings</CardTitle>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base md:text-lg">Compression Settings</CardTitle>
                 <CardDescription>Configure file compression to save space</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -357,57 +361,12 @@ export function FileConfiguration() {
               </CardContent>
             </Card>
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Backup Configuration</CardTitle>
-                <CardDescription>Configure automatic backup settings</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <Label htmlFor="auto-backup">Enable Auto Backup</Label>
-                    <p className="text-sm text-muted-foreground">Automatically backup files on schedule</p>
-                  </div>
-                  <Switch id="auto-backup" defaultChecked />
-                </div>
-                <div>
-                  <Label htmlFor="backup-frequency">Backup Frequency</Label>
-                  <Select defaultValue="daily">
-                    <SelectTrigger id="backup-frequency">
-                      <SelectValue placeholder="Select frequency" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="hourly">Hourly</SelectItem>
-                      <SelectItem value="daily">Daily</SelectItem>
-                      <SelectItem value="weekly">Weekly</SelectItem>
-                      <SelectItem value="monthly">Monthly</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label htmlFor="backup-retention">Backup Retention</Label>
-                  <Select defaultValue="30">
-                    <SelectTrigger id="backup-retention">
-                      <SelectValue placeholder="Select retention period" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="7">7 Days</SelectItem>
-                      <SelectItem value="14">14 Days</SelectItem>
-                      <SelectItem value="30">30 Days</SelectItem>
-                      <SelectItem value="90">90 Days</SelectItem>
-                      <SelectItem value="365">1 Year</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Storage Location</CardTitle>
+            <Card className="md:col-span-2">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base md:text-lg">Storage Location</CardTitle>
                 <CardDescription>Configure where files are stored</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-4 md:grid md:grid-cols-3 md:gap-4 md:space-y-0">
                 <div>
                   <Label htmlFor="storage-type">Storage Type</Label>
                   <Select defaultValue="cloud">
@@ -457,10 +416,10 @@ export function FileConfiguration() {
 
         {/* Security Tab */}
         <TabsContent value="security">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
             <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Encryption Settings</CardTitle>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base md:text-lg">Encryption Settings</CardTitle>
                 <CardDescription>Configure file encryption for security</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -502,8 +461,8 @@ export function FileConfiguration() {
             </Card>
 
             <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Access Control</CardTitle>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base md:text-lg">Access Control</CardTitle>
                 <CardDescription>Configure file access permissions</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -545,8 +504,8 @@ export function FileConfiguration() {
             </Card>
 
             <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Virus Scanning</CardTitle>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base md:text-lg">Virus Scanning</CardTitle>
                 <CardDescription>Configure virus scanning for uploaded files</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -582,8 +541,8 @@ export function FileConfiguration() {
             </Card>
 
             <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Security Compliance</CardTitle>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base md:text-lg">Security Compliance</CardTitle>
                 <CardDescription>Configure compliance settings</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -622,16 +581,16 @@ export function FileConfiguration() {
 
         {/* File Types Tab */}
         <TabsContent value="file-types">
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="text-xl font-semibold">Allowed File Types</h2>
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-4">
+            <h2 className="text-lg md:text-xl font-semibold">Allowed File Types</h2>
             <Dialog open={isAddFileTypeDialogOpen} onOpenChange={setIsAddFileTypeDialogOpen}>
               <DialogTrigger asChild>
-                <Button>
+                <Button className="w-full md:w-auto">
                   <Plus className="mr-2 h-4 w-4" />
                   Add File Type
                 </Button>
               </DialogTrigger>
-              <DialogContent>
+              <DialogContent className="sm:max-w-md">
                 <DialogHeader>
                   <DialogTitle>Add File Type</DialogTitle>
                 </DialogHeader>
@@ -678,79 +637,81 @@ export function FileConfiguration() {
             </Dialog>
           </div>
 
-          <div className="border rounded-md">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Extension</TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Maximum Size</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {fileTypes.map((fileType) => (
-                  <TableRow key={fileType.id}>
-                    <TableCell className="font-mono">{fileType.extension}</TableCell>
-                    <TableCell>{fileType.name}</TableCell>
-                    <TableCell>{fileType.maxSize}</TableCell>
-                    <TableCell>
-                      {fileType.allowed ? (
-                        <Badge className="bg-green-100 text-green-800 border-green-200">Allowed</Badge>
-                      ) : (
-                        <Badge className="bg-red-100 text-red-800 border-red-200">Blocked</Badge>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon">
-                            <MoreVertical className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem>
-                            <Edit className="mr-2 h-4 w-4" />
-                            Edit
-                          </DropdownMenuItem>
-                          {fileType.allowed ? (
+          <div className="border rounded-md overflow-hidden">
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Extension</TableHead>
+                    <TableHead className="hidden md:table-cell">Name</TableHead>
+                    <TableHead className="hidden md:table-cell">Maximum Size</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {fileTypes.map((fileType) => (
+                    <TableRow key={fileType.id}>
+                      <TableCell className="font-mono">{fileType.extension}</TableCell>
+                      <TableCell className="hidden md:table-cell">{fileType.name}</TableCell>
+                      <TableCell className="hidden md:table-cell">{fileType.maxSize}</TableCell>
+                      <TableCell>
+                        {fileType.allowed ? (
+                          <Badge className="bg-green-100 text-green-800 border-green-200">Allowed</Badge>
+                        ) : (
+                          <Badge className="bg-red-100 text-red-800 border-red-200">Blocked</Badge>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon">
+                              <MoreVertical className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem>
+                              <Edit className="mr-2 h-4 w-4" />
+                              Edit
+                            </DropdownMenuItem>
+                            {fileType.allowed ? (
+                              <DropdownMenuItem>
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                Block
+                              </DropdownMenuItem>
+                            ) : (
+                              <DropdownMenuItem>
+                                <FileCheck className="mr-2 h-4 w-4" />
+                                Allow
+                              </DropdownMenuItem>
+                            )}
                             <DropdownMenuItem>
                               <Trash2 className="mr-2 h-4 w-4" />
-                              Block
+                              Delete
                             </DropdownMenuItem>
-                          ) : (
-                            <DropdownMenuItem>
-                              <FileCheck className="mr-2 h-4 w-4" />
-                              Allow
-                            </DropdownMenuItem>
-                          )}
-                          <DropdownMenuItem>
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Delete
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           </div>
         </TabsContent>
 
         {/* Folders Tab */}
         <TabsContent value="folders">
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="text-xl font-semibold">Folder Structure</h2>
+          <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-4">
+            <h2 className="text-lg md:text-xl font-semibold">Folder Structure</h2>
             <Dialog open={isAddFolderDialogOpen} onOpenChange={setIsAddFolderDialogOpen}>
               <DialogTrigger asChild>
-                <Button>
+                <Button className="w-full md:w-auto">
                   <Plus className="mr-2 h-4 w-4" />
                   Add Folder
                 </Button>
               </DialogTrigger>
-              <DialogContent>
+              <DialogContent className="sm:max-w-md">
                 <DialogHeader>
                   <DialogTitle>Add Folder</DialogTitle>
                 </DialogHeader>
@@ -788,49 +749,51 @@ export function FileConfiguration() {
             </Dialog>
           </div>
 
-          <div className="border rounded-md">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Folder Name</TableHead>
-                  <TableHead>Path</TableHead>
-                  <TableHead>Access Level</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {folderStructure.map((folder) => (
-                  <TableRow key={folder.id}>
-                    <TableCell>{folder.name}</TableCell>
-                    <TableCell className="font-mono">{folder.path}</TableCell>
-                    <TableCell>{folder.accessLevel}</TableCell>
-                    <TableCell className="text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon">
-                            <MoreVertical className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem>
-                            <Edit className="mr-2 h-4 w-4" />
-                            Edit
-                          </DropdownMenuItem>
-                          <DropdownMenuItem>
-                            <Users className="mr-2 h-4 w-4" />
-                            Manage Access
-                          </DropdownMenuItem>
-                          <DropdownMenuItem>
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Delete
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
+          <div className="border rounded-md overflow-hidden">
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Folder Name</TableHead>
+                    <TableHead className="hidden md:table-cell">Path</TableHead>
+                    <TableHead>Access Level</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {folderStructure.map((folder) => (
+                    <TableRow key={folder.id}>
+                      <TableCell>{folder.name}</TableCell>
+                      <TableCell className="hidden md:table-cell font-mono">{folder.path}</TableCell>
+                      <TableCell>{folder.accessLevel}</TableCell>
+                      <TableCell className="text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon">
+                              <MoreVertical className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem>
+                              <Edit className="mr-2 h-4 w-4" />
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem>
+                              <Users className="mr-2 h-4 w-4" />
+                              Manage Access
+                            </DropdownMenuItem>
+                            <DropdownMenuItem>
+                              <Trash2 className="mr-2 h-4 w-4" />
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           </div>
         </TabsContent>
       </Tabs>

@@ -17,7 +17,6 @@ import {
   ChevronLeft,
   ChevronRight,
   LogOut,
-  Menu,
   Shield,
   Server,
   ChevronDown,
@@ -35,17 +34,18 @@ import {
   Wallet,
   Package,
   FolderOpen,
+  X,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
+import { Sheet, SheetContent } from "@/components/ui/sheet"
 import { useMobile } from "@/hooks/use-mobile"
 import { Badge } from "@/components/ui/badge"
+import { ScrollArea } from "@/components/ui/scroll-area"
 
 export function AdminSidebar() {
   const pathname = usePathname()
-  const [collapsed, setCollapsed] = useState(false)
-  const { isMobile } = useMobile()
+  const { isMobile, isSidebarOpen, toggleSidebar, closeSidebar } = useMobile()
   const [coreHROpen, setCoreHROpen] = useState(false)
   const [performanceOpen, setPerformanceOpen] = useState(false)
   const [timesheetsOpen, setTimesheetsOpen] = useState(false)
@@ -60,6 +60,7 @@ export function AdminSidebar() {
   const [activeSection, setActiveSection] = useState("")
   const [fileManagerOpen, setFileManagerOpen] = useState(false)
   const [supportTicketsOpen, setSupportTicketsOpen] = useState(false)
+  const [isSheetOpen, setIsSheetOpen] = useState(false)
 
   // Update active section based on pathname
   useEffect(() => {
@@ -589,193 +590,223 @@ export function AdminSidebar() {
   ]
 
   const sidebarContent = (
-    <div className="flex-1 py-5 flex flex-col justify-between">
-      <nav className="px-3 space-y-0.5">
-        <TooltipProvider delayDuration={0}>
-          {navItems.map((item) => {
-            const isActive = item.isDropdown
-              ? item.subItems?.some((subItem) => pathname === subItem.href) || activeSection === item.section
-              : pathname === item.href
+    <ScrollArea className="h-[calc(100vh-4rem)]">
+      <div className="flex-1 py-5 flex flex-col justify-between">
+        <nav className="px-3 space-y-0.5">
+          <TooltipProvider delayDuration={0}>
+            {navItems.map((item) => {
+              const isActive = item.isDropdown
+                ? item.subItems?.some((subItem) => pathname === subItem.href) || activeSection === item.section
+                : pathname === item.href
 
-            return (
-              <div key={item.title}>
-                <Tooltip delayDuration={collapsed ? 100 : 1000000}>
-                  <TooltipTrigger asChild>
-                    {item.isDropdown ? (
-                      <button
-                        onClick={item.toggle}
-                        className={cn(
-                          "flex items-center justify-between w-full px-3 py-2 rounded-lg text-sm font-medium transition-all",
-                          isActive
-                            ? "bg-[#008751]/10 text-[#008751] font-semibold"
-                            : "text-gray-700 hover:bg-[#008751]/5 hover:text-[#008751]",
-                        )}
-                      >
-                        <div className="flex items-center">
-                          <item.icon className={cn("h-5 w-5", isActive ? "text-[#008751]" : "text-gray-500")} />
-                          {!collapsed && <span className="ml-3">{item.title}</span>}
-                        </div>
-                        {!collapsed &&
-                          (item.isOpen ? (
-                            <ChevronUp className={cn("h-4 w-4", isActive ? "text-[#008751]" : "text-gray-500")} />
-                          ) : (
-                            <ChevronDown className={cn("h-4 w-4", isActive ? "text-[#008751]" : "text-gray-500")} />
-                          ))}
-                      </button>
-                    ) : (
-                      <Link
-                        href={item.href}
-                        className={cn(
-                          "flex items-center px-3 py-2 rounded-lg text-sm font-medium transition-all",
-                          isActive
-                            ? "bg-[#008751]/10 text-[#008751] font-semibold"
-                            : "text-gray-700 hover:bg-gray-100 hover:text-[#008751]",
-                        )}
-                      >
-                        <item.icon className={cn("h-5 w-5", isActive ? "text-[#008751]" : "text-gray-500")} />
-                        {!collapsed && (
-                          <div className="ml-3 flex items-center justify-between w-full">
-                            <span>{item.title}</span>
-                            {item.comingSoon && (
-                              <Badge
-                                variant="outline"
-                                className="ml-2 text-xs bg-amber-50 text-amber-700 border-amber-200"
-                              >
-                                Soon
-                              </Badge>
-                            )}
-                          </div>
-                        )}
-                      </Link>
-                    )}
-                  </TooltipTrigger>
-                  {collapsed && (
-                    <TooltipContent side="right">
-                      <div className="flex items-center">
-                        {item.title}
-                        {item.comingSoon && (
-                          <Badge variant="outline" className="ml-2 text-xs bg-amber-50 text-amber-700 border-amber-200">
-                            Soon
-                          </Badge>
-                        )}
-                      </div>
-                    </TooltipContent>
-                  )}
-                </Tooltip>
-
-                {/* Render sub-items if this is a dropdown and it's open */}
-                {item.isDropdown && item.isOpen && !collapsed && (
-                  <div className="ml-9 mt-1 space-y-1 border-l-2 border-gray-100 pl-2">
-                    {item.subItems?.map((subItem) => {
-                      const isSubItemActive = pathname === subItem.href
-                      const isSubItemComingSoon = isComingSoon(subItem.href)
-
-                      return (
-                        <Link
-                          key={subItem.title}
-                          href={subItem.href}
+              return (
+                <div key={item.title}>
+                  <Tooltip delayDuration={!isMobile && !isSidebarOpen ? 100 : 1000000}>
+                    <TooltipTrigger asChild>
+                      {item.isDropdown ? (
+                        <button
+                          onClick={item.toggle}
                           className={cn(
-                            "flex items-center px-3 py-1.5 rounded-md text-sm font-medium transition-all",
-                            isSubItemActive
-                              ? "bg-[#008751]/5 text-[#008751] font-semibold"
-                              : "text-gray-600 hover:bg-[#008751]/5 hover:text-[#008751]",
+                            "flex items-center justify-between w-full px-3 py-2 rounded-lg text-sm font-medium transition-all",
+                            isActive
+                              ? "bg-[#008751]/10 text-[#008751] font-semibold"
+                              : "text-gray-700 hover:bg-[#008751]/5 hover:text-[#008751]",
                           )}
                         >
-                          <div className="flex items-center justify-between w-full">
-                            <span>{subItem.title}</span>
-                            {isSubItemComingSoon && (
-                              <Badge
-                                variant="outline"
-                                className="ml-2 text-xs bg-amber-50 text-amber-700 border-amber-200"
-                              >
-                                Soon
-                              </Badge>
-                            )}
+                          <div className="flex items-center">
+                            <item.icon className={cn("h-5 w-5", isActive ? "text-[#008751]" : "text-gray-500")} />
+                            {(isMobile || isSidebarOpen) && <span className="ml-3">{item.title}</span>}
                           </div>
+                          {(isMobile || isSidebarOpen) &&
+                            (item.isOpen ? (
+                              <ChevronUp className={cn("h-4 w-4", isActive ? "text-[#008751]" : "text-gray-500")} />
+                            ) : (
+                              <ChevronDown className={cn("h-4 w-4", isActive ? "text-[#008751]" : "text-gray-500")} />
+                            ))}
+                        </button>
+                      ) : (
+                        <Link
+                          href={item.href}
+                          className={cn(
+                            "flex items-center px-3 py-2 rounded-lg text-sm font-medium transition-all",
+                            isActive
+                              ? "bg-[#008751]/10 text-[#008751] font-semibold"
+                              : "text-gray-700 hover:bg-gray-100 hover:text-[#008751]",
+                          )}
+                          onClick={() => {
+                            if (isMobile) {
+                              setIsSheetOpen(false)
+                            }
+                          }}
+                        >
+                          <item.icon className={cn("h-5 w-5", isActive ? "text-[#008751]" : "text-gray-500")} />
+                          {(isMobile || isSidebarOpen) && (
+                            <div className="ml-3 flex items-center justify-between w-full">
+                              <span>{item.title}</span>
+                              {item.comingSoon && (
+                                <Badge
+                                  variant="outline"
+                                  className="ml-2 text-xs bg-amber-50 text-amber-700 border-amber-200"
+                                >
+                                  Soon
+                                </Badge>
+                              )}
+                            </div>
+                          )}
                         </Link>
-                      )
-                    })}
-                  </div>
-                )}
-              </div>
-            )
-          })}
-
-          {/* Setup Section */}
-          <div className="mt-6 pt-6 border-t border-gray-100">
-            <h3
-              className={cn(
-                "px-3 text-xs font-bold text-[#008751]/70 uppercase tracking-wider",
-                collapsed ? "text-center" : "",
-              )}
-            >
-              {!collapsed && "System Setup"}
-            </h3>
-            <div className="mt-2 space-y-1">
-              {setupItems.map((item) => {
-                const isActive =
-                  pathname === "/admin/setup" &&
-                  item.href.includes(new URL(item.href, "http://localhost").searchParams.get("tab") || "")
-                return (
-                  <Tooltip key={item.href} delayDuration={collapsed ? 100 : 1000000}>
-                    <TooltipTrigger asChild>
-                      <Link
-                        href={item.href}
-                        className={cn(
-                          "flex items-center px-3 py-2 rounded-lg text-sm font-medium transition-all",
-                          isActive
-                            ? "bg-[#008751]/10 text-[#008751] font-semibold"
-                            : "text-gray-700 hover:bg-[#008751]/10 hover:text-[#008751]",
-                        )}
-                      >
-                        <item.icon className={cn("h-5 w-5", isActive ? "text-[#008751]" : "text-gray-500")} />
-                        {!collapsed && <span className="ml-3">{item.title}</span>}
-                      </Link>
+                      )}
                     </TooltipTrigger>
-                    {collapsed && <TooltipContent side="right">{item.title}</TooltipContent>}
+                    {!isMobile && !isSidebarOpen && (
+                      <TooltipContent side="right">
+                        <div className="flex items-center">
+                          {item.title}
+                          {item.comingSoon && (
+                            <Badge
+                              variant="outline"
+                              className="ml-2 text-xs bg-amber-50 text-amber-700 border-amber-200"
+                            >
+                              Soon
+                            </Badge>
+                          )}
+                        </div>
+                      </TooltipContent>
+                    )}
                   </Tooltip>
-                )
-              })}
-            </div>
-          </div>
-        </TooltipProvider>
-      </nav>
 
-      <div className="px-3 space-y-1 mt-6">
-        <TooltipProvider delayDuration={0}>
-          <Tooltip delayDuration={collapsed ? 100 : 1000000}>
-            <TooltipTrigger asChild>
-              <Link
-                href="/admin/logout"
-                className="flex items-center px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-red-50 hover:text-red-600 transition-all"
+                  {/* Render sub-items if this is a dropdown and it's open */}
+                  {item.isDropdown && item.isOpen && (isMobile || isSidebarOpen) && (
+                    <div className="ml-9 mt-1 space-y-1 border-l-2 border-gray-100 pl-2">
+                      {item.subItems?.map((subItem) => {
+                        const isSubItemActive = pathname === subItem.href
+                        const isSubItemComingSoon = isComingSoon(subItem.href)
+
+                        return (
+                          <Link
+                            key={subItem.title}
+                            href={subItem.href}
+                            className={cn(
+                              "flex items-center px-3 py-1.5 rounded-md text-sm font-medium transition-all",
+                              isSubItemActive
+                                ? "bg-[#008751]/5 text-[#008751] font-semibold"
+                                : "text-gray-600 hover:bg-[#008751]/5 hover:text-[#008751]",
+                            )}
+                            onClick={() => {
+                              if (isMobile) {
+                                setIsSheetOpen(false)
+                              }
+                            }}
+                          >
+                            <div className="flex items-center justify-between w-full">
+                              <span>{subItem.title}</span>
+                              {isSubItemComingSoon && (
+                                <Badge
+                                  variant="outline"
+                                  className="ml-2 text-xs bg-amber-50 text-amber-700 border-amber-200"
+                                >
+                                  Soon
+                                </Badge>
+                              )}
+                            </div>
+                          </Link>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+
+            {/* Setup Section */}
+            <div className="mt-6 pt-6 border-t border-gray-100">
+              <h3
+                className={cn(
+                  "px-3 text-xs font-bold text-[#008751]/70 uppercase tracking-wider",
+                  !isMobile && !isSidebarOpen ? "text-center" : "",
+                )}
               >
-                <LogOut className="h-5 w-5 text-gray-500" />
-                {!collapsed && <span className="ml-3">Logout</span>}
-              </Link>
-            </TooltipTrigger>
-            {collapsed && <TooltipContent side="right">Logout</TooltipContent>}
-          </Tooltip>
-        </TooltipProvider>
+                {(isMobile || isSidebarOpen) && "System Setup"}
+              </h3>
+              <div className="mt-2 space-y-1">
+                {setupItems.map((item) => {
+                  const isActive =
+                    pathname === "/admin/setup" &&
+                    item.href.includes(new URL(item.href, "http://localhost").searchParams.get("tab") || "")
+                  return (
+                    <Tooltip key={item.href} delayDuration={!isMobile && !isSidebarOpen ? 100 : 1000000}>
+                      <TooltipTrigger asChild>
+                        <Link
+                          href={item.href}
+                          className={cn(
+                            "flex items-center px-3 py-2 rounded-lg text-sm font-medium transition-all",
+                            isActive
+                              ? "bg-[#008751]/10 text-[#008751] font-semibold"
+                              : "text-gray-700 hover:bg-[#008751]/10 hover:text-[#008751]",
+                          )}
+                          onClick={() => {
+                            if (isMobile) {
+                              setIsSheetOpen(false)
+                            }
+                          }}
+                        >
+                          <item.icon className={cn("h-5 w-5", isActive ? "text-[#008751]" : "text-gray-500")} />
+                          {(isMobile || isSidebarOpen) && <span className="ml-3">{item.title}</span>}
+                        </Link>
+                      </TooltipTrigger>
+                      {!isMobile && !isSidebarOpen && <TooltipContent side="right">{item.title}</TooltipContent>}
+                    </Tooltip>
+                  )
+                })}
+              </div>
+            </div>
+          </TooltipProvider>
+        </nav>
+
+        <div className="px-3 space-y-1 mt-6">
+          <TooltipProvider delayDuration={0}>
+            <Tooltip delayDuration={!isMobile && !isSidebarOpen ? 100 : 1000000}>
+              <TooltipTrigger asChild>
+                <Link
+                  href="/admin/logout"
+                  className="flex items-center px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-red-50 hover:text-red-600 transition-all"
+                  onClick={() => {
+                    if (isMobile) {
+                      setIsSheetOpen(false)
+                    }
+                  }}
+                >
+                  <LogOut className="h-5 w-5 text-gray-500" />
+                  {(isMobile || isSidebarOpen) && <span className="ml-3">Logout</span>}
+                </Link>
+              </TooltipTrigger>
+              {!isMobile && !isSidebarOpen && <TooltipContent side="right">Logout</TooltipContent>}
+            </Tooltip>
+          </TooltipProvider>
+        </div>
       </div>
-    </div>
+    </ScrollArea>
   )
 
   return (
     <>
       {isMobile ? (
-        <Sheet>
-          <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="ml-2">
-              <Menu className="h-5 w-5" />
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="left" className="p-0 w-72">
+        <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
+          <SheetContent side="left" className="p-0 w-72 max-w-[80vw]">
             <div className="flex flex-col h-full">
-              <div className="p-4 border-b border-gray-100 flex items-center justify-start">
-                <div className="relative h-8 w-8 overflow-hidden rounded-full bg-[#008751] flex items-center justify-center">
-                  <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" fill className="object-contain" />
+              <div className="p-4 border-b border-gray-100 flex items-center justify-between">
+                <div className="flex items-center">
+                  <div className="relative h-8 w-8 overflow-hidden rounded-full bg-[#008751] flex items-center justify-center">
+                    <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" fill className="object-contain" />
+                  </div>
+                  <span className="ml-2 font-bold text-lg text-gray-900">IPPIS Admin</span>
                 </div>
-                <span className="ml-2 font-bold text-lg text-gray-900">IPPIS Admin</span>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setIsSheetOpen(false)}
+                  className="text-gray-500 hover:text-[#008751] hover:bg-[#008751]/5"
+                >
+                  <X className="h-5 w-5" />
+                </Button>
               </div>
               {sidebarContent}
             </div>
@@ -784,34 +815,34 @@ export function AdminSidebar() {
       ) : (
         <div
           className={cn(
-            "bg-white border-r border-gray-100 flex flex-col transition-all duration-300 ease-in-out hidden md:flex",
-            collapsed ? "w-[70px]" : "w-[260px]",
+            "bg-white border-r border-gray-100 flex flex-col transition-all duration-300 ease-in-out fixed top-0 left-0 h-full z-40 hidden md:flex",
+            isSidebarOpen ? "w-[260px]" : "w-[70px]",
           )}
         >
           <div className="p-4 border-b border-gray-100 flex items-center justify-between">
-            <div className={cn("flex items-center", collapsed ? "justify-center w-full" : "justify-start")}>
+            <div className={cn("flex items-center", !isSidebarOpen ? "justify-center w-full" : "justify-start")}>
               <div className="relative h-8 w-8 overflow-hidden rounded-full bg-[#008751] flex items-center justify-center">
                 <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" fill className="object-contain" />
               </div>
-              {!collapsed && <span className="ml-2 font-bold text-lg text-gray-900">IPPIS Admin</span>}
+              {isSidebarOpen && <span className="ml-2 font-bold text-lg text-gray-900">IPPIS Admin</span>}
             </div>
-            {!collapsed && (
+            {isSidebarOpen && (
               <Button
                 variant="ghost"
                 size="icon"
                 className="h-8 w-8 text-gray-500 hover:text-[#008751] hover:bg-[#008751]/5"
-                onClick={() => setCollapsed(true)}
+                onClick={toggleSidebar}
                 aria-label="Collapse sidebar"
               >
                 <ChevronLeft className="h-4 w-4" />
               </Button>
             )}
-            {collapsed && (
+            {!isSidebarOpen && (
               <Button
                 variant="ghost"
                 size="icon"
                 className="h-8 w-8 mt-2 text-gray-500 hover:text-[#008751] hover:bg-[#008751]/5"
-                onClick={() => setCollapsed(false)}
+                onClick={toggleSidebar}
                 aria-label="Expand sidebar"
               >
                 <ChevronRight className="h-4 w-4" />

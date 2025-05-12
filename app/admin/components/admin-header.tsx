@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from "react"
 import { usePathname } from "next/navigation"
-import { Menu, Search, User, Settings, LogOut, ChevronDown } from "lucide-react"
+import Image from "next/image"
+import { Menu, Search, User, Settings, LogOut, ChevronDown, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -17,7 +18,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { NotificationsDropdown } from "./notifications-dropdown"
 import { useMobile } from "@/hooks/use-mobile"
 import { useAuth } from "@/lib/auth-context"
-import Image from "next/image"
 
 // Import the user profile components
 import UserProfile from "./user-profile"
@@ -29,6 +29,7 @@ export function AdminHeader() {
   const [showSearch, setShowSearch] = useState(false)
   const { user, logout } = useAuth()
   const [scrolled, setScrolled] = useState(false)
+  const [searchTerm, setSearchTerm] = useState("")
 
   // Monitor scroll position to add shadow on scroll
   useEffect(() => {
@@ -78,45 +79,55 @@ export function AdminHeader() {
         scrolled ? "border-b border-gray-200 shadow-sm" : "border-b border-gray-100"
       }`}
     >
-      <div className="px-4 sm:px-6 lg:px-8 flex h-16 items-center justify-between">
-        <div className="flex items-center gap-3">
-          {isMobile && (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="mr-1 text-gray-500 hover:text-[#008751] hover:bg-[#008751]/5"
-              onClick={toggleSidebar}
-            >
-              <Menu className="h-5 w-5" />
-              <span className="sr-only">Toggle sidebar</span>
-            </Button>
-          )}
-          <div className="relative h-9 w-9 overflow-hidden rounded-full bg-[#008751] flex items-center justify-center">
+      <div className="px-3 sm:px-4 lg:px-6 flex h-16 items-center justify-between">
+        <div className="flex items-center gap-2 sm:gap-3">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-gray-500 hover:text-[#008751] hover:bg-[#008751]/5"
+            onClick={toggleSidebar}
+          >
+            <Menu className="h-5 w-5" />
+            <span className="sr-only">Toggle sidebar</span>
+          </Button>
+          <div className="relative h-8 w-8 overflow-hidden rounded-full bg-[#008751] flex items-center justify-center">
             <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" fill className="object-contain" />
           </div>
           <div className="flex flex-col">
-            <h1 className="text-lg font-bold text-gray-900 leading-tight">{getPageTitle()}</h1>
+            <h1 className="text-base sm:text-lg font-bold text-gray-900 leading-tight">{getPageTitle()}</h1>
             <p className="text-xs text-gray-500 hidden sm:block">Integrated Personnel and Payroll Information System</p>
           </div>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-1 sm:gap-3">
           {showSearch ? (
-            <div className="relative w-64">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500" />
-              <Input
-                type="search"
-                placeholder="Search..."
-                className="w-full bg-gray-50 border-gray-200 pl-8 focus-visible:ring-[#008751] text-gray-900 rounded-full"
-                autoFocus
-                onBlur={() => setShowSearch(false)}
-              />
+            <div className="absolute inset-0 z-40 flex items-center px-3 sm:px-4 lg:px-6 bg-white h-16">
+              <div className="relative flex-1">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500" />
+                <Input
+                  type="search"
+                  placeholder="Search..."
+                  className="w-full bg-gray-50 border-gray-200 pl-8 focus-visible:ring-[#008751] text-gray-900 rounded-full"
+                  autoFocus
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setShowSearch(false)}
+                className="ml-2 text-gray-500 hover:text-[#008751] hover:bg-[#008751]/5"
+              >
+                <X className="h-5 w-5" />
+                <span className="sr-only">Close search</span>
+              </Button>
             </div>
           ) : (
             <Button
               variant="ghost"
               size="icon"
               onClick={() => setShowSearch(true)}
-              className="text-gray-500 hover:text-[#008751] hover:bg-[#008751]/5 rounded-full"
+              className="text-gray-500 hover:text-[#008751] hover:bg-[#008751]/5"
             >
               <Search className="h-5 w-5" />
               <span className="sr-only">Search</span>
@@ -127,7 +138,10 @@ export function AdminHeader() {
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="rounded-full flex items-center gap-2 px-2 hover:bg-[#008751]/5">
+              <Button
+                variant="ghost"
+                className="rounded-full flex items-center gap-2 px-1 sm:px-2 hover:bg-[#008751]/5"
+              >
                 <Avatar className="h-8 w-8 border-2 border-[#008751]/10">
                   <AvatarImage
                     src={`https://ui-avatars.com/api/?name=${user?.name || "User"}&background=008751&color=fff`}
