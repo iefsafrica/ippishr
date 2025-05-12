@@ -1,10 +1,11 @@
-import { ComingSoon } from "../components/coming-soon"
+import type { Metadata } from "next"
+import { AssetsContent } from "./assets-content"
+
+export const metadata: Metadata = {
+  title: "Assets Management | IPPIS Admin",
+  description: "Manage organizational assets in the system",
+}
 
 export default function AssetsPage() {
-  return (
-    <ComingSoon
-      featureName="Assets"
-      description="The Assets module will allow administrators to track and manage organizational assets, including purchase information, depreciation, and maintenance schedules."
-    />
-  )
+  return <AssetsContent />
 }
