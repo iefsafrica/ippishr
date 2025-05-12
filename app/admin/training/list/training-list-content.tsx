@@ -238,44 +238,44 @@ export function TrainingListContent() {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
   const [isViewDialogOpen, setIsViewDialogOpen] = useState(false)
   const [selectedTraining, setSelectedTraining] = useState<any>(null)
-  
+
   const handleAdd = async (data: Record<string, any>) => {
-    console.log('Adding training:', data)
+    console.log("Adding training:", data)
     // Here you would typically make an API call to add the training
   }
-  
+
   const handleEdit = async (data: Record<string, any>) => {
-    console.log('Editing training:', data)
+    console.log("Editing training:", data)
     // Here you would typically make an API call to update the training
   }
-  
+
   const handleDelete = (training: any) => {
-    console.log('Deleting training:', training)
+    console.log("Deleting training:", training)
     // Here you would typically make an API call to delete the training
   }
-  
+
   const handleView = (training: any) => {
     setSelectedTraining(training)
     setIsViewDialogOpen(true)
   }
-  
+
   const handleEditClick = (training: any) => {
     setSelectedTraining(training)
     setIsEditDialogOpen(true)
   }
-  
+
   const handleExportCSV = () => {
-    console.log('Exporting to CSV')
+    console.log("Exporting to CSV")
     // Here you would typically generate and download a CSV file
   }
-  
+
   const handleExportPDF = () => {
-    console.log('Exporting to PDF')
+    console.log("Exporting to PDF")
     // Here you would typically generate and download a PDF file
   }
-  
+
   const handlePrint = () => {
-    console.log('Printing')
+    console.log("Printing")
     // Here you would typically open the print dialog
   }
 
@@ -286,53 +286,147 @@ export function TrainingListContent() {
         description="Manage employee training programs"
         data={trainings}
         columns={[
-          { key: 'title', title: 'Training Title', sortable: true },
-          { key: 'type', title: 'Type', sortable: true },
-          { key: 'trainer', title: 'Trainer', sortable: true },
-          { 
-            key: 'startDate', 
-            title: 'Start Date', 
+          { key: "title", title: "Training Title", sortable: true },
+          { key: "type", title: "Type", sortable: true },
+          { key: "trainer", title: "Trainer", sortable: true },
+          {
+            key: "startDate",
+            title: "Start Date",
             sortable: true,
             render: (row) => (
               <div className="flex items-center">
                 <Calendar className="h-4 w-4 mr-2 text-muted-foreground" />
                 {new Date(row.startDate).toLocaleDateString()}
               </div>
-            )
+            ),
           },
-          { 
-            key: 'endDate', 
-            title: 'End Date', 
+          {
+            key: "endDate",
+            title: "End Date",
             sortable: true,
             render: (row) => (
               <div className="flex items-center">
                 <Calendar className="h-4 w-4 mr-2 text-muted-foreground" />
                 {new Date(row.endDate).toLocaleDateString()}
               </div>
-            )
+            ),
           },
-          { 
-            key: 'participants', 
-            title: 'Participants', 
+          {
+            key: "participants",
+            title: "Participants",
             sortable: true,
             render: (row) => (
               <div className="flex items-center">
                 <Users className="h-4 w-4 mr-2 text-muted-foreground" />
                 {row.participants}
               </div>
-            )
+            ),
           },
-          { 
-            key: 'status', 
-            title: 'Status', 
+          {
+            key: "status",
+            title: "Status",
             sortable: true,
             render: (row) => (
               <Badge
                 variant={
-                  row.status === 'upcoming' ? 'default' : 
-                  row.status === 'in-progress' ? 'default' : 
-                  row.status === 'completed' ? 'secondary' : 
-                  'destructive'
+                  row.status === "upcoming"
+                    ? "default"
+                    : row.status === "in-progress"
+                      ? "default"
+                      : row.status === "completed"
+                        ? "secondary"
+                        : "destructive"
                 }
               >
-                {row.status === 'upcoming'
+                {row.status === "upcoming"
+                  ? "Upcoming"
+                  : row.status === "in-progress"
+                    ? "In Progress"
+                    : row.status === "completed"
+                      ? "Completed"
+                      : "Cancelled"}
+              </Badge>
+            ),
+          },
+        ]}
+        actions={{
+          add: {
+            label: "Add Training",
+            onClick: () => setIsAddDialogOpen(true),
+          },
+          view: {
+            onClick: handleView,
+          },
+          edit: {
+            onClick: handleEditClick,
+          },
+          delete: {
+            onClick: handleDelete,
+            confirmMessage: "Are you sure you want to delete this training?",
+          },
+          export: {
+            csv: {
+              onClick: handleExportCSV,
+            },
+            pdf: {
+              onClick: handleExportPDF,
+            },
+          },
+          print: {
+            onClick: handlePrint,
+          },
+        }}
+        searchPlaceholder="Search trainings..."
+        formDialog={{
+          title: "Add Training",
+          isOpen: isAddDialogOpen,
+          onClose: () => setIsAddDialogOpen(false),
+          onSubmit: handleAdd,
+          fields: trainingFields,
+        }}
+        editDialog={{
+          title: "Edit Training",
+          isOpen: isEditDialogOpen,
+          onClose: () => setIsEditDialogOpen(false),
+          onSubmit: handleEdit,
+          fields: trainingFields,
+          initialData: selectedTraining,
+        }}
+        viewDialog={{
+          title: "Training Details",
+          isOpen: isViewDialogOpen,
+          onClose: () => setIsViewDialogOpen(false),
+          fields: trainingDetailsFields,
+          data: selectedTraining,
+        }}
+        filters={[
+          {
+            name: "status",
+            label: "Status",
+            type: "select",
+            options: [
+              { label: "All", value: "" },
+              { label: "Upcoming", value: "upcoming" },
+              { label: "In Progress", value: "in-progress" },
+              { label: "Completed", value: "completed" },
+              { label: "Cancelled", value: "cancelled" },
+            ],
+          },
+          {
+            name: "type",
+            label: "Type",
+            type: "select",
+            options: [
+              { label: "All", value: "" },
+              { label: "Professional Development", value: "Professional Development" },
+              { label: "Technical Skills", value: "Technical Skills" },
+              { label: "Soft Skills", value: "Soft Skills" },
+              { label: "Compliance", value: "Compliance" },
+              { label: "Onboarding", value: "Onboarding" },
+            ],
+          },
+        ]}
+      />
+    </div>
+  )
+}

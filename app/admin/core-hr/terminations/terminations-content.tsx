@@ -597,17 +597,20 @@ export function TerminationsContent() {
 
       {/* View Termination Dialog */}
       <Dialog open={isViewDialogOpen} onOpenChange={setIsViewDialogOpen}>
-        <DialogContent className="sm:max-w-[800px]">
-          <DialogHeader>
-            <DialogTitle>View Termination Details</DialogTitle>
-          </DialogHeader>
-          <DetailsView
-            tabs={detailTabs}
-            onEdit={() => {
-              setIsViewDialogOpen(false)
-              setIsEditDialogOpen(true)
-            }}
-          />
+        <DialogContent className="sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
+          {selectedTermination && (
+            <DetailsView
+              title={`${selectedTermination.employeeName} - Termination Details`}
+              subtitle={`ID: ${selectedTermination.id}`}
+              data={selectedTermination}
+              tabs={detailTabs}
+              onEdit={() => {
+                setIsViewDialogOpen(false)
+                setTimeout(() => handleEdit(selectedTermination.id), 100)
+              }}
+              onBack={() => setIsViewDialogOpen(false)}
+            />
+          )}
         </DialogContent>
       </Dialog>
     </div>
