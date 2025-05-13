@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { neon } from "@neondatabase/serverless"
+import { auth } from "@/lib/auth"
 
 // Helper function to check if a table exists
 async function tableExists(tableName: string) {
@@ -28,7 +29,8 @@ async function ensureEmployeesTable() {
     if (!exists) {
       await sql`
         CREATE TABLE employees (
-          id VARCHAR(20) PRIMARY KEY,
+          id SERIAL PRIMARY KEY,
+          employee_id VARCHAR(20) NOT NULL UNIQUE,
           name VARCHAR(255) NOT NULL,
           email VARCHAR(255) UNIQUE NOT NULL,
           department VARCHAR(100) NOT NULL,
@@ -50,6 +52,12 @@ async function ensureEmployeesTable() {
 
 export async function GET(request: Request) {
   try {
+    // Check authentication
+    const session = await auth()
+    if (!session || !session.user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
     // Ensure the employees table exists
     const tableReady = await ensureEmployeesTable()
     if (!tableReady) {
@@ -81,7 +89,9 @@ export async function GET(request: Request) {
 
     // Add search filter
     if (search) {
-      whereConditions.push(`(name ILIKE $${paramIndex} OR email ILIKE $${paramIndex} OR id ILIKE $${paramIndex})`)
+      whereConditions.push(
+        `(name ILIKE $${paramIndex} OR email ILIKE $${paramIndex} OR employee_id ILIKE $${paramIndex})`,
+      )
       params.push(`%${search}%`)
       paramIndex++
     }
@@ -106,6 +116,7 @@ export async function GET(request: Request) {
     const employeesQuery = `
       SELECT 
         id, 
+        employee_id,
         name, 
         email, 
         department, 
@@ -150,6 +161,11 @@ export async function GET(request: Request) {
     const total = countResult.rows && countResult.rows[0] ? Number.parseInt(countResult.rows[0].total) : 0
     const totalPages = Math.ceil(total / limit)
 
+    // Get all departments for filter options
+    const departmentsResult = await sql`
+      SELECT DISTINCT department FROM employees ORDER BY department
+    `
+
     return NextResponse.json({
       success: true,
       data: {
@@ -159,6 +175,9 @@ export async function GET(request: Request) {
           limit,
           total,
           totalPages,
+        },
+        filters: {
+          departments: departmentsResult.map((row) => row.department),
         },
       },
     })
@@ -176,6 +195,12 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
+    // Check authentication
+    const session = await auth()
+    if (!session || !session.user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
     // Ensure the employees table exists
     const tableReady = await ensureEmployeesTable()
     if (!tableReady) {
@@ -201,14 +226,14 @@ export async function POST(request: Request) {
     }
 
     // Generate employee ID
-    const id = `EMP${Math.floor(10000 + Math.random() * 90000)}`
+    const employeeId = `EMP${Math.floor(10000 + Math.random() * 90000)}`
 
     const sql = neon(process.env.DATABASE_URL!)
 
     // Insert new employee
     const result = await sql`
       INSERT INTO employees (
-        id, 
+        employee_id, 
         name, 
         email, 
         department, 
@@ -217,7 +242,7 @@ export async function POST(request: Request) {
         join_date
       )
       VALUES (
-        ${id}, 
+        ${employeeId}, 
         ${name}, 
         ${email}, 
         ${department}, 
@@ -225,7 +250,7 @@ export async function POST(request: Request) {
         ${status}, 
         CURRENT_DATE
       )
-      RETURNING id, name, email, department, position, status, join_date
+      RETURNING id, employee_id, name, email, department, position, status, join_date
     `
 
     // Create registration_history table if it doesn't exist
@@ -252,10 +277,10 @@ export async function POST(request: Request) {
         performed_by
       )
       VALUES (
-        ${id}, 
+        ${employeeId}, 
         'added', 
         'Employee added manually', 
-        'Admin'
+        ${session.user.email || "Admin"}
       )
     `
 
