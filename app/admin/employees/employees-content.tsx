@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -44,12 +44,11 @@ import ExportService from "../services/export-service"
 
 interface Employee {
   id: string
-  employee_id: string
   name: string
   email: string
   department: string
   position: string
-  status: "active" | "inactive" | "pending" | "deleted"
+  status: "active" | "inactive" | "pending"
   join_date: string
 }
 
@@ -84,70 +83,60 @@ export default function EmployeesContent() {
   })
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [advancedSearchParams, setAdvancedSearchParams] = useState<Record<string, string>>({})
-  const [availableDepartments, setAvailableDepartments] = useState<string[]>([])
-  const [error, setError] = useState<string | null>(null)
 
   const { toast } = useToast()
 
   // Load employees with filters
-  const loadEmployees = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      // Build query parameters
-      const params = new URLSearchParams()
-      if (searchTerm) params.append("search", searchTerm)
-      if (statusFilter !== "all") params.append("status", statusFilter)
-      if (departmentFilter !== "all") params.append("department", departmentFilter)
-      params.append("page", currentPage.toString())
-      params.append("limit", itemsPerPage.toString())
-
-      // Add advanced search params
-      Object.entries(advancedSearchParams).forEach(([key, value]) => {
-        if (value) params.append(key, value)
-      })
-
-      const response = await fetch(`/api/admin/employees?${params.toString()}`)
-
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || `Failed to fetch employees: ${response.status}`)
-      }
-
-      const data = await response.json()
-
-      if (data.success) {
-        setEmployees(data.data.employees)
-        setPaginationInfo(data.data.pagination)
-
-        // Set available departments for filter if they exist
-        if (data.data.filters && data.data.filters.departments) {
-          setAvailableDepartments(data.data.filters.departments)
-        }
-      } else {
-        throw new Error(data.error || "Failed to fetch employees")
-      }
-    } catch (error) {
-      console.error("Failed to load employees:", error)
-      setError(error instanceof Error ? error.message : "Failed to load employees")
-      toast({
-        title: "Error",
-        description: "Failed to load employees. Please try again.",
-        variant: "destructive",
-      })
-    } finally {
-      setLoading(false)
-    }
-  }, [searchTerm, statusFilter, departmentFilter, currentPage, itemsPerPage, advancedSearchParams, toast])
-
   useEffect(() => {
+    const loadEmployees = async () => {
+      setLoading(true)
+      try {
+        // Build query parameters
+        const params = new URLSearchParams()
+        if (searchTerm) params.append("search", searchTerm)
+        if (statusFilter !== "all") params.append("status", statusFilter)
+        if (departmentFilter !== "all") params.append("department", departmentFilter)
+        params.append("page", currentPage.toString())
+        params.append("limit", itemsPerPage.toString())
+
+        // Add advanced search params
+        Object.entries(advancedSearchParams).forEach(([key, value]) => {
+          if (value) params.append(key, value)
+        })
+
+        const response = await fetch(`/api/admin/employees?${params.toString()}`)
+
+        if (!response.ok) {
+          throw new Error(`Failed to fetch employees: ${response.status}`)
+        }
+
+        const data = await response.json()
+
+        if (data.success) {
+          setEmployees(data.data.employees)
+          setPaginationInfo(data.data.pagination)
+        } else {
+          throw new Error(data.error || "Failed to fetch employees")
+        }
+      } catch (error) {
+        console.error("Failed to load employees:", error)
+        toast({
+          title: "Error",
+          description: "Failed to load employees. Please try again.",
+          variant: "destructive",
+        })
+      } finally {
+        setLoading(false)
+      }
+    }
+
     // Add a small delay to prevent too many API calls while typing
     const handler = setTimeout(() => {
       loadEmployees()
     }, 300)
 
     return () => clearTimeout(handler)
-  }, [loadEmployees])
+  }, [searchTerm, statusFilter, departmentFilter, currentPage, itemsPerPage, advancedSearchParams, toast])
 
   // Handle adding a new employee
   const handleAddEmployee = async () => {
@@ -176,9 +165,24 @@ export default function EmployeesContent() {
         throw new Error(errorData.error || "Failed to add employee")
       }
 
-      await response.json()
+      const data = await response.json()
 
-      // Reset form and close dialog
+      // Refresh the employee list
+      const params = new URLSearchParams()
+      if (searchTerm) params.append("search", searchTerm)
+      if (statusFilter !== "all") params.append("status", statusFilter)
+      if (departmentFilter !== "all") params.append("department", departmentFilter)
+      params.append("page", currentPage.toString())
+      params.append("limit", itemsPerPage.toString())
+
+      const refreshResponse = await fetch(`/api/admin/employees?${params.toString()}`)
+      const refreshData = await refreshResponse.json()
+
+      if (refreshData.success) {
+        setEmployees(refreshData.data.employees)
+        setPaginationInfo(refreshData.data.pagination)
+      }
+
       setShowAddDialog(false)
       setNewEmployee({
         name: "",
@@ -188,12 +192,9 @@ export default function EmployeesContent() {
         status: "active" as const,
       })
 
-      // Refresh the employee list
-      loadEmployees()
-
       toast({
         title: "Success",
-        description: `Employee ${newEmployee.name} has been added successfully.`,
+        description: `Employee ${data.data.name} has been added successfully.`,
       })
     } catch (error) {
       console.error("Failed to add employee:", error)
@@ -224,7 +225,20 @@ export default function EmployeesContent() {
       }
 
       // Refresh the employee list
-      loadEmployees()
+      const params = new URLSearchParams()
+      if (searchTerm) params.append("search", searchTerm)
+      if (statusFilter !== "all") params.append("status", statusFilter)
+      if (departmentFilter !== "all") params.append("department", departmentFilter)
+      params.append("page", currentPage.toString())
+      params.append("limit", itemsPerPage.toString())
+
+      const refreshResponse = await fetch(`/api/admin/employees?${params.toString()}`)
+      const refreshData = await refreshResponse.json()
+
+      if (refreshData.success) {
+        setEmployees(refreshData.data.employees)
+        setPaginationInfo(refreshData.data.pagination)
+      }
 
       toast({
         title: "Success",
@@ -257,7 +271,20 @@ export default function EmployeesContent() {
       }
 
       // Refresh the employee list
-      loadEmployees()
+      const params = new URLSearchParams()
+      if (searchTerm) params.append("search", searchTerm)
+      if (statusFilter !== "all") params.append("status", statusFilter)
+      if (departmentFilter !== "all") params.append("department", departmentFilter)
+      params.append("page", currentPage.toString())
+      params.append("limit", itemsPerPage.toString())
+
+      const refreshResponse = await fetch(`/api/admin/employees?${params.toString()}`)
+      const refreshData = await refreshResponse.json()
+
+      if (refreshData.success) {
+        setEmployees(refreshData.data.employees)
+        setPaginationInfo(refreshData.data.pagination)
+      }
 
       toast({
         title: "Success",
@@ -282,7 +309,6 @@ export default function EmployeesContent() {
   // Export functions
   const handleExportPDF = () => {
     const columns = [
-      { header: "Employee ID", accessor: "employee_id" },
       { header: "Name", accessor: "name" },
       { header: "Email", accessor: "email" },
       { header: "Department", accessor: "department" },
@@ -305,7 +331,6 @@ export default function EmployeesContent() {
 
   const handleExportCSV = () => {
     const columns = [
-      { header: "Employee ID", accessor: "employee_id" },
       { header: "Name", accessor: "name" },
       { header: "Email", accessor: "email" },
       { header: "Department", accessor: "department" },
@@ -328,7 +353,6 @@ export default function EmployeesContent() {
 
   const handlePrint = () => {
     const columns = [
-      { header: "Employee ID", accessor: "employee_id" },
       { header: "Name", accessor: "name" },
       { header: "Email", accessor: "email" },
       { header: "Department", accessor: "department" },
@@ -377,17 +401,14 @@ export default function EmployeesContent() {
       name: "department",
       label: "Department",
       type: "select" as const,
-      options:
-        availableDepartments.length > 0
-          ? availableDepartments.map((dept) => ({ value: dept, label: dept }))
-          : [
-              { value: "Finance", label: "Finance" },
-              { value: "HR", label: "HR" },
-              { value: "IT", label: "IT" },
-              { value: "Operations", label: "Operations" },
-              { value: "Legal", label: "Legal" },
-              { value: "Marketing", label: "Marketing" },
-            ],
+      options: [
+        { value: "Finance", label: "Finance" },
+        { value: "HR", label: "HR" },
+        { value: "IT", label: "IT" },
+        { value: "Operations", label: "Operations" },
+        { value: "Legal", label: "Legal" },
+        { value: "Marketing", label: "Marketing" },
+      ],
     },
     { name: "position", label: "Position", type: "text" as const },
     {
@@ -472,22 +493,12 @@ export default function EmployeesContent() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Departments</SelectItem>
-                    {availableDepartments.length > 0 ? (
-                      availableDepartments.map((dept) => (
-                        <SelectItem key={dept} value={dept}>
-                          {dept}
-                        </SelectItem>
-                      ))
-                    ) : (
-                      <>
-                        <SelectItem value="Finance">Finance</SelectItem>
-                        <SelectItem value="HR">HR</SelectItem>
-                        <SelectItem value="IT">IT</SelectItem>
-                        <SelectItem value="Operations">Operations</SelectItem>
-                        <SelectItem value="Legal">Legal</SelectItem>
-                        <SelectItem value="Marketing">Marketing</SelectItem>
-                      </>
-                    )}
+                    <SelectItem value="Finance">Finance</SelectItem>
+                    <SelectItem value="HR">HR</SelectItem>
+                    <SelectItem value="IT">IT</SelectItem>
+                    <SelectItem value="Operations">Operations</SelectItem>
+                    <SelectItem value="Legal">Legal</SelectItem>
+                    <SelectItem value="Marketing">Marketing</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -499,7 +510,6 @@ export default function EmployeesContent() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Employee ID</TableHead>
                   <TableHead>Employee</TableHead>
                   <TableHead>Department</TableHead>
                   <TableHead>Position</TableHead>
@@ -511,34 +521,27 @@ export default function EmployeesContent() {
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="h-24 text-center">
+                    <TableCell colSpan={6} className="h-24 text-center">
                       <div className="flex justify-center items-center">
                         <Loader2 className="h-6 w-6 text-gray-500 animate-spin mr-2" />
                         <span>Loading employees...</span>
                       </div>
                     </TableCell>
                   </TableRow>
-                ) : error ? (
-                  <TableRow>
-                    <TableCell colSpan={7} className="h-24 text-center text-red-500">
-                      {error}
-                    </TableCell>
-                  </TableRow>
                 ) : employees.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="h-24 text-center">
+                    <TableCell colSpan={6} className="h-24 text-center">
                       No employees found.
                     </TableCell>
                   </TableRow>
                 ) : (
                   employees.map((employee) => (
                     <TableRow key={employee.id}>
-                      <TableCell className="font-medium">{employee.employee_id}</TableCell>
                       <TableCell>
                         <div className="flex items-center gap-3">
                           <Avatar className="h-9 w-9">
                             <AvatarImage
-                              src={`/abstract-geometric-shapes.png?height=36&width=36&query=${encodeURIComponent(employee.name)}`}
+                              src={`/abstract-geometric-shapes.png?key=n1gxi&height=36&width=36&query=${encodeURIComponent(employee.name)}`}
                               alt={employee.name}
                             />
                             <AvatarFallback>{employee.name.substring(0, 2).toUpperCase()}</AvatarFallback>
@@ -563,42 +566,28 @@ export default function EmployeesContent() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuItem
-                              onClick={() => (window.location.href = `/admin/employees/${employee.employee_id}`)}
-                            >
-                              View details
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => (window.location.href = `/admin/employees/${employee.employee_id}/edit`)}
-                            >
-                              Edit employee
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() =>
-                                (window.location.href = `/admin/employees/${employee.employee_id}/documents`)
-                              }
-                            >
-                              View documents
-                            </DropdownMenuItem>
+                            <DropdownMenuItem>View details</DropdownMenuItem>
+                            <DropdownMenuItem>Edit employee</DropdownMenuItem>
+                            <DropdownMenuItem>View documents</DropdownMenuItem>
                             <DropdownMenuSeparator />
                             {employee.status === "active" ? (
                               <DropdownMenuItem
                                 className="text-red-600"
-                                onClick={() => handleStatusChange(employee.employee_id, "inactive", employee.name)}
+                                onClick={() => handleStatusChange(employee.id, "inactive", employee.name)}
                               >
                                 Deactivate
                               </DropdownMenuItem>
                             ) : (
                               <DropdownMenuItem
                                 className="text-green-600"
-                                onClick={() => handleStatusChange(employee.employee_id, "active", employee.name)}
+                                onClick={() => handleStatusChange(employee.id, "active", employee.name)}
                               >
                                 Activate
                               </DropdownMenuItem>
                             )}
                             <DropdownMenuItem
                               className="text-red-600"
-                              onClick={() => handleDeleteEmployee(employee.employee_id, employee.name)}
+                              onClick={() => handleDeleteEmployee(employee.id, employee.name)}
                             >
                               Delete
                             </DropdownMenuItem>
@@ -667,22 +656,12 @@ export default function EmployeesContent() {
                   <SelectValue placeholder="Select department" />
                 </SelectTrigger>
                 <SelectContent>
-                  {availableDepartments.length > 0 ? (
-                    availableDepartments.map((dept) => (
-                      <SelectItem key={dept} value={dept}>
-                        {dept}
-                      </SelectItem>
-                    ))
-                  ) : (
-                    <>
-                      <SelectItem value="Finance">Finance</SelectItem>
-                      <SelectItem value="HR">HR</SelectItem>
-                      <SelectItem value="IT">IT</SelectItem>
-                      <SelectItem value="Operations">Operations</SelectItem>
-                      <SelectItem value="Legal">Legal</SelectItem>
-                      <SelectItem value="Marketing">Marketing</SelectItem>
-                    </>
-                  )}
+                  <SelectItem value="Finance">Finance</SelectItem>
+                  <SelectItem value="HR">HR</SelectItem>
+                  <SelectItem value="IT">IT</SelectItem>
+                  <SelectItem value="Operations">Operations</SelectItem>
+                  <SelectItem value="Legal">Legal</SelectItem>
+                  <SelectItem value="Marketing">Marketing</SelectItem>
                 </SelectContent>
               </Select>
             </div>
