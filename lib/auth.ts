@@ -1,31 +1,3 @@
-import { cookies } from "next/headers"
-import { NextResponse } from "next/server"
-
-export async function auth() {
-  const token = cookies().get("ippis_token")?.value
-  const user = cookies().get("ippis_user")?.value
-
-  if (!token) {
-    return null
-  }
-
-  try {
-    const parsedUser = JSON.parse(user || "{}")
-
-    return {
-      user: {
-        id: parsedUser.id,
-        name: parsedUser.username,
-        email: parsedUser.email,
-        role: parsedUser.role,
-      },
-    }
-  } catch (error) {
-    console.error("Error parsing user from cookie:", error)
-    return null
-  }
-}
-
 export async function login(username, password) {
   // Simulate authentication
   await new Promise((resolve) => setTimeout(resolve, 1000))
@@ -37,8 +9,38 @@ export async function login(username, password) {
   }
 }
 
-export async function logout() {
-  cookies().delete("ippis_token")
-  cookies().delete("ippis_user")
-  return NextResponse.redirect(new URL("/auth/login", process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"))
+// Add the missing auth export
+export async function auth() {
+  // This is a simplified version that can be used on the client side
+  // For server-side auth with cookies, you would need to use a different approach
+  try {
+    // Check if we're in a browser environment
+    if (typeof window !== "undefined") {
+      const token = localStorage.getItem("ippis_token")
+      const userStr = localStorage.getItem("ippis_user")
+
+      if (!token) {
+        return null
+      }
+
+      const user = userStr ? JSON.parse(userStr) : null
+
+      return {
+        user: user
+          ? {
+              id: user.id,
+              name: user.username,
+              email: user.email,
+              role: user.role,
+            }
+          : null,
+      }
+    }
+
+    // Return null for server-side rendering
+    return null
+  } catch (error) {
+    console.error("Error in auth function:", error)
+    return null
+  }
 }

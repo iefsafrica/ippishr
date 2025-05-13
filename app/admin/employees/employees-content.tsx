@@ -26,11 +26,6 @@ import {
   Clock,
   AlertTriangle,
   Loader2,
-  FileText,
-  Edit,
-  UserCheck,
-  UserX,
-  Trash2,
 } from "lucide-react"
 import { Pagination } from "../components/pagination"
 import { useToast } from "@/components/ui/use-toast"
@@ -45,6 +40,7 @@ import {
 import { Label } from "@/components/ui/label"
 import { DataExportMenu } from "../components/data-export-menu"
 import { AdvancedSearch } from "../components/advanced-search"
+import ExportService from "../services/export-service"
 
 interface Employee {
   id: string
@@ -284,162 +280,68 @@ export default function EmployeesContent() {
   }
 
   // Export functions
-  const handleExportPDF = async () => {
-    try {
-      const response = await fetch(
-        `/api/admin/employees/export?format=pdf&${new URLSearchParams({
-          search: searchTerm,
-          status: statusFilter,
-          department: departmentFilter,
-          ...advancedSearchParams,
-        }).toString()}`,
-      )
+  const handleExportPDF = () => {
+    const columns = [
+      { header: "Employee ID", accessor: "employee_id" },
+      { header: "Name", accessor: "name" },
+      { header: "Email", accessor: "email" },
+      { header: "Department", accessor: "department" },
+      { header: "Position", accessor: "position" },
+      { header: "Status", accessor: "status" },
+      { header: "Join Date", accessor: "join_date" },
+    ]
 
-      if (!response.ok) {
-        throw new Error("Failed to export PDF")
-      }
+    ExportService.exportToPDF(employees, {
+      title: "Employees List",
+      filename: "employees-list",
+      columns,
+    })
 
-      const blob = await response.blob()
-      const url = window.URL.createObjectURL(blob)
-      const a = document.createElement("a")
-      a.href = url
-      a.download = "employees-list.pdf"
-      document.body.appendChild(a)
-      a.click()
-      window.URL.revokeObjectURL(url)
-
-      toast({
-        title: "Export Complete",
-        description: "The PDF has been generated successfully.",
-      })
-    } catch (error) {
-      console.error("Failed to export PDF:", error)
-      toast({
-        title: "Export Error",
-        description: "Failed to generate PDF. Please try again.",
-        variant: "destructive",
-      })
-    }
+    toast({
+      title: "Export Complete",
+      description: "The PDF has been generated successfully.",
+    })
   }
 
-  const handleExportCSV = async () => {
-    try {
-      const response = await fetch(
-        `/api/admin/employees/export?format=csv&${new URLSearchParams({
-          search: searchTerm,
-          status: statusFilter,
-          department: departmentFilter,
-          ...advancedSearchParams,
-        }).toString()}`,
-      )
+  const handleExportCSV = () => {
+    const columns = [
+      { header: "Employee ID", accessor: "employee_id" },
+      { header: "Name", accessor: "name" },
+      { header: "Email", accessor: "email" },
+      { header: "Department", accessor: "department" },
+      { header: "Position", accessor: "position" },
+      { header: "Status", accessor: "status" },
+      { header: "Join Date", accessor: "join_date" },
+    ]
 
-      if (!response.ok) {
-        throw new Error("Failed to export CSV")
-      }
+    ExportService.exportToCSV(employees, {
+      title: "Employees List",
+      filename: "employees-list",
+      columns,
+    })
 
-      const blob = await response.blob()
-      const url = window.URL.createObjectURL(blob)
-      const a = document.createElement("a")
-      a.href = url
-      a.download = "employees-list.csv"
-      document.body.appendChild(a)
-      a.click()
-      window.URL.revokeObjectURL(url)
-
-      toast({
-        title: "Export Complete",
-        description: "The CSV file has been generated successfully.",
-      })
-    } catch (error) {
-      console.error("Failed to export CSV:", error)
-      toast({
-        title: "Export Error",
-        description: "Failed to generate CSV. Please try again.",
-        variant: "destructive",
-      })
-    }
+    toast({
+      title: "Export Complete",
+      description: "The CSV file has been generated successfully.",
+    })
   }
 
-  const handlePrint = async () => {
-    try {
-      const printWindow = window.open("", "_blank")
-      if (!printWindow) {
-        throw new Error("Could not open print window")
-      }
+  const handlePrint = () => {
+    const columns = [
+      { header: "Employee ID", accessor: "employee_id" },
+      { header: "Name", accessor: "name" },
+      { header: "Email", accessor: "email" },
+      { header: "Department", accessor: "department" },
+      { header: "Position", accessor: "position" },
+      { header: "Status", accessor: "status" },
+      { header: "Join Date", accessor: "join_date" },
+    ]
 
-      printWindow.document.write(`
-        <html>
-          <head>
-            <title>Employees List</title>
-            <style>
-              body { font-family: Arial, sans-serif; }
-              table { width: 100%; border-collapse: collapse; }
-              th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-              th { background-color: #f2f2f2; }
-              .header { margin-bottom: 20px; }
-              .footer { margin-top: 20px; font-size: 12px; text-align: center; }
-              @media print {
-                button { display: none; }
-              }
-            </style>
-          </head>
-          <body>
-            <div class="header">
-              <h1>Employees List</h1>
-              <p>Generated on ${new Date().toLocaleString()}</p>
-              <button onclick="window.print()">Print</button>
-            </div>
-            <table>
-              <thead>
-                <tr>
-                  <th>Employee ID</th>
-                  <th>Name</th>
-                  <th>Email</th>
-                  <th>Department</th>
-                  <th>Position</th>
-                  <th>Status</th>
-                  <th>Join Date</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${employees
-                  .map(
-                    (emp) => `
-                  <tr>
-                    <td>${emp.employee_id}</td>
-                    <td>${emp.name}</td>
-                    <td>${emp.email}</td>
-                    <td>${emp.department}</td>
-                    <td>${emp.position}</td>
-                    <td>${emp.status}</td>
-                    <td>${new Date(emp.join_date).toLocaleDateString()}</td>
-                  </tr>
-                `,
-                  )
-                  .join("")}
-              </tbody>
-            </table>
-            <div class="footer">
-              <p>IPPIS - Integrated Personnel and Payroll Information System</p>
-            </div>
-          </body>
-        </html>
-      `)
-
-      printWindow.document.close()
-
-      toast({
-        title: "Print Ready",
-        description: "The print window has been opened.",
-      })
-    } catch (error) {
-      console.error("Failed to open print window:", error)
-      toast({
-        title: "Print Error",
-        description: "Failed to prepare print view. Please try again.",
-        variant: "destructive",
-      })
-    }
+    ExportService.printData(employees, {
+      title: "Employees List",
+      filename: "employees-list",
+      columns,
+    })
   }
 
   const getStatusBadge = (status: string) => {
@@ -476,7 +378,16 @@ export default function EmployeesContent() {
       label: "Department",
       type: "select" as const,
       options:
-        availableDepartments.length > 0 ? availableDepartments.map((dept) => ({ value: dept, label: dept })) : [],
+        availableDepartments.length > 0
+          ? availableDepartments.map((dept) => ({ value: dept, label: dept }))
+          : [
+              { value: "Finance", label: "Finance" },
+              { value: "HR", label: "HR" },
+              { value: "IT", label: "IT" },
+              { value: "Operations", label: "Operations" },
+              { value: "Legal", label: "Legal" },
+              { value: "Marketing", label: "Marketing" },
+            ],
     },
     { name: "position", label: "Position", type: "text" as const },
     {
@@ -561,13 +472,22 @@ export default function EmployeesContent() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Departments</SelectItem>
-                    {availableDepartments.length > 0
-                      ? availableDepartments.map((dept) => (
-                          <SelectItem key={dept} value={dept}>
-                            {dept}
-                          </SelectItem>
-                        ))
-                      : null}
+                    {availableDepartments.length > 0 ? (
+                      availableDepartments.map((dept) => (
+                        <SelectItem key={dept} value={dept}>
+                          {dept}
+                        </SelectItem>
+                      ))
+                    ) : (
+                      <>
+                        <SelectItem value="Finance">Finance</SelectItem>
+                        <SelectItem value="HR">HR</SelectItem>
+                        <SelectItem value="IT">IT</SelectItem>
+                        <SelectItem value="Operations">Operations</SelectItem>
+                        <SelectItem value="Legal">Legal</SelectItem>
+                        <SelectItem value="Marketing">Marketing</SelectItem>
+                      </>
+                    )}
                   </SelectContent>
                 </Select>
               </div>
@@ -646,13 +566,11 @@ export default function EmployeesContent() {
                             <DropdownMenuItem
                               onClick={() => (window.location.href = `/admin/employees/${employee.employee_id}`)}
                             >
-                              <FileText className="h-4 w-4 mr-2" />
                               View details
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               onClick={() => (window.location.href = `/admin/employees/${employee.employee_id}/edit`)}
                             >
-                              <Edit className="h-4 w-4 mr-2" />
                               Edit employee
                             </DropdownMenuItem>
                             <DropdownMenuItem
@@ -660,7 +578,6 @@ export default function EmployeesContent() {
                                 (window.location.href = `/admin/employees/${employee.employee_id}/documents`)
                               }
                             >
-                              <FileText className="h-4 w-4 mr-2" />
                               View documents
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
@@ -669,7 +586,6 @@ export default function EmployeesContent() {
                                 className="text-red-600"
                                 onClick={() => handleStatusChange(employee.employee_id, "inactive", employee.name)}
                               >
-                                <UserX className="h-4 w-4 mr-2" />
                                 Deactivate
                               </DropdownMenuItem>
                             ) : (
@@ -677,7 +593,6 @@ export default function EmployeesContent() {
                                 className="text-green-600"
                                 onClick={() => handleStatusChange(employee.employee_id, "active", employee.name)}
                               >
-                                <UserCheck className="h-4 w-4 mr-2" />
                                 Activate
                               </DropdownMenuItem>
                             )}
@@ -685,7 +600,6 @@ export default function EmployeesContent() {
                               className="text-red-600"
                               onClick={() => handleDeleteEmployee(employee.employee_id, employee.name)}
                             >
-                              <Trash2 className="h-4 w-4 mr-2" />
                               Delete
                             </DropdownMenuItem>
                           </DropdownMenuContent>

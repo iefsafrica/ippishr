@@ -1,39 +1,17 @@
 import { NextResponse } from "next/server"
+import { auth } from "@/lib/server-auth"
 
-// Make this route dynamic to avoid caching
-export const dynamic = "force-dynamic"
-
-export async function GET(request: Request) {
+export async function GET() {
   try {
-    // For demo purposes, always return a mock user
-    // In a real app, you would verify the token and get the real user
-    const mockUser = {
-      id: "1",
-      name: "Admin User",
-      username: "admin",
-      email: "admin@example.com",
-      role: "admin",
-      fullName: "Admin User",
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+    const session = await auth()
+
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    return NextResponse.json({ user: mockUser })
+    return NextResponse.json({ user: session.user })
   } catch (error) {
-    console.error("Error fetching current user:", error)
-
-    // Return a mock user even if there's an error
-    const mockUser = {
-      id: "1",
-      name: "Admin User",
-      username: "admin",
-      email: "admin@example.com",
-      role: "admin",
-      fullName: "Admin User",
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    }
-
-    return NextResponse.json({ user: mockUser })
+    console.error("Error in /api/admin/auth/me:", error)
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 })
   }
 }
