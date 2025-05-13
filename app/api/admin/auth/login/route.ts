@@ -1,27 +1,78 @@
-import { type NextRequest, NextResponse } from "next/server"
-import { serverLogin, setAuthCookies } from "@/lib/server-auth"
+import { NextResponse } from "next/server"
+import { pool } from "@/lib/db-connection"
+import { comparePassword } from "@/lib/password-utils"
+import jwt from "jsonwebtoken"
 
-export async function POST(request: NextRequest) {
+const JWT_SECRET = process.env.JWT_SECRET || ""
+
+if (!JWT_SECRET) {
+  console.error("WARNING: JWT_SECRET environment variable is not set")
+}
+
+export async function POST(request: Request) {
   try {
-    const body = await request.json()
-    const { username, password } = body
+    const { username, password } = await request.json()
 
+    // Validate input
     if (!username || !password) {
-      return NextResponse.json({ success: false, message: "Username and password are required" }, { status: 400 })
+      return NextResponse.json({ error: "Username and password are required" }, { status: 400 })
     }
 
-    const result = await serverLogin(username, password)
+    // Query the database for the user
+    const result = await pool.query("SELECT * FROM admin_users WHERE username = $1", [username])
 
-    if (result.success) {
-      // Set authentication cookies
-      setAuthCookies(result.user)
+    const user = result.rows[0]
 
-      return NextResponse.json({ success: true })
-    } else {
-      return NextResponse.json({ success: false, message: "Invalid username or password" }, { status: 401 })
+    // Check if user exists
+    if (!user) {
+      return NextResponse.json({ error: "Invalid username or password" }, { status: 401 })
     }
+
+    // Compare passwords using our utility function
+    const passwordMatch = await comparePassword(password, user.password_hash)
+
+    if (!passwordMatch) {
+      return NextResponse.json({ error: "Invalid username or password" }, { status: 401 })
+    }
+
+    // Generate JWT token
+    const token = jwt.sign(
+      {
+        id: user.id,
+        username: user.username,
+        role: user.role,
+      },
+      JWT_SECRET,
+      { expiresIn: "8h" },
+    )
+
+    // Update last login time
+    await pool.query("UPDATE admin_users SET last_login = CURRENT_TIMESTAMP WHERE id = $1", [user.id])
+
+    // Log the login activity
+    try {
+      await pool.query("INSERT INTO activities (user_id, action_type, description) VALUES ($1, $2, $3)", [
+        user.id,
+        "LOGIN",
+        "Admin user logged in",
+      ])
+    } catch (error) {
+      console.log("Could not log activity (table may not exist yet)")
+    }
+
+    // Return the token
+    return NextResponse.json({
+      success: true,
+      token,
+      user: {
+        id: user.id,
+        username: user.username,
+        role: user.role,
+        email: user.email,
+      },
+    })
   } catch (error) {
     console.error("Login error:", error)
-    return NextResponse.json({ success: false, message: "An error occurred during login" }, { status: 500 })
+    return NextResponse.json({ error: "An error occurred during login" }, { status: 500 })
   }
 }

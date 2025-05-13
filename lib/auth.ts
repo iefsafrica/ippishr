@@ -1,58 +1,44 @@
-// Client-side authentication utilities
-// Note: This file should NOT use next/headers or other server-only APIs
+import { cookies } from "next/headers"
+import { NextResponse } from "next/server"
 
-// Simple login function for client-side use
-export async function login(username: string, password: string) {
+export async function auth() {
+  const token = cookies().get("ippis_token")?.value
+  const user = cookies().get("ippis_user")?.value
+
+  if (!token) {
+    return null
+  }
+
   try {
-    const response = await fetch("/api/admin/auth/login", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
+    const parsedUser = JSON.parse(user || "{}")
+
+    return {
+      user: {
+        id: parsedUser.id,
+        name: parsedUser.username,
+        email: parsedUser.email,
+        role: parsedUser.role,
       },
-      body: JSON.stringify({ username, password }),
-    })
-
-    if (!response.ok) {
-      const error = await response.json()
-      throw new Error(error.message || "Login failed")
     }
-
-    const data = await response.json()
-    return data.success
   } catch (error) {
-    console.error("Login error:", error)
-    return false
-  }
-}
-
-// Check if user is logged in (client-side)
-export async function isLoggedIn() {
-  try {
-    const response = await fetch("/api/admin/auth/me")
-    if (!response.ok) return false
-
-    const data = await response.json()
-    return !!data.user
-  } catch (error) {
-    return false
-  }
-}
-
-// Get current user (client-side)
-export async function getCurrentUser() {
-  try {
-    const response = await fetch("/api/admin/auth/me")
-    if (!response.ok) return null
-
-    const data = await response.json()
-    return data.user
-  } catch (error) {
+    console.error("Error parsing user from cookie:", error)
     return null
   }
 }
 
-export const auth = {
-  login,
-  isLoggedIn,
-  getCurrentUser,
+export async function login(username, password) {
+  // Simulate authentication
+  await new Promise((resolve) => setTimeout(resolve, 1000))
+
+  if (username === "admin" && password === "admin123") {
+    return true
+  } else {
+    return false
+  }
+}
+
+export async function logout() {
+  cookies().delete("ippis_token")
+  cookies().delete("ippis_user")
+  return NextResponse.redirect(new URL("/auth/login", process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"))
 }
