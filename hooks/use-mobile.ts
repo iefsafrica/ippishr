@@ -1,43 +1,68 @@
 "use client"
 
-import { useState, useEffect, useCallback } from "react"
+import { createContext, useContext, useState, useEffect, type ReactNode } from "react"
 
-interface MobileHookReturn {
+interface MobileContextType {
   isMobile: boolean
+  isSidebarOpen: boolean
   toggleSidebar: () => void
+  openSidebar: () => void
+  closeSidebar: () => void
 }
 
-export function useMobile(): MobileHookReturn {
+const MobileContext = createContext<MobileContextType>({
+  isMobile: false,
+  isSidebarOpen: true,
+  toggleSidebar: () => {},
+  openSidebar: () => {},
+  closeSidebar: () => {},
+})
+
+export function MobileProvider({ children }: { children: ReactNode }) {
   const [isMobile, setIsMobile] = useState(false)
-  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true)
 
-  // Function to check if the screen is mobile
-  const checkMobile = useCallback(() => {
-    if (typeof window !== "undefined") {
-      setIsMobile(window.innerWidth < 768)
-    }
-  }, [])
-
-  // Toggle sidebar function
-  const toggleSidebar = useCallback(() => {
-    setSidebarOpen((prev) => !prev)
-  }, [])
-
-  // Check on mount and on resize
   useEffect(() => {
-    // Initial check
-    checkMobile()
+    // Check if we're on the client side
+    if (typeof window !== "undefined") {
+      const checkMobile = () => {
+        setIsMobile(window.innerWidth < 768)
+        // Close sidebar by default on mobile
+        if (window.innerWidth < 768) {
+          setIsSidebarOpen(false)
+        } else {
+          setIsSidebarOpen(true)
+        }
+      }
 
-    // Add resize listener
-    window.addEventListener("resize", checkMobile)
+      // Initial check
+      checkMobile()
 
-    // Cleanup
-    return () => {
-      window.removeEventListener("resize", checkMobile)
+      // Add resize listener
+      window.addEventListener("resize", checkMobile)
+
+      // Cleanup
+      return () => window.removeEventListener("resize", checkMobile)
     }
-  }, [checkMobile])
+  }, [])
 
-  return { isMobile, toggleSidebar }
+  const toggleSidebar = () => {
+    setIsSidebarOpen((prev) => !prev)
+  }
+
+  const openSidebar = () => {
+    setIsSidebarOpen(true)
+  }
+
+  const closeSidebar = () => {
+    setIsSidebarOpen(false)
+  }
+
+  return (
+    <MobileContext.Provider value={{ isMobile, isSidebarOpen, toggleSidebar, openSidebar, closeSidebar }}>
+      {children}
+    </MobileContext.Provider>
+  )
 }
 
-export default useMobile
+export const useMobile = () => useContext(MobileContext)

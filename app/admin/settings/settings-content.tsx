@@ -2,21 +2,20 @@
 
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Switch } from "@/components/ui/switch"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useToast } from "@/components/ui/use-toast"
-import { Loader2, Save, CheckCircle, AlertCircle, RefreshCw } from "lucide-react"
+import { Loader2, CheckCircle, AlertCircle, RefreshCw } from "lucide-react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 // Import the HelpCleanupButton component
 import { HelpCleanupButton } from "./help-cleanup-button"
 import { MigratePendingTableButton } from "./migrate-pending-table-button"
 import { RemoveNameColumnButton } from "./remove-name-column-button"
 import { RearrangeColumnsButton } from "./rearrange-columns-button"
-import { Separator } from "@/components/ui/separator"
+import { SetupAdminSystemButton } from "../components/setup-admin-system-button"
 
 interface SettingsProps {
   initialSettings?: any
@@ -49,6 +48,7 @@ export function SettingsContent({ initialSettings = {} }: SettingsProps) {
     details?: any
   } | null>(null)
   const { toast } = useToast()
+  const [activeTab, setActiveTab] = useState("general")
 
   const handleChange = (field: string, value: any) => {
     setSettings((prev) => ({
@@ -158,28 +158,22 @@ export function SettingsContent({ initialSettings = {} }: SettingsProps) {
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-        <p className="text-muted-foreground">Manage your system settings and preferences.</p>
-      </div>
-
-      <Tabs defaultValue="general" className="space-y-6">
-        <TabsList>
+    <div className="container mx-auto py-4">
+      <Tabs defaultValue="general" onValueChange={setActiveTab}>
+        <TabsList className="mb-4">
           <TabsTrigger value="general">General</TabsTrigger>
-          <TabsTrigger value="notifications">Notifications</TabsTrigger>
           <TabsTrigger value="email">Email</TabsTrigger>
-          <TabsTrigger value="appearance">Appearance</TabsTrigger>
-          <TabsTrigger value="advanced">Advanced</TabsTrigger>
+          <TabsTrigger value="database">Database</TabsTrigger>
+          <TabsTrigger value="system">System</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="general" className="space-y-6">
+        <TabsContent value="general">
           <Card>
             <CardHeader>
               <CardTitle>General Settings</CardTitle>
-              <CardDescription>Configure general system settings.</CardDescription>
+              <CardDescription>Manage general application settings</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent>
               <div className="space-y-2">
                 <Label htmlFor="systemName">System Name</Label>
                 <Input
@@ -231,59 +225,14 @@ export function SettingsContent({ initialSettings = {} }: SettingsProps) {
                 </Select>
               </div>
             </CardContent>
-            <CardFooter>
-              <Button onClick={handleSave} disabled={saving}>
-                {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                Save Changes
-              </Button>
-            </CardFooter>
           </Card>
         </TabsContent>
 
-        <TabsContent value="notifications" className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Notification Settings</CardTitle>
-              <CardDescription>Configure how you receive notifications.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <Label htmlFor="emailNotifications">Email Notifications</Label>
-                  <p className="text-sm text-muted-foreground">Receive notifications via email.</p>
-                </div>
-                <Switch
-                  id="emailNotifications"
-                  checked={settings.emailNotifications}
-                  onCheckedChange={(checked) => handleChange("emailNotifications", checked)}
-                />
-              </div>
-              <div className="flex items-center justify-between">
-                <div>
-                  <Label htmlFor="systemNotifications">System Notifications</Label>
-                  <p className="text-sm text-muted-foreground">Receive notifications within the system.</p>
-                </div>
-                <Switch
-                  id="systemNotifications"
-                  checked={settings.systemNotifications}
-                  onCheckedChange={(checked) => handleChange("systemNotifications", checked)}
-                />
-              </div>
-            </CardContent>
-            <CardFooter>
-              <Button onClick={handleSave} disabled={saving}>
-                {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                Save Changes
-              </Button>
-            </CardFooter>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="email" className="space-y-6">
+        <TabsContent value="email">
           <Card>
             <CardHeader>
               <CardTitle>Email Settings</CardTitle>
-              <CardDescription>Configure email server settings.</CardDescription>
+              <CardDescription>Configure email server settings</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
@@ -370,120 +319,79 @@ export function SettingsContent({ initialSettings = {} }: SettingsProps) {
           </Card>
         </TabsContent>
 
-        <TabsContent value="appearance" className="space-y-6">
+        <TabsContent value="database">
           <Card>
             <CardHeader>
-              <CardTitle>Appearance Settings</CardTitle>
-              <CardDescription>Customize the look and feel of the system.</CardDescription>
+              <CardTitle>Database Management</CardTitle>
+              <CardDescription>Manage database schema and migrations</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="systemTheme">Theme</Label>
-                <Select value={settings.systemTheme} onValueChange={(value) => handleChange("systemTheme", value)}>
-                  <SelectTrigger id="systemTheme">
-                    <SelectValue placeholder="Select theme" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="light">Light</SelectItem>
-                    <SelectItem value="dark">Dark</SelectItem>
-                    <SelectItem value="system">System</SelectItem>
-                  </SelectContent>
-                </Select>
+              <div className="grid gap-4 md:grid-cols-2">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-base">Pending Table Migration</CardTitle>
+                    <CardDescription>Update the pending employees table schema</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <MigratePendingTableButton />
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-base">Remove Name Column</CardTitle>
+                    <CardDescription>Remove deprecated name column from tables</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <RemoveNameColumnButton />
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-base">Rearrange Columns</CardTitle>
+                    <CardDescription>Optimize column order in database tables</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <RearrangeColumnsButton />
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-base">Help Tables Cleanup</CardTitle>
+                    <CardDescription>Clean up unused help and documentation tables</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <HelpCleanupButton />
+                  </CardContent>
+                </Card>
               </div>
             </CardContent>
-            <CardFooter>
-              <Button onClick={handleSave} disabled={saving}>
-                {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                Save Changes
-              </Button>
-            </CardFooter>
           </Card>
         </TabsContent>
 
-        <TabsContent value="advanced" className="space-y-6">
+        <TabsContent value="system">
           <Card>
             <CardHeader>
-              <CardTitle>Advanced Settings</CardTitle>
-              <CardDescription>Configure advanced system settings.</CardDescription>
+              <CardTitle>System Administration</CardTitle>
+              <CardDescription>Advanced system configuration options</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="documentVerificationMode">Document Verification Mode</Label>
-                <Select
-                  value={settings.documentVerificationMode}
-                  onValueChange={(value) => handleChange("documentVerificationMode", value)}
-                >
-                  <SelectTrigger id="documentVerificationMode">
-                    <SelectValue placeholder="Select verification mode" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="manual">Manual</SelectItem>
-                    <SelectItem value="automatic">Automatic</SelectItem>
-                    <SelectItem value="hybrid">Hybrid</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="systemDateFormat">Date Format</Label>
-                <Select
-                  value={settings.systemDateFormat}
-                  onValueChange={(value) => handleChange("systemDateFormat", value)}
-                >
-                  <SelectTrigger id="systemDateFormat">
-                    <SelectValue placeholder="Select date format" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="DD/MM/YYYY">DD/MM/YYYY</SelectItem>
-                    <SelectItem value="MM/DD/YYYY">MM/DD/YYYY</SelectItem>
-                    <SelectItem value="YYYY-MM-DD">YYYY-MM-DD</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="systemTimeFormat">Time Format</Label>
-                <Select
-                  value={settings.systemTimeFormat}
-                  onValueChange={(value) => handleChange("systemTimeFormat", value)}
-                >
-                  <SelectTrigger id="systemTimeFormat">
-                    <SelectValue placeholder="Select time format" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="HH:mm">24-hour (HH:mm)</SelectItem>
-                    <SelectItem value="hh:mm A">12-hour (hh:mm AM/PM)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="border-t pt-4 mt-4">
-                <h3 className="text-lg font-medium mb-2">Database Migrations</h3>
-                <p className="text-sm text-muted-foreground mb-4">Update database tables to support new features.</p>
-                <MigratePendingTableButton />
+              <div className="grid gap-4 md:grid-cols-2">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-base">Admin System Setup</CardTitle>
+                    <CardDescription>Set up navigation and page information</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <SetupAdminSystemButton />
+                  </CardContent>
+                </Card>
 
-                <div className="mt-4 pt-4 border-t">
-                  <RemoveNameColumnButton />
-
-                  <Separator />
-
-                  <RearrangeColumnsButton />
-
-                  <Separator />
-                </div>
-              </div>
-
-              <div className="border-t pt-4 mt-4">
-                <h3 className="text-lg font-medium mb-2">Database Cleanup</h3>
-                <p className="text-sm text-muted-foreground mb-4">
-                  Remove deprecated or unused database tables from the system.
-                </p>
-                <HelpCleanupButton />
+                {/* Other system admin cards */}
               </div>
             </CardContent>
-            <CardFooter>
-              <Button onClick={handleSave} disabled={saving}>
-                {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                Save Changes
-              </Button>
-            </CardFooter>
           </Card>
         </TabsContent>
       </Tabs>

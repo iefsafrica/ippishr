@@ -1,7 +1,7 @@
 "use client"
 
 import { usePathname } from "next/navigation"
-import type React from "react"
+import type { ReactNode } from "react"
 import { AuthProvider } from "@/lib/auth-context"
 import { AdminSidebar } from "./components/admin-sidebar"
 import { AdminHeader } from "./components/admin-header"
@@ -9,12 +9,12 @@ import { Suspense } from "react"
 import AdminLoading from "./loading"
 import GlobalPatch from "./global-patch"
 import { Toaster } from "@/components/ui/toaster"
-import Head from "next/head"
+import { MobileProvider } from "@/hooks/use-mobile"
 
 export default function AdminLayout({
   children,
 }: {
-  children: React.ReactNode
+  children: ReactNode
 }) {
   const pathname = usePathname()
 
@@ -26,10 +26,6 @@ export default function AdminLayout({
   if (isAuthPage) {
     return (
       <>
-        <Head>
-          <link rel="icon" href="/favicon.ico" sizes="any" />
-          <link rel="apple-touch-icon" href="/apple-icon.png" />
-        </Head>
         <GlobalPatch />
         {children}
         <Toaster />
@@ -40,23 +36,21 @@ export default function AdminLayout({
   // Otherwise, render the full admin layout with sidebar
   return (
     <AuthProvider>
-      <Head>
-        <link rel="icon" href="/favicon.ico" sizes="any" />
-        <link rel="apple-touch-icon" href="/apple-icon.png" />
-      </Head>
-      <div className="min-h-screen bg-gray-50 flex">
-        {/* Apply global patches to fix initialization errors */}
-        <GlobalPatch />
+      <MobileProvider>
+        <div className="min-h-screen bg-gray-50 flex flex-col md:flex-row">
+          {/* Apply global patches to fix initialization errors */}
+          <GlobalPatch />
 
-        <AdminSidebar />
-        <div className="flex-1 flex flex-col">
-          <AdminHeader />
-          <main className="flex-1 p-6 overflow-y-auto">
-            <Suspense fallback={<AdminLoading />}>{children}</Suspense>
-          </main>
+          <AdminSidebar />
+          <div className="flex-1 flex flex-col transition-all duration-300">
+            <AdminHeader />
+            <main className="flex-1 p-3 sm:p-4 md:p-6 overflow-y-auto">
+              <Suspense fallback={<AdminLoading />}>{children}</Suspense>
+            </main>
+          </div>
         </div>
-      </div>
-      <Toaster />
+        <Toaster />
+      </MobileProvider>
     </AuthProvider>
   )
 }
