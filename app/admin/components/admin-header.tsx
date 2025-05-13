@@ -2,8 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { usePathname } from "next/navigation"
-import Image from "next/image"
-import { Menu, Search, User, Settings, LogOut, ChevronDown, X } from "lucide-react"
+import { Menu, Search, User, Settings, LogOut, ChevronDown } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -18,15 +17,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { NotificationsDropdown } from "./notifications-dropdown"
 import { useMobile } from "@/hooks/use-mobile"
 import { useAuth } from "@/lib/auth-context"
+import Image from "next/image"
 
 // Import the user profile components
 import UserProfile from "./user-profile"
 import ChangePassword from "./change-password"
-
-interface PageInfo {
-  title: string
-  description?: string
-}
 
 export function AdminHeader() {
   const pathname = usePathname() || ""
@@ -34,9 +29,6 @@ export function AdminHeader() {
   const [showSearch, setShowSearch] = useState(false)
   const { user, logout } = useAuth()
   const [scrolled, setScrolled] = useState(false)
-  const [searchTerm, setSearchTerm] = useState("")
-  const [pageInfo, setPageInfo] = useState<PageInfo>({ title: "Dashboard" })
-  const [loading, setLoading] = useState(true)
 
   // Monitor scroll position to add shadow on scroll
   useEffect(() => {
@@ -46,31 +38,6 @@ export function AdminHeader() {
     window.addEventListener("scroll", handleScroll)
     return () => window.removeEventListener("scroll", handleScroll)
   }, [])
-
-  // Fetch page info from the backend
-  useEffect(() => {
-    const fetchPageInfo = async () => {
-      try {
-        setLoading(true)
-        const response = await fetch(`/api/admin/page-info?path=${encodeURIComponent(pathname)}`)
-
-        if (!response.ok) {
-          throw new Error("Failed to fetch page info")
-        }
-
-        const data = await response.json()
-        setPageInfo(data)
-      } catch (error) {
-        console.error("Error fetching page info:", error)
-        // Fallback to default page title based on pathname
-        setPageInfo({ title: getDefaultPageTitle(pathname) })
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    fetchPageInfo()
-  }, [pathname])
 
   // State for dialogs
   const [showProfileDialog, setShowProfileDialog] = useState(false)
@@ -87,26 +54,22 @@ export function AdminHeader() {
       .substring(0, 2)
   }
 
-  // Get default page title based on pathname
-  const getDefaultPageTitle = (path: string) => {
-    if (path === "/admin") return "Dashboard"
-    if (path === "/admin/employees") return "Employees"
-    if (path === "/admin/pending") return "Pending Registrations"
-    if (path === "/admin/documents") return "Documents"
-    if (path === "/admin/reports") return "Reports"
-    if (path === "/admin/settings") return "Settings"
-    if (path === "/admin/backup") return "Backup & Restore"
-    if (path === "/admin/import") return "Import Data"
-    if (path === "/admin/help") return "Help & Support"
-    if (path.startsWith("/admin/hr-reports")) return "HR Reports"
-    if (path.startsWith("/admin/core-hr")) return "Core HR"
-    if (path.startsWith("/admin/performance")) return "Performance"
-    if (path.startsWith("/admin/timesheets")) return "Timesheets"
-
-    // Extract the last part of the path and capitalize it
-    const segments = path.split("/")
-    const lastSegment = segments[segments.length - 1]
-    return lastSegment.charAt(0).toUpperCase() + lastSegment.slice(1).replace(/-/g, " ")
+  // Get page title based on pathname
+  const getPageTitle = () => {
+    if (pathname === "/admin") return "Dashboard"
+    if (pathname === "/admin/employees") return "Employees"
+    if (pathname === "/admin/pending") return "Pending Registrations"
+    if (pathname === "/admin/documents") return "Documents"
+    if (pathname === "/admin/reports") return "Reports"
+    if (pathname === "/admin/settings") return "Settings"
+    if (pathname === "/admin/backup") return "Backup & Restore"
+    if (pathname === "/admin/import") return "Import Data"
+    if (pathname === "/admin/help") return "Help & Support"
+    if (pathname.startsWith("/admin/hr-reports")) return "HR Reports"
+    if (pathname.startsWith("/admin/core-hr")) return "Core HR"
+    if (pathname.startsWith("/admin/performance")) return "Performance"
+    if (pathname.startsWith("/admin/timesheets")) return "Timesheets"
+    return "Admin Dashboard"
   }
 
   return (
@@ -115,66 +78,45 @@ export function AdminHeader() {
         scrolled ? "border-b border-gray-200 shadow-sm" : "border-b border-gray-100"
       }`}
     >
-      <div className="px-3 sm:px-4 lg:px-6 flex h-16 items-center justify-between">
-        <div className="flex items-center gap-2 sm:gap-3">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="text-gray-500 hover:text-[#008751] hover:bg-[#008751]/5"
-            onClick={toggleSidebar}
-          >
-            <Menu className="h-5 w-5" />
-            <span className="sr-only">Toggle sidebar</span>
-          </Button>
-          <div className="relative h-8 w-8 overflow-hidden rounded-full bg-[#008751] flex items-center justify-center">
+      <div className="px-4 sm:px-6 lg:px-8 flex h-16 items-center justify-between">
+        <div className="flex items-center gap-3">
+          {isMobile && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="mr-1 text-gray-500 hover:text-[#008751] hover:bg-[#008751]/5"
+              onClick={toggleSidebar}
+            >
+              <Menu className="h-5 w-5" />
+              <span className="sr-only">Toggle sidebar</span>
+            </Button>
+          )}
+          <div className="relative h-9 w-9 overflow-hidden rounded-full bg-[#008751] flex items-center justify-center">
             <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" fill className="object-contain" />
           </div>
           <div className="flex flex-col">
-            {loading ? (
-              <>
-                <div className="h-5 w-32 bg-gray-100 animate-pulse rounded"></div>
-                <div className="h-3 w-48 bg-gray-50 animate-pulse rounded mt-1 hidden sm:block"></div>
-              </>
-            ) : (
-              <>
-                <h1 className="text-base sm:text-lg font-bold text-gray-900 leading-tight">{pageInfo.title}</h1>
-                <p className="text-xs text-gray-500 hidden sm:block">
-                  {pageInfo.description || "Integrated Personnel and Payroll Information System"}
-                </p>
-              </>
-            )}
+            <h1 className="text-lg font-bold text-gray-900 leading-tight">{getPageTitle()}</h1>
+            <p className="text-xs text-gray-500 hidden sm:block">Integrated Personnel and Payroll Information System</p>
           </div>
         </div>
-        <div className="flex items-center gap-1 sm:gap-3">
+        <div className="flex items-center gap-3">
           {showSearch ? (
-            <div className="absolute inset-0 z-40 flex items-center px-3 sm:px-4 lg:px-6 bg-white h-16">
-              <div className="relative flex-1">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500" />
-                <Input
-                  type="search"
-                  placeholder="Search..."
-                  className="w-full bg-gray-50 border-gray-200 pl-8 focus-visible:ring-[#008751] text-gray-900 rounded-full"
-                  autoFocus
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setShowSearch(false)}
-                className="ml-2 text-gray-500 hover:text-[#008751] hover:bg-[#008751]/5"
-              >
-                <X className="h-5 w-5" />
-                <span className="sr-only">Close search</span>
-              </Button>
+            <div className="relative w-64">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500" />
+              <Input
+                type="search"
+                placeholder="Search..."
+                className="w-full bg-gray-50 border-gray-200 pl-8 focus-visible:ring-[#008751] text-gray-900 rounded-full"
+                autoFocus
+                onBlur={() => setShowSearch(false)}
+              />
             </div>
           ) : (
             <Button
               variant="ghost"
               size="icon"
               onClick={() => setShowSearch(true)}
-              className="text-gray-500 hover:text-[#008751] hover:bg-[#008751]/5"
+              className="text-gray-500 hover:text-[#008751] hover:bg-[#008751]/5 rounded-full"
             >
               <Search className="h-5 w-5" />
               <span className="sr-only">Search</span>
@@ -185,10 +127,7 @@ export function AdminHeader() {
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                className="rounded-full flex items-center gap-2 px-1 sm:px-2 hover:bg-[#008751]/5"
-              >
+              <Button variant="ghost" className="rounded-full flex items-center gap-2 px-2 hover:bg-[#008751]/5">
                 <Avatar className="h-8 w-8 border-2 border-[#008751]/10">
                   <AvatarImage
                     src={`https://ui-avatars.com/api/?name=${user?.name || "User"}&background=008751&color=fff`}
