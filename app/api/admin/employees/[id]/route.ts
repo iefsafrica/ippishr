@@ -1,14 +1,21 @@
 import { NextResponse } from "next/server"
 import { neon } from "@neondatabase/serverless"
+import { auth } from "@/lib/auth"
 
 export async function GET(request: Request, { params }: { params: { id: string } }) {
   try {
+    // Check authentication
+    const session = await auth()
+    if (!session || !session.user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
     const id = params.id
     const sql = neon(process.env.DATABASE_URL!)
 
     // Get employee details
     const result = await sql`
-      SELECT * FROM employees WHERE id = ${id}
+      SELECT * FROM employees WHERE employee_id = ${id} OR id::text = ${id}
     `
 
     if (result.length === 0) {
@@ -20,9 +27,44 @@ export async function GET(request: Request, { params }: { params: { id: string }
       )
     }
 
+    // Get employee documents if they exist
+    let documents = []
+    try {
+      documents = await sql`
+        SELECT * FROM employee_documents WHERE employee_id = ${result[0].employee_id}
+      `
+    } catch (error) {
+      console.log("Employee documents table may not exist yet")
+    }
+
+    // Get employee education if it exists
+    let education = []
+    try {
+      education = await sql`
+        SELECT * FROM employee_education WHERE employee_id = ${result[0].employee_id}
+      `
+    } catch (error) {
+      console.log("Employee education table may not exist yet")
+    }
+
+    // Get employee work history if it exists
+    let workHistory = []
+    try {
+      workHistory = await sql`
+        SELECT * FROM employee_work_history WHERE employee_id = ${result[0].employee_id}
+      `
+    } catch (error) {
+      console.log("Employee work history table may not exist yet")
+    }
+
     return NextResponse.json({
       success: true,
-      data: result[0],
+      data: {
+        ...result[0],
+        documents,
+        education,
+        workHistory,
+      },
     })
   } catch (error) {
     console.error("Get employee error:", error)
@@ -38,13 +80,19 @@ export async function GET(request: Request, { params }: { params: { id: string }
 
 export async function PUT(request: Request, { params }: { params: { id: string } }) {
   try {
+    // Check authentication
+    const session = await auth()
+    if (!session || !session.user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
     const id = params.id
     const data = await request.json()
     const sql = neon(process.env.DATABASE_URL!)
 
     // Check if employee exists
     const checkResult = await sql`
-      SELECT id FROM employees WHERE id = ${id}
+      SELECT employee_id FROM employees WHERE employee_id = ${id} OR id::text = ${id}
     `
 
     if (checkResult.length === 0) {
@@ -55,6 +103,8 @@ export async function PUT(request: Request, { params }: { params: { id: string }
         { status: 404 },
       )
     }
+
+    const employeeId = checkResult[0].employee_id
 
     // If we're just updating the status
     if (Object.keys(data).length === 1 && data.status) {
@@ -76,8 +126,8 @@ export async function PUT(request: Request, { params }: { params: { id: string }
         SET 
           status = ${status},
           updated_at = CURRENT_TIMESTAMP
-        WHERE id = ${id}
-        RETURNING id, name, email, department, position, status, join_date
+        WHERE employee_id = ${employeeId}
+        RETURNING id, employee_id, name, email, department, position, status, join_date
       `
 
       // Add to history
@@ -89,10 +139,10 @@ export async function PUT(request: Request, { params }: { params: { id: string }
           performed_by
         )
         VALUES (
-          ${id}, 
+          ${employeeId}, 
           'status_updated', 
           ${`Employee status updated to ${status}`}, 
-          'Admin'
+          ${session.user.email || "Admin"}
         )
       `
 
@@ -103,7 +153,18 @@ export async function PUT(request: Request, { params }: { params: { id: string }
     }
     // Full update
     else {
-      const { name, email, department, position, status } = data
+      const {
+        name,
+        email,
+        department,
+        position,
+        status,
+        phone_number,
+        address,
+        date_of_birth,
+        gender,
+        marital_status,
+      } = data
 
       // Validate required fields
       if (!name || !email || !department || !position || !status) {
@@ -124,9 +185,14 @@ export async function PUT(request: Request, { params }: { params: { id: string }
           department = ${department},
           position = ${position},
           status = ${status},
+          phone_number = ${phone_number || null},
+          address = ${address || null},
+          date_of_birth = ${date_of_birth || null},
+          gender = ${gender || null},
+          marital_status = ${marital_status || null},
           updated_at = CURRENT_TIMESTAMP
-        WHERE id = ${id}
-        RETURNING id, name, email, department, position, status, join_date
+        WHERE employee_id = ${employeeId}
+        RETURNING id, employee_id, name, email, department, position, status, join_date
       `
 
       // Add to history
@@ -138,10 +204,10 @@ export async function PUT(request: Request, { params }: { params: { id: string }
           performed_by
         )
         VALUES (
-          ${id}, 
+          ${employeeId}, 
           'updated', 
           'Employee information updated', 
-          'Admin'
+          ${session.user.email || "Admin"}
         )
       `
 
@@ -164,12 +230,18 @@ export async function PUT(request: Request, { params }: { params: { id: string }
 
 export async function DELETE(request: Request, { params }: { params: { id: string } }) {
   try {
+    // Check authentication
+    const session = await auth()
+    if (!session || !session.user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
     const id = params.id
     const sql = neon(process.env.DATABASE_URL!)
 
     // Check if employee exists
     const checkResult = await sql`
-      SELECT id FROM employees WHERE id = ${id}
+      SELECT employee_id FROM employees WHERE employee_id = ${id} OR id::text = ${id}
     `
 
     if (checkResult.length === 0) {
@@ -181,11 +253,13 @@ export async function DELETE(request: Request, { params }: { params: { id: strin
       )
     }
 
+    const employeeId = checkResult[0].employee_id
+
     // Soft delete employee (mark as deleted)
     await sql`
       UPDATE employees
       SET status = 'deleted', updated_at = CURRENT_TIMESTAMP
-      WHERE id = ${id}
+      WHERE employee_id = ${employeeId}
     `
 
     // Add to history
@@ -197,10 +271,10 @@ export async function DELETE(request: Request, { params }: { params: { id: strin
         performed_by
       )
       VALUES (
-        ${id}, 
+        ${employeeId}, 
         'deleted', 
         'Employee deleted', 
-        'Admin'
+        ${session.user.email || "Admin"}
       )
     `
 
