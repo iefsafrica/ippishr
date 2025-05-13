@@ -19,7 +19,7 @@ const nextConfig = {
   },
   // Use valid experimental options
   experimental: {
-    serverComponentsExternalPackages: ['pg'],
+    serverExternalPackages: ['pg'],
   },
   webpack: (config) => {
     // Provide fallbacks for node modules used on the client

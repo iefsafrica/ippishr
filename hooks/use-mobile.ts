@@ -1,8 +1,7 @@
 "use client"
 
-import type React from "react"
-
 import { createContext, useContext, useState, useEffect } from "react"
+import type { ReactNode } from "react"
 
 interface MobileContextType {
   isMobile: boolean
@@ -20,7 +19,7 @@ const MobileContext = createContext<MobileContextType>({
   closeSidebar: () => {},
 })
 
-export function MobileProvider({ children }: { children: React.ReactNode }) {
+export function MobileProvider({ children }: { children: ReactNode }) {
   const [isMobile, setIsMobile] = useState(false)
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
 
@@ -54,7 +53,15 @@ export function MobileProvider({ children }: { children: React.ReactNode }) {
   const closeSidebar = () => setIsSidebarOpen(false)
 
   return (
-    <MobileContext.Provider value={{ isMobile, isSidebarOpen, toggleSidebar, openSidebar, closeSidebar }}>
+    <MobileContext.Provider
+      value={{
+        isMobile,
+        isSidebarOpen,
+        toggleSidebar,
+        openSidebar,
+        closeSidebar,
+      }}
+    >
       {children}
     </MobileContext.Provider>
   )
