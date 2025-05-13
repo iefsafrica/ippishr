@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { neon } from "@neondatabase/serverless"
-import { auth } from "@/lib/auth"
+import { auth } from "@/lib/server-auth"
 
 // Helper function to check if a table exists
 async function tableExists(tableName: string) {

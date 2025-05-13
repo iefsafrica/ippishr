@@ -1,24 +1,11 @@
-import { NextResponse } from "next/server"
-import { pool } from "@/lib/db-connection"
-import { withAuth } from "@/middleware/auth-middleware"
+import { type NextRequest, NextResponse } from "next/server"
+import { serverLogout } from "@/lib/server-auth"
 
-async function handler(request: Request, user: any) {
+export async function POST(request: NextRequest) {
   try {
-    // Log the logout activity
-    await pool.query("INSERT INTO activities (user_id, action, details) VALUES ($1, $2, $3)", [
-      user.id,
-      "LOGOUT",
-      "Admin user logged out",
-    ])
-
-    return NextResponse.json({
-      success: true,
-      message: "Logged out successfully",
-    })
+    return serverLogout()
   } catch (error) {
     console.error("Logout error:", error)
-    return NextResponse.json({ error: "An error occurred during logout" }, { status: 500 })
+    return NextResponse.json({ success: false, message: "An error occurred during logout" }, { status: 500 })
   }
 }
-
-export const POST = withAuth(handler)
