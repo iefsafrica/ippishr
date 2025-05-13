@@ -32,15 +32,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Checkbox } from "@/components/ui/checkbox"
-import { ScrollArea } from "@/components/ui/scroll-area"
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination"
 
 // Mock data for file manager
 const mockFiles = [
@@ -151,9 +142,6 @@ export function FileManagerDashboard() {
   const [selectedTab, setSelectedTab] = useState("all")
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false)
   const [isNewFolderDialogOpen, setIsNewFolderDialogOpen] = useState(false)
-  const [currentPage, setCurrentPage] = useState(1)
-  const [showSearch, setShowSearch] = useState(false)
-  const itemsPerPage = 5
 
   // Filter files based on search term and selected tab
   const filteredFiles = mockFiles.filter((file) => {
@@ -162,37 +150,30 @@ export function FileManagerDashboard() {
     return matchesSearch && matchesTab
   })
 
-  // Paginate files
-  const indexOfLastFile = currentPage * itemsPerPage
-  const indexOfFirstFile = indexOfLastFile - itemsPerPage
-  const currentFiles = filteredFiles.slice(indexOfFirstFile, indexOfLastFile)
-  const totalPages = Math.ceil(filteredFiles.length / itemsPerPage)
-
   // Calculate storage usage percentage
   const storageUsagePercentage = (storageData.used / storageData.total) * 100
 
   return (
-    <div className="p-4 md:p-6 space-y-4 md:space-y-6">
+    <div className="p-6 space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-xl md:text-2xl font-bold tracking-tight">File Manager</h1>
-          <p className="text-sm text-muted-foreground">Manage and organize all your files in one place</p>
+          <h1 className="text-2xl font-bold tracking-tight">File Manager</h1>
+          <p className="text-muted-foreground">Manage and organize all your files in one place</p>
         </div>
-        <div className="flex items-center gap-2 w-full md:w-auto">
+        <div className="flex items-center gap-2">
           <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
             <DialogTrigger asChild>
-              <Button className="bg-[#008751] hover:bg-[#00724a] w-full md:w-auto">
+              <Button className="bg-[#008751] hover:bg-[#00724a]">
                 <Upload className="mr-2 h-4 w-4" />
-                <span className="hidden md:inline">Upload Files</span>
-                <span className="inline md:hidden">Upload</span>
+                Upload Files
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-md">
+            <DialogContent>
               <DialogHeader>
                 <DialogTitle>Upload Files</DialogTitle>
               </DialogHeader>
               <div className="grid gap-4 py-4">
-                <div className="border-2 border-dashed rounded-lg p-6 md:p-12 text-center">
+                <div className="border-2 border-dashed rounded-lg p-12 text-center">
                   <Upload className="h-8 w-8 mx-auto text-gray-400" />
                   <p className="mt-2 text-sm text-gray-600">Drag and drop files here, or click to browse</p>
                   <Input type="file" multiple className="hidden" id="file-upload" onChange={() => {}} />
@@ -230,13 +211,12 @@ export function FileManagerDashboard() {
 
           <Dialog open={isNewFolderDialogOpen} onOpenChange={setIsNewFolderDialogOpen}>
             <DialogTrigger asChild>
-              <Button variant="outline" className="w-full md:w-auto">
+              <Button variant="outline">
                 <FolderPlus className="mr-2 h-4 w-4" />
-                <span className="hidden md:inline">New Folder</span>
-                <span className="inline md:hidden">Folder</span>
+                New Folder
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-md">
+            <DialogContent>
               <DialogHeader>
                 <DialogTitle>Create New Folder</DialogTitle>
               </DialogHeader>
@@ -272,10 +252,10 @@ export function FileManagerDashboard() {
       </div>
 
       {/* Storage Overview Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base md:text-lg">Storage Usage</CardTitle>
+            <CardTitle className="text-lg">Storage Usage</CardTitle>
             <CardDescription>
               {storageData.used} GB of {storageData.total} GB used
             </CardDescription>
@@ -292,7 +272,7 @@ export function FileManagerDashboard() {
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base md:text-lg">Storage by Category</CardTitle>
+            <CardTitle className="text-lg">Storage by Category</CardTitle>
             <CardDescription>Breakdown of storage usage</CardDescription>
           </CardHeader>
           <CardContent>
@@ -310,9 +290,9 @@ export function FileManagerDashboard() {
           </CardContent>
         </Card>
 
-        <Card className="sm:col-span-2 lg:col-span-1">
+        <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base md:text-lg">Quick Actions</CardTitle>
+            <CardTitle className="text-lg">Quick Actions</CardTitle>
             <CardDescription>Common file operations</CardDescription>
           </CardHeader>
           <CardContent>
@@ -339,37 +319,11 @@ export function FileManagerDashboard() {
       </div>
 
       {/* File Browser */}
-      <div className="mt-4 md:mt-8">
+      <div className="mt-8">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
-          <h2 className="text-lg md:text-xl font-semibold">Files & Folders</h2>
+          <h2 className="text-xl font-semibold">Files & Folders</h2>
           <div className="flex items-center gap-2 w-full md:w-auto">
-            {showSearch ? (
-              <div className="relative flex-1 md:w-64">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  type="search"
-                  placeholder="Search files..."
-                  className="pl-8"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  autoFocus
-                  onBlur={() => {
-                    if (searchTerm === "") setShowSearch(false)
-                  }}
-                />
-              </div>
-            ) : (
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setShowSearch(true)}
-                className="md:hidden text-gray-500 hover:text-[#008751] hover:bg-[#008751]/5 rounded-full"
-              >
-                <Search className="h-5 w-5" />
-                <span className="sr-only">Search</span>
-              </Button>
-            )}
-            <div className="hidden md:block relative w-64">
+            <div className="relative flex-1 md:w-64">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
                 type="search"
@@ -394,7 +348,7 @@ export function FileManagerDashboard() {
             </DropdownMenu>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="hidden md:flex">
+                <Button variant="outline" size="sm">
                   <FileOutput className="mr-2 h-4 w-4" />
                   Export
                 </Button>
@@ -417,149 +371,98 @@ export function FileManagerDashboard() {
           </div>
         </div>
 
-        <Tabs defaultValue="all" onValueChange={setSelectedTab} className="w-full">
-          <ScrollArea className="w-full">
-            <TabsList className="mb-4 flex h-auto">
-              <TabsTrigger value="all">All Files</TabsTrigger>
-              <TabsTrigger value="Documents">Documents</TabsTrigger>
-              <TabsTrigger value="Images">Images</TabsTrigger>
-              <TabsTrigger value="Spreadsheets">Spreadsheets</TabsTrigger>
-              <TabsTrigger value="Archives">Archives</TabsTrigger>
-              <TabsTrigger value="Presentations">Presentations</TabsTrigger>
-            </TabsList>
-          </ScrollArea>
+        <Tabs defaultValue="all" onValueChange={setSelectedTab}>
+          <TabsList className="mb-4">
+            <TabsTrigger value="all">All Files</TabsTrigger>
+            <TabsTrigger value="Documents">Documents</TabsTrigger>
+            <TabsTrigger value="Images">Images</TabsTrigger>
+            <TabsTrigger value="Spreadsheets">Spreadsheets</TabsTrigger>
+            <TabsTrigger value="Archives">Archives</TabsTrigger>
+            <TabsTrigger value="Presentations">Presentations</TabsTrigger>
+          </TabsList>
 
           <TabsContent value={selectedTab} className="mt-0">
-            <div className="border rounded-md overflow-hidden">
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
+            <div className="border rounded-md">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-[40px]">
+                      <Checkbox />
+                    </TableHead>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Size</TableHead>
+                    <TableHead>Modified</TableHead>
+                    <TableHead>Owner</TableHead>
+                    <TableHead>Shared</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filteredFiles.length === 0 ? (
                     <TableRow>
-                      <TableHead className="w-[40px]">
-                        <Checkbox />
-                      </TableHead>
-                      <TableHead>Name</TableHead>
-                      <TableHead className="hidden md:table-cell">Size</TableHead>
-                      <TableHead className="hidden md:table-cell">Modified</TableHead>
-                      <TableHead className="hidden lg:table-cell">Owner</TableHead>
-                      <TableHead className="hidden lg:table-cell">Shared</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                      <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
+                        No files found. Try adjusting your search or filters.
+                      </TableCell>
                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {currentFiles.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
-                          No files found. Try adjusting your search or filters.
+                  ) : (
+                    filteredFiles.map((file) => (
+                      <TableRow key={file.id}>
+                        <TableCell>
+                          <Checkbox />
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            {file.icon}
+                            <span>{file.name}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell>{file.size}</TableCell>
+                        <TableCell>{file.modified}</TableCell>
+                        <TableCell>{file.owner}</TableCell>
+                        <TableCell>
+                          {file.shared ? (
+                            <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                              Shared
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline" className="bg-gray-50 text-gray-700 border-gray-200">
+                              Private
+                            </Badge>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon">
+                                <MoreVertical className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem>
+                                <Eye className="mr-2 h-4 w-4" />
+                                View
+                              </DropdownMenuItem>
+                              <DropdownMenuItem>
+                                <Download className="mr-2 h-4 w-4" />
+                                Download
+                              </DropdownMenuItem>
+                              <DropdownMenuItem>
+                                <Edit className="mr-2 h-4 w-4" />
+                                Rename
+                              </DropdownMenuItem>
+                              <DropdownMenuItem>
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                Delete
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </TableCell>
                       </TableRow>
-                    ) : (
-                      currentFiles.map((file) => (
-                        <TableRow key={file.id}>
-                          <TableCell>
-                            <Checkbox />
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-2">
-                              {file.icon}
-                              <span className="truncate max-w-[150px] md:max-w-none">{file.name}</span>
-                            </div>
-                          </TableCell>
-                          <TableCell className="hidden md:table-cell">{file.size}</TableCell>
-                          <TableCell className="hidden md:table-cell">{file.modified}</TableCell>
-                          <TableCell className="hidden lg:table-cell">{file.owner}</TableCell>
-                          <TableCell className="hidden lg:table-cell">
-                            {file.shared ? (
-                              <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
-                                Shared
-                              </Badge>
-                            ) : (
-                              <Badge variant="outline" className="bg-gray-50 text-gray-700 border-gray-200">
-                                Private
-                              </Badge>
-                            )}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon">
-                                  <MoreVertical className="h-4 w-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuItem>
-                                  <Eye className="mr-2 h-4 w-4" />
-                                  View
-                                </DropdownMenuItem>
-                                <DropdownMenuItem>
-                                  <Download className="mr-2 h-4 w-4" />
-                                  Download
-                                </DropdownMenuItem>
-                                <DropdownMenuItem>
-                                  <Edit className="mr-2 h-4 w-4" />
-                                  Rename
-                                </DropdownMenuItem>
-                                <DropdownMenuItem>
-                                  <Trash2 className="mr-2 h-4 w-4" />
-                                  Delete
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
             </div>
-
-            {/* Pagination */}
-            {filteredFiles.length > itemsPerPage && (
-              <Pagination className="mt-4">
-                <PaginationContent>
-                  <PaginationItem>
-                    <PaginationPrevious
-                      href="#"
-                      onClick={(e) => {
-                        e.preventDefault()
-                        if (currentPage > 1) setCurrentPage(currentPage - 1)
-                      }}
-                      className={currentPage === 1 ? "pointer-events-none opacity-50" : ""}
-                    />
-                  </PaginationItem>
-                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                    <PaginationItem key={page} className="hidden md:inline-block">
-                      <PaginationLink
-                        href="#"
-                        onClick={(e) => {
-                          e.preventDefault()
-                          setCurrentPage(page)
-                        }}
-                        isActive={currentPage === page}
-                      >
-                        {page}
-                      </PaginationLink>
-                    </PaginationItem>
-                  ))}
-                  <PaginationItem className="md:hidden">
-                    <span className="px-4 py-2 text-sm">
-                      Page {currentPage} of {totalPages}
-                    </span>
-                  </PaginationItem>
-                  <PaginationItem>
-                    <PaginationNext
-                      href="#"
-                      onClick={(e) => {
-                        e.preventDefault()
-                        if (currentPage < totalPages) setCurrentPage(currentPage + 1)
-                      }}
-                      className={currentPage === totalPages ? "pointer-events-none opacity-50" : ""}
-                    />
-                  </PaginationItem>
-                </PaginationContent>
-              </Pagination>
-            )}
           </TabsContent>
         </Tabs>
       </div>

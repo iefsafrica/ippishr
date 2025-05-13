@@ -19,45 +19,34 @@ const nextConfig = {
   },
   // Use valid experimental options
   experimental: {
-    serverExternalPackages: ['pg'],
+    serverComponentsExternalPackages: ['pg'],
   },
-  webpack: (config, { isServer }) => {
+  webpack: (config) => {
     // Provide fallbacks for node modules used on the client
-    if (!isServer) {
-      config.resolve.fallback = {
-        ...config.resolve.fallback,
-        fs: false,
-        net: false,
-        tls: false,
-        crypto: false,
-        os: false,
-        path: false,
-        stream: false,
-        zlib: false,
-        http: false,
-        https: false,
-        util: false,
-        url: false,
-        assert: false,
-        buffer: false,
-        querystring: false,
-        events: false,
-        child_process: false,
-        worker_threads: false,
-        process: false,
-      };
-    }
-    
-    // Fix for webpack 5 issues with Next.js
-    config.infrastructureLogging = {
-      level: 'error',
+    config.resolve.fallback = {
+      ...config.resolve.fallback,
+      fs: false,
+      net: false,
+      tls: false,
+      crypto: false,
+      os: false,
+      path: false,
+      stream: false,
+      zlib: false,
+      http: false,
+      https: false,
+      util: false,
+      url: false,
+      assert: false,
+      buffer: false,
+      querystring: false,
+      events: false,
+      child_process: false,
+      worker_threads: false,
+      process: false,
     };
     
-    // Optimize bundle size
-    config.optimization = {
-      ...config.optimization,
-      moduleIds: 'deterministic',
-    };
+    // Remove service worker plugin filtering as it's not needed
     
     return config;
   },
