@@ -1,4 +1,3 @@
-import type React from "react"
 import type { Metadata } from "next"
 import { Inter } from "next/font/google"
 import "./globals.css"
@@ -7,6 +6,8 @@ import ClientErrorHandler from "./client-error-handler"
 import Image from "next/image"
 import GlobalErrorHandler from "./global-error-handler"
 import Script from "next/script"
+import { MobileProvider } from "@/hooks/use-mobile"
+import type { ReactNode } from "react"
 
 // Optimize font loading with display swap
 const inter = Inter({
@@ -49,7 +50,7 @@ export const metadata: Metadata = {
 export default function RootLayout({
   children,
 }: {
-  children: React.ReactNode
+  children: ReactNode
 }) {
   return (
     <html lang="en" suppressHydrationWarning className={inter.variable}>
@@ -146,15 +147,26 @@ export default function RootLayout({
       </head>
       <body className={inter.className}>
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
-          <GlobalErrorHandler />
-          <ClientErrorHandler />
-          {children}
-          <footer className="bg-white border-t border-gray-200 py-4">
-            <div className="container mx-auto flex items-center justify-center">
-              <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" width={60} height={60} className="mr-3" priority />
-              <p className="text-sm text-gray-600">© {new Date().getFullYear()} IPPIS Nigeria. All rights reserved.</p>
-            </div>
-          </footer>
+          <MobileProvider>
+            <GlobalErrorHandler />
+            <ClientErrorHandler />
+            {children}
+            <footer className="bg-white border-t border-gray-200 py-4">
+              <div className="container mx-auto flex items-center justify-center">
+                <Image
+                  src="/images/ippis-logo.jpeg"
+                  alt="IPPIS Logo"
+                  width={60}
+                  height={60}
+                  className="mr-3"
+                  priority
+                />
+                <p className="text-sm text-gray-600">
+                  © {new Date().getFullYear()} IPPIS Nigeria. All rights reserved.
+                </p>
+              </div>
+            </footer>
+          </MobileProvider>
         </ThemeProvider>
       </body>
     </html>

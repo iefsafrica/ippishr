@@ -1,857 +1,350 @@
 "use client"
 
-import { useState, useEffect } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import Image from "next/image"
-import { cn } from "@/lib/utils"
+import { useMobile } from "@/hooks/use-mobile"
 import {
-  LayoutDashboard,
   Users,
-  UserCog,
-  Upload,
   FileText,
-  BarChart3,
   Settings,
   Database,
-  ChevronLeft,
+  Upload,
+  BarChart3,
   ChevronRight,
-  LogOut,
-  Shield,
-  Server,
-  ChevronDown,
-  ChevronUp,
-  Clock,
-  DollarSign,
-  TrendingUp,
-  Calendar,
-  FileBarChart,
-  UserPlus,
-  GraduationCap,
-  CalendarClock,
-  FolderKanban,
-  LifeBuoy,
-  Wallet,
-  Package,
-  FolderOpen,
+  Menu,
   X,
+  Calendar,
+  Award,
+  Clock,
+  Briefcase,
+  LineChart,
+  Building,
+  HelpCircle,
+  FileStack,
+  Wallet,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { Sheet, SheetContent } from "@/components/ui/sheet"
-import { useMobile } from "@/hooks/use-mobile"
-import { Badge } from "@/components/ui/badge"
-import { ScrollArea } from "@/components/ui/scroll-area"
+import { cn } from "@/lib/utils"
+import Image from "next/image"
+import { useState } from "react"
+
+// Define the sidebar navigation items
+const sidebarItems = [
+  {
+    title: "Dashboard",
+    href: "/admin",
+    icon: BarChart3,
+  },
+  {
+    title: "Employees",
+    href: "/admin/employees",
+    icon: Users,
+  },
+  {
+    title: "Pending",
+    href: "/admin/pending",
+    icon: Clock,
+  },
+  {
+    title: "Documents",
+    href: "/admin/documents",
+    icon: FileText,
+  },
+  {
+    title: "Reports",
+    href: "/admin/reports",
+    icon: BarChart3,
+  },
+  {
+    title: "HR Calendar",
+    href: "/admin/hr-calendar",
+    icon: Calendar,
+  },
+  {
+    title: "Core HR",
+    icon: Award,
+    submenu: [
+      { title: "Award", href: "/admin/core-hr/award" },
+      { title: "Travel", href: "/admin/core-hr/travel" },
+      { title: "Transfer", href: "/admin/core-hr/transfer" },
+      { title: "Promotion", href: "/admin/core-hr/promotion" },
+      { title: "Complaints", href: "/admin/core-hr/complaints" },
+      { title: "Warnings", href: "/admin/core-hr/warnings" },
+      { title: "Terminations", href: "/admin/core-hr/terminations" },
+    ],
+  },
+  {
+    title: "Performance",
+    icon: LineChart,
+    submenu: [
+      { title: "Goal Type", href: "/admin/performance/goal-type" },
+      { title: "Goal Tracking", href: "/admin/performance/goal-tracking" },
+      { title: "Indicator", href: "/admin/performance/indicator" },
+      { title: "Appraisal", href: "/admin/performance/appraisal" },
+    ],
+  },
+  {
+    title: "Timesheets",
+    icon: Clock,
+    submenu: [
+      { title: "Attendances", href: "/admin/timesheets/attendances" },
+      { title: "Date Wise", href: "/admin/timesheets/date-wise-attendances" },
+      { title: "Monthly", href: "/admin/timesheets/monthly-attendances" },
+      { title: "Update", href: "/admin/timesheets/update-attendances" },
+      { title: "Import", href: "/admin/timesheets/import-attendances" },
+      { title: "Office Shift", href: "/admin/timesheets/office-shift" },
+      { title: "Manage Holiday", href: "/admin/timesheets/manage-holiday" },
+      { title: "Manage Leaves", href: "/admin/timesheets/manage-leaves" },
+    ],
+  },
+  {
+    title: "Recruitment",
+    icon: Briefcase,
+    submenu: [
+      { title: "Job Post", href: "/admin/recruitment/job-post" },
+      { title: "CMS", href: "/admin/recruitment/cms" },
+      { title: "Job Candidates", href: "/admin/recruitment/job-candidates" },
+      { title: "Job Interview", href: "/admin/recruitment/job-interview" },
+    ],
+  },
+  {
+    title: "Training",
+    icon: Award,
+    submenu: [
+      { title: "Training List", href: "/admin/training/list" },
+      { title: "Training Type", href: "/admin/training/type" },
+      { title: "Trainers", href: "/admin/training/trainers" },
+    ],
+  },
+  {
+    title: "Events & Meetings",
+    icon: Calendar,
+    submenu: [
+      { title: "Events", href: "/admin/events-meetings/events" },
+      { title: "Meetings", href: "/admin/events-meetings/meetings" },
+    ],
+  },
+  {
+    title: "Payroll",
+    icon: Wallet,
+    submenu: [
+      { title: "New Payment", href: "/admin/payroll/new-payment" },
+      { title: "Payment History", href: "/admin/payroll/payment-history" },
+      { title: "Payslip", href: "/admin/payroll/payslip" },
+    ],
+  },
+  {
+    title: "Project Management",
+    icon: Briefcase,
+    submenu: [
+      { title: "Projects", href: "/admin/project-management/projects" },
+      { title: "Tasks", href: "/admin/project-management/tasks" },
+      { title: "Clients", href: "/admin/project-management/client" },
+      { title: "Invoice", href: "/admin/project-management/invoice" },
+      { title: "Tax Type", href: "/admin/project-management/tax-type" },
+    ],
+  },
+  {
+    title: "Support Tickets",
+    icon: HelpCircle,
+    submenu: [
+      { title: "All Tickets", href: "/admin/support-tickets/all-tickets" },
+      { title: "My Tickets", href: "/admin/support-tickets/my-tickets" },
+      { title: "Knowledge Base", href: "/admin/support-tickets/knowledge-base" },
+      { title: "Reports", href: "/admin/support-tickets/reports" },
+    ],
+  },
+  {
+    title: "Finance",
+    icon: Wallet,
+    submenu: [
+      { title: "Accounts List", href: "/admin/finance/accounts-list" },
+      { title: "Account Balances", href: "/admin/finance/account-balances" },
+      { title: "Payee", href: "/admin/finance/payee" },
+      { title: "Payer", href: "/admin/finance/payer" },
+      { title: "Deposit", href: "/admin/finance/deposit" },
+      { title: "Expense", href: "/admin/finance/expense" },
+    ],
+  },
+  {
+    title: "Assets",
+    icon: Building,
+    submenu: [
+      { title: "Assets", href: "/admin/assets/list" },
+      { title: "Category", href: "/admin/assets/category" },
+      { title: "Maintenance", href: "/admin/assets/maintenance" },
+    ],
+  },
+  {
+    title: "File Manager",
+    icon: FileStack,
+    submenu: [
+      { title: "Dashboard", href: "/admin/file-manager/dashboard" },
+      { title: "Official Documents", href: "/admin/file-manager/official-documents" },
+      { title: "Configuration", href: "/admin/file-manager/configuration" },
+    ],
+  },
+  {
+    title: "HR Reports",
+    href: "/admin/hr-reports",
+    icon: BarChart3,
+  },
+  {
+    title: "Backup",
+    href: "/admin/backup",
+    icon: Database,
+  },
+  {
+    title: "Import",
+    href: "/admin/import",
+    icon: Upload,
+  },
+  {
+    title: "Settings",
+    href: "/admin/settings",
+    icon: Settings,
+  },
+]
 
 export function AdminSidebar() {
   const pathname = usePathname()
-  const { isMobile, isSidebarOpen, toggleSidebar, closeSidebar } = useMobile()
-  const [coreHROpen, setCoreHROpen] = useState(false)
-  const [performanceOpen, setPerformanceOpen] = useState(false)
-  const [timesheetsOpen, setTimesheetsOpen] = useState(false)
-  const [hrReportsOpen, setHrReportsOpen] = useState(false)
-  const [recruitmentOpen, setRecruitmentOpen] = useState(false)
-  const [trainingOpen, setTrainingOpen] = useState(false)
-  const [eventsMeetingsOpen, setEventsMeetingsOpen] = useState(false)
-  const [projectManagementOpen, setProjectManagementOpen] = useState(false)
-  const [payrollOpen, setPayrollOpen] = useState(false)
-  const [financeOpen, setFinanceOpen] = useState(false)
-  const [assetsOpen, setAssetsOpen] = useState(false)
-  const [activeSection, setActiveSection] = useState("")
-  const [fileManagerOpen, setFileManagerOpen] = useState(false)
-  const [supportTicketsOpen, setSupportTicketsOpen] = useState(false)
-  const [isSheetOpen, setIsSheetOpen] = useState(false)
+  const { isMobile, isSidebarOpen, toggleSidebar } = useMobile()
+  const [openSubmenu, setOpenSubmenu] = useState<string | null>(null)
 
-  // Update active section based on pathname
-  useEffect(() => {
-    if (pathname?.startsWith("/admin/core-hr")) {
-      setCoreHROpen(true)
-      setActiveSection("core-hr")
-    } else if (pathname?.startsWith("/admin/performance")) {
-      setPerformanceOpen(true)
-      setActiveSection("performance")
-    } else if (pathname?.startsWith("/admin/timesheets")) {
-      setTimesheetsOpen(true)
-      setActiveSection("timesheets")
-    } else if (pathname?.startsWith("/admin/hr-reports")) {
-      setHrReportsOpen(true)
-      setActiveSection("hr-reports")
-    } else if (pathname?.startsWith("/admin/recruitment")) {
-      setRecruitmentOpen(true)
-      setActiveSection("recruitment")
-    } else if (pathname?.startsWith("/admin/training")) {
-      setTrainingOpen(true)
-      setActiveSection("training")
-    } else if (pathname?.startsWith("/admin/events-meetings")) {
-      setEventsMeetingsOpen(true)
-      setActiveSection("events-meetings")
-    } else if (pathname?.startsWith("/admin/project-management")) {
-      setProjectManagementOpen(true)
-      setActiveSection("project-management")
-    } else if (pathname?.startsWith("/admin/payroll")) {
-      setPayrollOpen(true)
-      setActiveSection("payroll")
-    } else if (pathname?.startsWith("/admin/finance")) {
-      setFinanceOpen(true)
-      setActiveSection("finance")
-    } else if (pathname?.startsWith("/admin/assets")) {
-      setAssetsOpen(true)
-      setActiveSection("assets")
-    } else if (pathname?.startsWith("/admin/file-manager")) {
-      setFileManagerOpen(true)
-      setActiveSection("file-manager")
-    } else if (pathname?.startsWith("/admin/support-tickets")) {
-      setSupportTicketsOpen(true)
-      setActiveSection("support-tickets")
+  // Toggle submenu
+  const toggleSubmenu = (title: string) => {
+    if (openSubmenu === title) {
+      setOpenSubmenu(null)
     } else {
-      setActiveSection("")
+      setOpenSubmenu(title)
     }
-  }, [pathname])
+  }
 
-  // Define which features are implemented and which are coming soon
-  const comingSoonFeatures = [
-    "/admin/recruitment",
-    "/admin/training",
-    "/admin/events-meetings",
-    "/admin/payroll",
-    "/admin/project-management",
-    "/admin/finance",
-    "/admin/assets",
-    "/admin/file-manager",
-  ]
+  // Check if a menu item is active
+  const isActive = (href: string) => {
+    if (href === "/admin" && pathname === "/admin") {
+      return true
+    }
+    return pathname?.startsWith(href) && href !== "/admin"
+  }
 
-  const isComingSoon = (path: string) => comingSoonFeatures.includes(path)
+  // Check if a submenu item is active
+  const isSubmenuActive = (submenu: { title: string; href: string }[]) => {
+    return submenu.some((item) => pathname?.startsWith(item.href))
+  }
 
-  const navItems = [
-    {
-      title: "Dashboard",
-      href: "/admin",
-      icon: LayoutDashboard,
-    },
-    {
-      title: "Employees List",
-      href: "/admin/employees",
-      icon: Users,
-    },
-    {
-      title: "Pending Employees",
-      href: "/admin/pending",
-      icon: UserCog,
-    },
-    {
-      title: "Import Employees",
-      href: "/admin/import",
-      icon: Upload,
-    },
-    {
-      title: "Core HR",
-      icon: Users,
-      isDropdown: true,
-      isOpen: coreHROpen,
-      section: "core-hr",
-      toggle: () => setCoreHROpen(!coreHROpen),
-      subItems: [
-        {
-          title: "Promotion",
-          href: "/admin/core-hr/promotion",
-        },
-        {
-          title: "Award",
-          href: "/admin/core-hr/award",
-        },
-        {
-          title: "Travel",
-          href: "/admin/core-hr/travel",
-        },
-        {
-          title: "Transfer",
-          href: "/admin/core-hr/transfer",
-        },
-        {
-          title: "Resignations",
-          href: "/admin/core-hr/resignations",
-        },
-        {
-          title: "Complaints",
-          href: "/admin/core-hr/complaints",
-        },
-        {
-          title: "Warnings",
-          href: "/admin/core-hr/warnings",
-        },
-        {
-          title: "Terminations",
-          href: "/admin/core-hr/terminations",
-        },
-      ],
-    },
-    {
-      title: "Performance",
-      icon: TrendingUp,
-      isDropdown: true,
-      isOpen: performanceOpen,
-      section: "performance",
-      toggle: () => setPerformanceOpen(!performanceOpen),
-      subItems: [
-        {
-          title: "Goal Type",
-          href: "/admin/performance/goal-type",
-        },
-        {
-          title: "Goal Tracking",
-          href: "/admin/performance/goal-tracking",
-        },
-        {
-          title: "Indicator",
-          href: "/admin/performance/indicator",
-        },
-        {
-          title: "Appraisal",
-          href: "/admin/performance/appraisal",
-        },
-      ],
-    },
-    {
-      title: "Timesheets",
-      icon: Clock,
-      isDropdown: true,
-      isOpen: timesheetsOpen,
-      section: "timesheets",
-      toggle: () => setTimesheetsOpen(!timesheetsOpen),
-      subItems: [
-        {
-          title: "Attendances",
-          href: "/admin/timesheets/attendances",
-        },
-        {
-          title: "Date wise Attendances",
-          href: "/admin/timesheets/date-wise-attendances",
-        },
-        {
-          title: "Monthly Attendances",
-          href: "/admin/timesheets/monthly-attendances",
-        },
-        {
-          title: "Update Attendances",
-          href: "/admin/timesheets/update-attendances",
-        },
-        {
-          title: "Import Attendances",
-          href: "/admin/timesheets/import-attendances",
-        },
-        {
-          title: "Office Shift",
-          href: "/admin/timesheets/office-shift",
-        },
-        {
-          title: "Manage Holiday",
-          href: "/admin/timesheets/manage-holiday",
-        },
-        {
-          title: "Manage Leaves",
-          href: "/admin/timesheets/manage-leaves",
-        },
-      ],
-    },
-    {
-      title: "HR Calendar",
-      href: "/admin/hr-calendar",
-      icon: Calendar,
-    },
-    {
-      title: "HR Reports",
-      icon: FileBarChart,
-      isDropdown: true,
-      isOpen: hrReportsOpen,
-      section: "hr-reports",
-      toggle: () => setHrReportsOpen(!hrReportsOpen),
-      subItems: [
-        {
-          title: "Attendance Report",
-          href: "/admin/hr-reports/attendance",
-        },
-        {
-          title: "Training Report",
-          href: "/admin/hr-reports/training",
-        },
-        {
-          title: "Project Report",
-          href: "/admin/hr-reports/project",
-        },
-        {
-          title: "Task Report",
-          href: "/admin/hr-reports/task",
-        },
-        {
-          title: "Employees Report",
-          href: "/admin/hr-reports/employees",
-        },
-        {
-          title: "Account Report",
-          href: "/admin/hr-reports/account",
-        },
-        {
-          title: "Expense Report",
-          href: "/admin/hr-reports/expense",
-        },
-        {
-          title: "Deposit Report",
-          href: "/admin/hr-reports/deposit",
-        },
-        {
-          title: "Transaction Report",
-          href: "/admin/hr-reports/transaction",
-        },
-        {
-          title: "Pension Report",
-          href: "/admin/hr-reports/pension",
-        },
-      ],
-    },
-    {
-      title: "Recruitment",
-      icon: UserPlus,
-      isDropdown: true,
-      isOpen: recruitmentOpen,
-      section: "recruitment",
-      toggle: () => setRecruitmentOpen(!recruitmentOpen),
-      subItems: [
-        {
-          title: "Job Post",
-          href: "/admin/recruitment/job-post",
-        },
-        {
-          title: "Job Candidates",
-          href: "/admin/recruitment/job-candidates",
-        },
-        {
-          title: "Job Interview",
-          href: "/admin/recruitment/job-interview",
-        },
-        {
-          title: "CMS",
-          href: "/admin/recruitment/cms",
-        },
-      ],
-      comingSoon: true,
-    },
-    {
-      title: "Training",
-      icon: GraduationCap,
-      isDropdown: true,
-      isOpen: trainingOpen,
-      section: "training",
-      toggle: () => setTrainingOpen(!trainingOpen),
-      subItems: [
-        {
-          title: "Training List",
-          href: "/admin/training/list",
-        },
-        {
-          title: "Training Type",
-          href: "/admin/training/type",
-        },
-        {
-          title: "Trainers",
-          href: "/admin/training/trainers",
-        },
-      ],
-      comingSoon: true,
-    },
-    {
-      title: "Events & Meetings",
-      icon: CalendarClock,
-      isDropdown: true,
-      isOpen: eventsMeetingsOpen,
-      section: "events-meetings",
-      toggle: () => setEventsMeetingsOpen(!eventsMeetingsOpen),
-      subItems: [
-        {
-          title: "Events",
-          href: "/admin/events-meetings/events",
-        },
-        {
-          title: "Meetings",
-          href: "/admin/events-meetings/meetings",
-        },
-      ],
-      comingSoon: true,
-    },
-    {
-      title: "Payroll",
-      icon: DollarSign,
-      isDropdown: true,
-      isOpen: payrollOpen,
-      section: "payroll",
-      toggle: () => setPayrollOpen(!payrollOpen),
-      subItems: [
-        {
-          title: "New Payment",
-          href: "/admin/payroll/new-payment",
-        },
-        {
-          title: "Payment History",
-          href: "/admin/payroll/payment-history",
-        },
-      ],
-      comingSoon: true,
-    },
-    {
-      title: "Project Management",
-      icon: FolderKanban,
-      isDropdown: true,
-      isOpen: projectManagementOpen,
-      section: "project-management",
-      toggle: () => setProjectManagementOpen(!projectManagementOpen),
-      subItems: [
-        {
-          title: "Projects",
-          href: "/admin/project-management/projects",
-        },
-        {
-          title: "Tasks",
-          href: "/admin/project-management/tasks",
-        },
-        {
-          title: "Client",
-          href: "/admin/project-management/client",
-        },
-        {
-          title: "Invoice",
-          href: "/admin/project-management/invoice",
-        },
-        {
-          title: "Tax Type",
-          href: "/admin/project-management/tax-type",
-        },
-      ],
-      comingSoon: true,
-    },
-    {
-      title: "Support Tickets",
-      icon: LifeBuoy,
-      isDropdown: true,
-      isOpen: supportTicketsOpen,
-      section: "support-tickets",
-      toggle: () => setSupportTicketsOpen(!supportTicketsOpen),
-      subItems: [
-        {
-          title: "All Tickets",
-          href: "/admin/support-tickets",
-        },
-        {
-          title: "My Tickets",
-          href: "/admin/support-tickets/my-tickets",
-        },
-        {
-          title: "Knowledge Base",
-          href: "/admin/support-tickets/knowledge-base",
-        },
-        {
-          title: "Reports",
-          href: "/admin/support-tickets/reports",
-        },
-      ],
-      comingSoon: false,
-    },
-    {
-      title: "Finance",
-      icon: Wallet,
-      isDropdown: true,
-      isOpen: financeOpen,
-      section: "finance",
-      toggle: () => setFinanceOpen(!financeOpen),
-      subItems: [
-        {
-          title: "Accounts List",
-          href: "/admin/finance/accounts-list",
-        },
-        {
-          title: "Account Balances",
-          href: "/admin/finance/account-balances",
-        },
-        {
-          title: "Payee",
-          href: "/admin/finance/payee",
-        },
-        {
-          title: "Payer",
-          href: "/admin/finance/payer",
-        },
-        {
-          title: "Deposit",
-          href: "/admin/finance/deposit",
-        },
-        {
-          title: "Expense",
-          href: "/admin/finance/expense",
-        },
-        {
-          title: "Transaction",
-          href: "/admin/finance/transaction",
-        },
-        {
-          title: "Transfer",
-          href: "/admin/finance/transfer",
-        },
-      ],
-      comingSoon: true,
-    },
-    {
-      title: "Assets",
-      icon: Package,
-      isDropdown: true,
-      isOpen: assetsOpen,
-      section: "assets",
-      toggle: () => setAssetsOpen(!assetsOpen),
-      subItems: [
-        {
-          title: "Category",
-          href: "/admin/assets/category",
-        },
-        {
-          title: "Assets",
-          href: "/admin/assets/list",
-        },
-      ],
-      comingSoon: true,
-    },
-    {
-      title: "File Manager",
-      icon: FolderOpen,
-      isDropdown: true,
-      isOpen: fileManagerOpen,
-      section: "file-manager",
-      toggle: () => setFileManagerOpen(!fileManagerOpen),
-      subItems: [
-        {
-          title: "File Manager",
-          href: "/admin/file-manager/dashboard",
-        },
-        {
-          title: "Official Documents",
-          href: "/admin/file-manager/official-documents",
-        },
-        {
-          title: "File Configuration",
-          href: "/admin/file-manager/configuration",
-        },
-      ],
-      comingSoon: true,
-    },
-    {
-      title: "Diagnostics",
-      href: "/admin/diagnostics",
-      icon: Database,
-    },
-    {
-      title: "Documents",
-      href: "/admin/documents",
-      icon: FileText,
-    },
-    {
-      title: "Reports",
-      href: "/admin/reports",
-      icon: BarChart3,
-    },
-    {
-      title: "Settings",
-      href: "/admin/settings",
-      icon: Settings,
-    },
-    {
-      title: "Backup Database",
-      href: "/admin/backup",
-      icon: Database,
-    },
-  ]
+  // If sidebar is closed on desktop, show only icons
+  const sidebarWidth = isSidebarOpen ? "w-64" : "w-16"
 
-  const setupItems = [
-    {
-      title: "Database Setup",
-      href: "/admin/setup?tab=database",
-      icon: Database,
-    },
-    {
-      title: "Users Setup",
-      href: "/admin/setup?tab=users",
-      icon: Users,
-    },
-    {
-      title: "Permissions Setup",
-      href: "/admin/setup?tab=permissions",
-      icon: Shield,
-    },
-    {
-      title: "System Setup",
-      href: "/admin/setup?tab=system",
-      icon: Server,
-    },
-  ]
-
-  const sidebarContent = (
-    <ScrollArea className="h-[calc(100vh-4rem)]">
-      <div className="flex-1 py-5 flex flex-col justify-between">
-        <nav className="px-3 space-y-0.5">
-          <TooltipProvider delayDuration={0}>
-            {navItems.map((item) => {
-              const isActive = item.isDropdown
-                ? item.subItems?.some((subItem) => pathname === subItem.href) || activeSection === item.section
-                : pathname === item.href
-
-              return (
-                <div key={item.title}>
-                  <Tooltip delayDuration={!isMobile && !isSidebarOpen ? 100 : 1000000}>
-                    <TooltipTrigger asChild>
-                      {item.isDropdown ? (
-                        <button
-                          onClick={item.toggle}
-                          className={cn(
-                            "flex items-center justify-between w-full px-3 py-2 rounded-lg text-sm font-medium transition-all",
-                            isActive
-                              ? "bg-[#008751]/10 text-[#008751] font-semibold"
-                              : "text-gray-700 hover:bg-[#008751]/5 hover:text-[#008751]",
-                          )}
-                        >
-                          <div className="flex items-center">
-                            <item.icon className={cn("h-5 w-5", isActive ? "text-[#008751]" : "text-gray-500")} />
-                            {(isMobile || isSidebarOpen) && <span className="ml-3">{item.title}</span>}
-                          </div>
-                          {(isMobile || isSidebarOpen) &&
-                            (item.isOpen ? (
-                              <ChevronUp className={cn("h-4 w-4", isActive ? "text-[#008751]" : "text-gray-500")} />
-                            ) : (
-                              <ChevronDown className={cn("h-4 w-4", isActive ? "text-[#008751]" : "text-gray-500")} />
-                            ))}
-                        </button>
-                      ) : (
-                        <Link
-                          href={item.href}
-                          className={cn(
-                            "flex items-center px-3 py-2 rounded-lg text-sm font-medium transition-all",
-                            isActive
-                              ? "bg-[#008751]/10 text-[#008751] font-semibold"
-                              : "text-gray-700 hover:bg-gray-100 hover:text-[#008751]",
-                          )}
-                          onClick={() => {
-                            if (isMobile) {
-                              setIsSheetOpen(false)
-                            }
-                          }}
-                        >
-                          <item.icon className={cn("h-5 w-5", isActive ? "text-[#008751]" : "text-gray-500")} />
-                          {(isMobile || isSidebarOpen) && (
-                            <div className="ml-3 flex items-center justify-between w-full">
-                              <span>{item.title}</span>
-                              {item.comingSoon && (
-                                <Badge
-                                  variant="outline"
-                                  className="ml-2 text-xs bg-amber-50 text-amber-700 border-amber-200"
-                                >
-                                  Soon
-                                </Badge>
-                              )}
-                            </div>
-                          )}
-                        </Link>
-                      )}
-                    </TooltipTrigger>
-                    {!isMobile && !isSidebarOpen && (
-                      <TooltipContent side="right">
-                        <div className="flex items-center">
-                          {item.title}
-                          {item.comingSoon && (
-                            <Badge
-                              variant="outline"
-                              className="ml-2 text-xs bg-amber-50 text-amber-700 border-amber-200"
-                            >
-                              Soon
-                            </Badge>
-                          )}
-                        </div>
-                      </TooltipContent>
-                    )}
-                  </Tooltip>
-
-                  {/* Render sub-items if this is a dropdown and it's open */}
-                  {item.isDropdown && item.isOpen && (isMobile || isSidebarOpen) && (
-                    <div className="ml-9 mt-1 space-y-1 border-l-2 border-gray-100 pl-2">
-                      {item.subItems?.map((subItem) => {
-                        const isSubItemActive = pathname === subItem.href
-                        const isSubItemComingSoon = isComingSoon(subItem.href)
-
-                        return (
-                          <Link
-                            key={subItem.title}
-                            href={subItem.href}
-                            className={cn(
-                              "flex items-center px-3 py-1.5 rounded-md text-sm font-medium transition-all",
-                              isSubItemActive
-                                ? "bg-[#008751]/5 text-[#008751] font-semibold"
-                                : "text-gray-600 hover:bg-[#008751]/5 hover:text-[#008751]",
-                            )}
-                            onClick={() => {
-                              if (isMobile) {
-                                setIsSheetOpen(false)
-                              }
-                            }}
-                          >
-                            <div className="flex items-center justify-between w-full">
-                              <span>{subItem.title}</span>
-                              {isSubItemComingSoon && (
-                                <Badge
-                                  variant="outline"
-                                  className="ml-2 text-xs bg-amber-50 text-amber-700 border-amber-200"
-                                >
-                                  Soon
-                                </Badge>
-                              )}
-                            </div>
-                          </Link>
-                        )
-                      })}
-                    </div>
-                  )}
-                </div>
-              )
-            })}
-
-            {/* Setup Section */}
-            <div className="mt-6 pt-6 border-t border-gray-100">
-              <h3
-                className={cn(
-                  "px-3 text-xs font-bold text-[#008751]/70 uppercase tracking-wider",
-                  !isMobile && !isSidebarOpen ? "text-center" : "",
-                )}
-              >
-                {(isMobile || isSidebarOpen) && "System Setup"}
-              </h3>
-              <div className="mt-2 space-y-1">
-                {setupItems.map((item) => {
-                  const isActive =
-                    pathname === "/admin/setup" &&
-                    item.href.includes(new URL(item.href, "http://localhost").searchParams.get("tab") || "")
-                  return (
-                    <Tooltip key={item.href} delayDuration={!isMobile && !isSidebarOpen ? 100 : 1000000}>
-                      <TooltipTrigger asChild>
-                        <Link
-                          href={item.href}
-                          className={cn(
-                            "flex items-center px-3 py-2 rounded-lg text-sm font-medium transition-all",
-                            isActive
-                              ? "bg-[#008751]/10 text-[#008751] font-semibold"
-                              : "text-gray-700 hover:bg-[#008751]/10 hover:text-[#008751]",
-                          )}
-                          onClick={() => {
-                            if (isMobile) {
-                              setIsSheetOpen(false)
-                            }
-                          }}
-                        >
-                          <item.icon className={cn("h-5 w-5", isActive ? "text-[#008751]" : "text-gray-500")} />
-                          {(isMobile || isSidebarOpen) && <span className="ml-3">{item.title}</span>}
-                        </Link>
-                      </TooltipTrigger>
-                      {!isMobile && !isSidebarOpen && <TooltipContent side="right">{item.title}</TooltipContent>}
-                    </Tooltip>
-                  )
-                })}
-              </div>
-            </div>
-          </TooltipProvider>
-        </nav>
-
-        <div className="px-3 space-y-1 mt-6">
-          <TooltipProvider delayDuration={0}>
-            <Tooltip delayDuration={!isMobile && !isSidebarOpen ? 100 : 1000000}>
-              <TooltipTrigger asChild>
-                <Link
-                  href="/admin/logout"
-                  className="flex items-center px-3 py-2 rounded-lg text-sm font-medium text-gray-700 hover:bg-red-50 hover:text-red-600 transition-all"
-                  onClick={() => {
-                    if (isMobile) {
-                      setIsSheetOpen(false)
-                    }
-                  }}
-                >
-                  <LogOut className="h-5 w-5 text-gray-500" />
-                  {(isMobile || isSidebarOpen) && <span className="ml-3">Logout</span>}
-                </Link>
-              </TooltipTrigger>
-              {!isMobile && !isSidebarOpen && <TooltipContent side="right">Logout</TooltipContent>}
-            </Tooltip>
-          </TooltipProvider>
-        </div>
-      </div>
-    </ScrollArea>
-  )
+  // On mobile, sidebar is either full width or hidden
+  const mobileSidebarWidth = isSidebarOpen ? "w-64" : "w-0"
 
   return (
     <>
-      {isMobile ? (
-        <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
-          <SheetContent side="left" className="p-0 w-72 max-w-[80vw]">
-            <div className="flex flex-col h-full">
-              <div className="p-4 border-b border-gray-100 flex items-center justify-between">
-                <div className="flex items-center">
-                  <div className="relative h-8 w-8 overflow-hidden rounded-full bg-[#008751] flex items-center justify-center">
-                    <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" fill className="object-contain" />
-                  </div>
-                  <span className="ml-2 font-bold text-lg text-gray-900">IPPIS Admin</span>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setIsSheetOpen(false)}
-                  className="text-gray-500 hover:text-[#008751] hover:bg-[#008751]/5"
-                >
-                  <X className="h-5 w-5" />
-                </Button>
-              </div>
-              {sidebarContent}
+      {/* Mobile overlay */}
+      {isMobile && isSidebarOpen && <div className="fixed inset-0 bg-black/50 z-40" onClick={toggleSidebar} />}
+
+      {/* Sidebar */}
+      <aside
+        className={cn(
+          "fixed top-0 left-0 h-full bg-white border-r border-gray-200 z-50 transition-all duration-300 overflow-hidden",
+          isMobile ? mobileSidebarWidth : sidebarWidth,
+        )}
+      >
+        <div className="flex flex-col h-full">
+          {/* Sidebar header */}
+          <div className="h-16 flex items-center justify-between px-4 border-b border-gray-200">
+            <div className="flex items-center">
+              <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" width={32} height={32} className="rounded-sm" />
+              {isSidebarOpen && <span className="ml-2 font-bold text-gray-900">IPPIS Admin</span>}
             </div>
-          </SheetContent>
-        </Sheet>
-      ) : (
-        <div
-          className={cn(
-            "bg-white border-r border-gray-100 flex flex-col transition-all duration-300 ease-in-out fixed top-0 left-0 h-full z-40 hidden md:flex",
-            isSidebarOpen ? "w-[260px]" : "w-[70px]",
-          )}
-        >
-          <div className="p-4 border-b border-gray-100 flex items-center justify-between">
-            <div className={cn("flex items-center", !isSidebarOpen ? "justify-center w-full" : "justify-start")}>
-              <div className="relative h-8 w-8 overflow-hidden rounded-full bg-[#008751] flex items-center justify-center">
-                <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" fill className="object-contain" />
-              </div>
-              {isSidebarOpen && <span className="ml-2 font-bold text-lg text-gray-900">IPPIS Admin</span>}
-            </div>
-            {isSidebarOpen && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 text-gray-500 hover:text-[#008751] hover:bg-[#008751]/5"
-                onClick={toggleSidebar}
-                aria-label="Collapse sidebar"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-            )}
-            {!isSidebarOpen && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 mt-2 text-gray-500 hover:text-[#008751] hover:bg-[#008751]/5"
-                onClick={toggleSidebar}
-                aria-label="Expand sidebar"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            )}
+            <Button variant="ghost" size="icon" onClick={toggleSidebar} className="h-8 w-8">
+              {isSidebarOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </Button>
           </div>
-          {sidebarContent}
+
+          {/* Sidebar content */}
+          <div className="flex-1 overflow-y-auto py-2">
+            <nav className="px-2 space-y-1">
+              {sidebarItems.map((item) => {
+                const Icon = item.icon
+
+                // If item has submenu
+                if (item.submenu) {
+                  const isSubActive = isSubmenuActive(item.submenu)
+                  const isOpen = openSubmenu === item.title
+
+                  return (
+                    <div key={item.title}>
+                      <button
+                        onClick={() => toggleSubmenu(item.title)}
+                        className={cn(
+                          "flex items-center w-full px-2 py-2 text-sm font-medium rounded-md transition-colors",
+                          isSubActive ? "text-[#008751] bg-[#008751]/5" : "text-gray-700 hover:bg-gray-100",
+                          !isSidebarOpen && "justify-center",
+                        )}
+                      >
+                        <Icon
+                          className={cn("h-5 w-5 flex-shrink-0", isSubActive ? "text-[#008751]" : "text-gray-500")}
+                        />
+                        {isSidebarOpen && (
+                          <>
+                            <span className="ml-3 flex-1 text-left">{item.title}</span>
+                            <ChevronRight
+                              className={cn(
+                                "h-4 w-4 text-gray-400 transition-transform",
+                                isOpen && "transform rotate-90",
+                              )}
+                            />
+                          </>
+                        )}
+                      </button>
+
+                      {/* Submenu */}
+                      {isSidebarOpen && isOpen && (
+                        <div className="mt-1 pl-4 space-y-1">
+                          {item.submenu.map((subItem) => (
+                            <Link
+                              key={subItem.title}
+                              href={subItem.href}
+                              className={cn(
+                                "flex items-center px-2 py-1.5 text-sm font-medium rounded-md transition-colors",
+                                isActive(subItem.href)
+                                  ? "text-[#008751] bg-[#008751]/5"
+                                  : "text-gray-700 hover:bg-gray-100",
+                              )}
+                            >
+                              <span className="ml-3">{subItem.title}</span>
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )
+                }
+
+                // Regular menu item
+                return (
+                  <Link
+                    key={item.title}
+                    href={item.href}
+                    className={cn(
+                      "flex items-center px-2 py-2 text-sm font-medium rounded-md transition-colors",
+                      isActive(item.href) ? "text-[#008751] bg-[#008751]/5" : "text-gray-700 hover:bg-gray-100",
+                      !isSidebarOpen && "justify-center",
+                    )}
+                  >
+                    <Icon
+                      className={cn("h-5 w-5 flex-shrink-0", isActive(item.href) ? "text-[#008751]" : "text-gray-500")}
+                    />
+                    {isSidebarOpen && <span className="ml-3">{item.title}</span>}
+                  </Link>
+                )
+              })}
+            </nav>
+          </div>
         </div>
-      )}
+      </aside>
     </>
   )
 }

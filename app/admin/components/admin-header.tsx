@@ -1,234 +1,107 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { usePathname } from "next/navigation"
-import Image from "next/image"
-import { Menu, Search, User, Settings, LogOut, ChevronDown, X } from "lucide-react"
+import { Menu, Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { NotificationsDropdown } from "./notifications-dropdown"
 import { useMobile } from "@/hooks/use-mobile"
-import { useAuth } from "@/lib/auth-context"
-
-// Import the user profile components
-import UserProfile from "./user-profile"
-import ChangePassword from "./change-password"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
 
 export function AdminHeader() {
-  const pathname = usePathname() || ""
-  const { isMobile, toggleSidebar } = useMobile()
+  const { toggleSidebar } = useMobile()
   const [showSearch, setShowSearch] = useState(false)
-  const { user, logout } = useAuth()
-  const [scrolled, setScrolled] = useState(false)
-  const [searchTerm, setSearchTerm] = useState("")
+  const [username, setUsername] = useState("Admin")
+  const [userInitial, setUserInitial] = useState("A")
+  const pathname = usePathname()
 
-  // Monitor scroll position to add shadow on scroll
-  useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 10)
-    }
-    window.addEventListener("scroll", handleScroll)
-    return () => window.removeEventListener("scroll", handleScroll)
-  }, [])
-
-  // State for dialogs
-  const [showProfileDialog, setShowProfileDialog] = useState(false)
-  const [showPasswordDialog, setShowPasswordDialog] = useState(false)
-
-  // Get user initials for avatar fallback
-  const getUserInitials = () => {
-    if (!user || !user.name) return "U"
-    return user.name
-      .split(" ")
-      .map((n) => n[0])
-      .join("")
-      .toUpperCase()
-      .substring(0, 2)
-  }
-
-  // Get page title based on pathname
+  // Get current page title from pathname
   const getPageTitle = () => {
     if (pathname === "/admin") return "Dashboard"
-    if (pathname === "/admin/employees") return "Employees"
-    if (pathname === "/admin/pending") return "Pending Registrations"
-    if (pathname === "/admin/documents") return "Documents"
-    if (pathname === "/admin/reports") return "Reports"
-    if (pathname === "/admin/settings") return "Settings"
-    if (pathname === "/admin/backup") return "Backup & Restore"
-    if (pathname === "/admin/import") return "Import Data"
-    if (pathname === "/admin/help") return "Help & Support"
-    if (pathname.startsWith("/admin/hr-reports")) return "HR Reports"
-    if (pathname.startsWith("/admin/core-hr")) return "Core HR"
-    if (pathname.startsWith("/admin/performance")) return "Performance"
-    if (pathname.startsWith("/admin/timesheets")) return "Timesheets"
-    return "Admin Dashboard"
+
+    // Remove /admin/ from pathname and capitalize
+    const path = pathname.replace("/admin/", "")
+
+    // Handle nested routes
+    if (path.includes("/")) {
+      const segments = path.split("/")
+      return segments.map((segment) => segment.charAt(0).toUpperCase() + segment.slice(1)).join(" / ")
+    }
+
+    return path.charAt(0).toUpperCase() + path.slice(1)
   }
 
+  useEffect(() => {
+    // Fetch user data
+    const fetchUserData = async () => {
+      try {
+        const response = await fetch("/api/admin/auth/me")
+        const data = await response.json()
+
+        if (data.success && data.user) {
+          setUsername(data.user.username || "Admin")
+
+          // Set user initial for avatar
+          if (data.user.username) {
+            setUserInitial(data.user.username.charAt(0).toUpperCase())
+          }
+        }
+      } catch (error) {
+        console.error("Error fetching user data:", error)
+      }
+    }
+
+    fetchUserData()
+  }, [])
+
   return (
-    <header
-      className={`bg-white sticky top-0 z-30 transition-all duration-200 ${
-        scrolled ? "border-b border-gray-200 shadow-sm" : "border-b border-gray-100"
-      }`}
-    >
-      <div className="px-3 sm:px-4 lg:px-6 flex h-16 items-center justify-between">
-        <div className="flex items-center gap-2 sm:gap-3">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="text-gray-500 hover:text-[#008751] hover:bg-[#008751]/5"
-            onClick={toggleSidebar}
-          >
-            <Menu className="h-5 w-5" />
-            <span className="sr-only">Toggle sidebar</span>
-          </Button>
-          <div className="relative h-8 w-8 overflow-hidden rounded-full bg-[#008751] flex items-center justify-center">
-            <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" fill className="object-contain" />
-          </div>
-          <div className="flex flex-col">
-            <h1 className="text-base sm:text-lg font-bold text-gray-900 leading-tight">{getPageTitle()}</h1>
-            <p className="text-xs text-gray-500 hidden sm:block">Integrated Personnel and Payroll Information System</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-1 sm:gap-3">
-          {showSearch ? (
-            <div className="absolute inset-0 z-40 flex items-center px-3 sm:px-4 lg:px-6 bg-white h-16">
-              <div className="relative flex-1">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500" />
-                <Input
-                  type="search"
-                  placeholder="Search..."
-                  className="w-full bg-gray-50 border-gray-200 pl-8 focus-visible:ring-[#008751] text-gray-900 rounded-full"
-                  autoFocus
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setShowSearch(false)}
-                className="ml-2 text-gray-500 hover:text-[#008751] hover:bg-[#008751]/5"
-              >
-                <X className="h-5 w-5" />
-                <span className="sr-only">Close search</span>
-              </Button>
-            </div>
-          ) : (
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setShowSearch(true)}
-              className="text-gray-500 hover:text-[#008751] hover:bg-[#008751]/5"
-            >
-              <Search className="h-5 w-5" />
-              <span className="sr-only">Search</span>
-            </Button>
-          )}
+    <header className="h-16 border-b border-gray-200 bg-white flex items-center justify-between px-4 sticky top-0 z-10">
+      <div className="flex items-center">
+        <Button variant="ghost" size="icon" onClick={toggleSidebar} className="mr-2 md:hidden">
+          <Menu className="h-5 w-5" />
+        </Button>
 
-          <NotificationsDropdown />
-
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                className="rounded-full flex items-center gap-2 px-1 sm:px-2 hover:bg-[#008751]/5"
-              >
-                <Avatar className="h-8 w-8 border-2 border-[#008751]/10">
-                  <AvatarImage
-                    src={`https://ui-avatars.com/api/?name=${user?.name || "User"}&background=008751&color=fff`}
-                    alt={user?.name || "User"}
-                  />
-                  <AvatarFallback className="bg-[#008751]/10 text-[#008751]">{getUserInitials()}</AvatarFallback>
-                </Avatar>
-                <div className="flex flex-col items-start text-left hidden sm:flex">
-                  <span className="text-sm font-medium text-gray-900">{user?.name || "User"}</span>
-                  <span className="text-xs text-gray-500">Administrator</span>
-                </div>
-                <ChevronDown className="h-4 w-4 text-gray-500 hidden sm:block" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56 p-2">
-              <div className="flex items-center justify-start gap-3 p-2 border-b border-gray-100 pb-2 mb-1">
-                <Avatar className="h-10 w-10">
-                  <AvatarImage
-                    src={`https://ui-avatars.com/api/?name=${user?.name || "User"}&background=008751&color=fff`}
-                    alt={user?.name || "User"}
-                  />
-                  <AvatarFallback className="bg-[#008751]/10 text-[#008751]">{getUserInitials()}</AvatarFallback>
-                </Avatar>
-                <div className="flex flex-col space-y-0.5 leading-none">
-                  {user && (
-                    <>
-                      <p className="font-semibold text-gray-900">{user.name || "User"}</p>
-                      <p className="text-xs text-gray-500">{user.email || ""}</p>
-                    </>
-                  )}
-                </div>
-              </div>
-
-              <DropdownMenuItem
-                onSelect={(e) => {
-                  e.preventDefault()
-                  setShowProfileDialog(true)
-                }}
-                className="text-gray-700 font-medium rounded-md cursor-pointer flex items-center h-9 px-2 py-1.5 my-1 hover:bg-[#008751]/5 hover:text-[#008751]"
-              >
-                <User className="mr-2 h-4 w-4" />
-                Profile
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={(e) => {
-                  e.preventDefault()
-                  setShowPasswordDialog(true)
-                }}
-                className="text-gray-700 font-medium rounded-md cursor-pointer flex items-center h-9 px-2 py-1.5 my-1 hover:bg-[#008751]/5 hover:text-[#008751]"
-              >
-                <Settings className="mr-2 h-4 w-4" />
-                Change Password
-              </DropdownMenuItem>
-              <DropdownMenuSeparator className="my-1" />
-              <DropdownMenuItem
-                onClick={() => {
-                  if (logout) logout()
-                }}
-                className="text-gray-700 font-medium rounded-md cursor-pointer flex items-center h-9 px-2 py-1.5 my-1 hover:bg-red-50 hover:text-red-600"
-              >
-                <LogOut className="mr-2 h-4 w-4" />
-                Log out
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+        <div className="hidden md:block">
+          <h1 className="text-lg font-semibold text-gray-900">{getPageTitle()}</h1>
         </div>
       </div>
 
-      {/* Profile Dialog */}
-      <Dialog open={showProfileDialog} onOpenChange={setShowProfileDialog}>
-        <DialogContent className="sm:max-w-[425px]">
-          <DialogHeader>
-            <DialogTitle className="text-gray-900 font-bold">Edit Profile</DialogTitle>
-          </DialogHeader>
-          <UserProfile onClose={() => setShowProfileDialog(false)} user={user} />
-        </DialogContent>
-      </Dialog>
+      <div className="flex items-center space-x-2">
+        {showSearch ? (
+          <div className="relative">
+            <Input
+              type="search"
+              placeholder="Search..."
+              className="w-full md:w-[200px] pl-8"
+              autoFocus
+              onBlur={() => setShowSearch(false)}
+            />
+            <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+          </div>
+        ) : (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setShowSearch(true)}
+            className="text-gray-500 hover:text-gray-700"
+          >
+            <Search className="h-5 w-5" />
+          </Button>
+        )}
 
-      {/* Change Password Dialog */}
-      <Dialog open={showPasswordDialog} onOpenChange={setShowPasswordDialog}>
-        <DialogContent className="sm:max-w-[425px]">
-          <DialogHeader>
-            <DialogTitle className="text-gray-900 font-bold">Change Password</DialogTitle>
-          </DialogHeader>
-          <ChangePassword onClose={() => setShowPasswordDialog(false)} userId={user?.id} />
-        </DialogContent>
-      </Dialog>
+        <NotificationsDropdown />
+
+        <div className="relative">
+          <Link href="/admin/settings" className="flex items-center">
+            <Avatar className="h-8 w-8">
+              <AvatarImage src="/placeholder.svg" alt={username} />
+              <AvatarFallback className="bg-[#008751] text-white">{userInitial}</AvatarFallback>
+            </Avatar>
+          </Link>
+        </div>
+      </div>
     </header>
   )
 }
