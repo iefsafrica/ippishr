@@ -95,35 +95,46 @@ export function FormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[600px]">
+      <DialogContent className="max-w-[600px] max-h-fit lg:max-h-screen py-4 gap-2.5">
         <DialogHeader>
-          <DialogTitle>{isEdit ? `Edit ${title}` : `Add New ${title}`}</DialogTitle>
+          <DialogTitle>
+            {isEdit ? `Edit ${title}` : `Add New ${title}`}
+          </DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
-          <div className="grid gap-4 py-4">
+          <div className="grid lg:gap-2 gap-4 lg:py-2 py-4">
             {fields.map((field) => (
-              <div key={field.name} className="grid grid-cols-4 items-center gap-4">
+              <div
+                key={field.name}
+                className="grid grid-cols-4 items-center gap-4"
+              >
                 <Label htmlFor={field.name} className="text-right">
-                  {field.label} {field.required && <span className="text-red-500">*</span>}
+                  {field.label}{' '}
+                  {field.required && <span className="text-red-500">*</span>}
                 </Label>
                 <div className="col-span-3">
-                  {field.type === "textarea" ? (
+                  {field.type === 'textarea' ? (
                     <Textarea
                       id={field.name}
                       placeholder={field.placeholder}
-                      value={formData[field.name] || ""}
+                      value={formData[field.name] || ''}
                       onChange={(e) => handleChange(field.name, e.target.value)}
                       required={field.required}
+                      className="min-h-[50px] resize-none"
                     />
-                  ) : field.type === "select" ? (
+                  ) : field.type === 'select' ? (
                     <Select
-                      value={formData[field.name] || ""}
+                      value={formData[field.name] || ''}
                       onValueChange={(value) => handleChange(field.name, value)}
                     >
                       <SelectTrigger>
-                        <SelectValue placeholder={field.placeholder || `Select ${field.label}`} />
+                        <SelectValue
+                          placeholder={
+                            field.placeholder || `Select ${field.label}`
+                          }
+                        />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="bg-white">
                         {field.options?.map((option) => (
                           <SelectItem key={option.value} value={option.value}>
                             {option.label}
@@ -131,31 +142,34 @@ export function FormDialog({
                         ))}
                       </SelectContent>
                     </Select>
-                  ) : field.type === "date" ? (
+                  ) : field.type === 'date' ? (
                     <Input
                       id={field.name}
                       type="date"
-                      value={formData[field.name] || ""}
+                      value={formData[field.name] || ''}
                       onChange={(e) => handleChange(field.name, e.target.value)}
                       required={field.required}
+                      className="lg:h-9"
                     />
-                  ) : field.type === "number" ? (
+                  ) : field.type === 'number' ? (
                     <Input
                       id={field.name}
                       type="number"
                       placeholder={field.placeholder}
-                      value={formData[field.name] || ""}
+                      value={formData[field.name] || ''}
                       onChange={(e) => handleChange(field.name, e.target.value)}
                       required={field.required}
+                      className="lg:h-9"
                     />
                   ) : (
                     <Input
                       id={field.name}
                       type="text"
                       placeholder={field.placeholder}
-                      value={formData[field.name] || ""}
+                      value={formData[field.name] || ''}
                       onChange={(e) => handleChange(field.name, e.target.value)}
                       required={field.required}
+                      className="lg:h-9"
                     />
                   )}
                 </div>
@@ -163,15 +177,19 @@ export function FormDialog({
             ))}
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
               Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Saving..." : isEdit ? "Update" : "Save"}
+              {isSubmitting ? 'Saving...' : isEdit ? 'Update' : 'Save'}
             </Button>
           </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

@@ -78,6 +78,9 @@ export function CommentDialog({ isOpen, onClose, onSubmit, title, description, t
           <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
             Cancel
           </Button>
+          <Button variant="outline" onClick={onClose} disabled={isSubmitting} className="bg-red-600 text-white">
+            Decline
+          </Button>
           <Button
             onClick={handleSubmit}
             disabled={isSubmitting}
