@@ -4,7 +4,7 @@ import { CheckCircle2, Clock, ArrowRight } from "lucide-react"
 export default function TimelineSection() {
   return (
     <section id="timeline" className="w-full py-12 md:py-24 lg:py-32 hidden">
-      <div className="container px-4 md:px-6">
+      <div className="container px-4 md:px-6 hidden">
         <div className="flex flex-col items-center justify-center space-y-4 text-center">
           <div className="space-y-2">
             <div className="inline-block rounded-lg bg-green-100 px-3 py-1 text-sm text-green-700">Implementation</div>
