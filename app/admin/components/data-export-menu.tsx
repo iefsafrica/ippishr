@@ -53,7 +53,10 @@ export function DataExportMenu({ onExportPDF, onExportCSV, onPrint, title }: Dat
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" className="gap-2 transition-all hover:bg-primary hover:text-primary-foreground">
+        <Button
+          variant="outline"
+          className="gap-2 transition-all hover:bg-primary hover:text-primary-foreground"
+        >
           {isExporting ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -67,9 +70,9 @@ export function DataExportMenu({ onExportPDF, onExportCSV, onPrint, title }: Dat
           )}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56 p-2">
+      <DropdownMenuContent align="end" className="w-56 p-2 bg-white">
         <DropdownMenuItem
-          onClick={() => handleExport("PDF", onExportPDF)}
+          onClick={() => handleExport('PDF', onExportPDF)}
           className="cursor-pointer flex items-center gap-2 p-3 hover:bg-muted rounded-md transition-colors"
           disabled={!!isExporting}
         >
@@ -78,12 +81,14 @@ export function DataExportMenu({ onExportPDF, onExportCSV, onPrint, title }: Dat
           </div>
           <div className="flex flex-col">
             <span className="font-medium">PDF Document</span>
-            <span className="text-xs text-muted-foreground">Export as PDF file</span>
+            <span className="text-xs text-muted-foreground">
+              Export as PDF file
+            </span>
           </div>
         </DropdownMenuItem>
 
         <DropdownMenuItem
-          onClick={() => handleExport("CSV", onExportCSV)}
+          onClick={() => handleExport('CSV', onExportCSV)}
           className="cursor-pointer flex items-center gap-2 p-3 hover:bg-muted rounded-md transition-colors"
           disabled={!!isExporting}
         >
@@ -92,12 +97,14 @@ export function DataExportMenu({ onExportPDF, onExportCSV, onPrint, title }: Dat
           </div>
           <div className="flex flex-col">
             <span className="font-medium">CSV Spreadsheet</span>
-            <span className="text-xs text-muted-foreground">Export as CSV file</span>
+            <span className="text-xs text-muted-foreground">
+              Export as CSV file
+            </span>
           </div>
         </DropdownMenuItem>
 
         <DropdownMenuItem
-          onClick={() => handleExport("Print", onPrint)}
+          onClick={() => handleExport('Print', onPrint)}
           className="cursor-pointer flex items-center gap-2 p-3 hover:bg-muted rounded-md transition-colors"
           disabled={!!isExporting}
         >
@@ -106,10 +113,12 @@ export function DataExportMenu({ onExportPDF, onExportCSV, onPrint, title }: Dat
           </div>
           <div className="flex flex-col">
             <span className="font-medium">Print {title}</span>
-            <span className="text-xs text-muted-foreground">Send to printer</span>
+            <span className="text-xs text-muted-foreground">
+              Send to printer
+            </span>
           </div>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
-  )
+  );
 }
