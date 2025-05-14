@@ -142,7 +142,7 @@ export function AdminHeader() {
                 <ChevronDown className="h-4 w-4 text-gray-500 hidden sm:block" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56 p-2">
+            <DropdownMenuContent align="end" className="w-56 p-2 bg-white">
               <div className="flex items-center justify-start gap-3 p-2 border-b border-gray-100 pb-2 mb-1">
                 <Avatar className="h-10 w-10">
                   <AvatarImage

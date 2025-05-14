@@ -19,7 +19,7 @@ const nextConfig = {
   },
   // Use valid experimental options
   experimental: {
-    serverComponentsExternalPackages: ['pg'],
+    serverExternalPackages: ['pg'],
   },
   webpack: (config) => {
     // Provide fallbacks for node modules used on the client
@@ -45,9 +45,9 @@ const nextConfig = {
       worker_threads: false,
       process: false,
     };
-    
+
     // Remove service worker plugin filtering as it's not needed
-    
+
     return config;
   },
   // Use valid headers configuration

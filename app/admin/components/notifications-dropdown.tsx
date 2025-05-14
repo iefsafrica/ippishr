@@ -127,7 +127,7 @@ export function NotificationsDropdown() {
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="w-80 p-0 overflow-hidden rounded-xl border border-gray-200 shadow-lg"
+        className="w-80 p-0 overflow-hidden rounded-xl border border-gray-200 shadow-lg bg-white"
         style={{ zIndex: 100 }} // Ensure high z-index
         sideOffset={8} // Add some offset to prevent overlap with the trigger
         alignOffset={0} // Adjust alignment offset
