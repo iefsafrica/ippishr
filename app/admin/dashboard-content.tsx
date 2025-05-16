@@ -261,7 +261,7 @@ export default function DashboardContent() {
     <div className="space-y-6">
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight text-gray-900">Dashboard</h2>
+          <h2 className="text-3xl font-bold tracking-tight text-gray-900 hidden md:flex">Dashboard</h2>
           <p className="text-gray-500 mt-1">Welcome to your IPPIS admin dashboard</p>
         </div>
         <Button

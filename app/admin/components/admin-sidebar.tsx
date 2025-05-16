@@ -589,7 +589,7 @@ export function AdminSidebar() {
   ]
 
   const sidebarContent = (
-    <div className="flex-1 py-5 flex flex-col justify-between">
+    <div className="flex-1 py-5 flex flex-col justify-between bg-white  ">
       <nav className="px-3 space-y-0.5">
         <TooltipProvider delayDuration={0}>
           {navItems.map((item) => {
@@ -770,7 +770,7 @@ export function AdminSidebar() {
             </Button>
           </SheetTrigger>
           <SheetContent side="left" className="p-0 w-72">
-            <div className="flex flex-col h-full">
+            <div className="flex flex-col h-full bg-white">
               <div className="p-4 border-b border-gray-100 flex items-center justify-start">
                 <div className="relative h-8 w-8 overflow-hidden rounded-full bg-[#008751] flex items-center justify-center">
                   <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" fill className="object-contain" />
