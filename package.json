@@ -81,7 +81,7 @@
     "jsonwebtoken": "latest",
     "knex": "latest",
     "kysely": "latest",
-    "lucide-react": "^0.454.0",
+    "lucide-react": "^0.511.0",
     "mysql2": "latest",
     "next": "^15.3.2",
     "next-auth": "latest",
@@ -92,10 +92,10 @@
     "pg": "latest",
     "pg-native": "latest",
     "postgres": "latest",
-    "react": "^19.1.0",
+    "react": "18.2.0",
     "react-big-calendar": "latest",
     "react-day-picker": "latest",
-    "react-dom": "^19.1.0",
+    "react-dom": "18.2.0",
     "react-error-boundary": "latest",
     "react-hook-form": "latest",
     "react-resizable-panels": "^2.1.7",
@@ -117,5 +117,9 @@
     "postcss": "^8",
     "tailwindcss": "^3.4.17",
     "typescript": "^5"
+  },
+  "resolutions": {
+    "react": "18.2.0",
+    "react-dom": "18.2.0"
   }
 }

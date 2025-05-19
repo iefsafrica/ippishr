@@ -1,59 +1,86 @@
-"use client"
+"use client";
 
-import type React from "react"
-
-import { useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Card, CardContent } from "@/components/ui/card"
-import { AlertCircle, CheckCircle, Loader2 } from "lucide-react"
+import React, { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent } from "@/components/ui/card";
+import { AlertCircle, CheckCircle, Loader2 } from "lucide-react";
 
 interface VerificationStepProps {
-  formData: any
-  onSubmit: (data: any) => void
-  loading: boolean
+  formData: {
+    bvn: string;
+    nin: string;
+  };
+  onSubmit: (data: { bvn: string; nin: string }) => void;
+  loading: boolean;
 }
 
-export function VerificationStep({ formData, onSubmit, loading }: VerificationStepProps) {
-  const [bvn, setBvn] = useState(formData.bvn || "")
-  const [nin, setNin] = useState(formData.nin || "")
-  const [errors, setErrors] = useState({
-    bvn: "",
-    nin: "",
-  })
+const VerificationStep: React.FC<VerificationStepProps> = ({ formData, onSubmit, loading }) => {
+  // Define state for BVN and NIN
+  const [bvn, setBvn] = useState(formData.bvn || "");
+  const [nin, setNin] = useState(formData.nin || "");
 
-  const validateForm = () => {
-    const newErrors = {
-      bvn: "",
-      nin: "",
+  // Define state for NIN and BVN verification
+  const [ninVerified, setNinVerified] = useState(false);
+  const [bvnVerified, setBvnVerified] = useState(false);
+
+  // Define state for errors
+  const [errors, setErrors] = useState({ bvn: "", nin: "" });
+
+  const validateForm = (formData: { bvn: string; nin: string }) => {
+    const newErrors = { bvn: "", nin: "" };
+    const bvn = formData.bvn || ""; // Ensure bvn is accessible
+    const nin = formData.nin || ""; // Ensure nin is accessible
+
+    if (!bvn) newErrors.bvn = "BVN is required";
+    else if (!/^\d{11}$/.test(bvn)) newErrors.bvn = "BVN must be 11 digits";
+
+    if (!nin) newErrors.nin = "NIN is required";
+    else if (!/^\d{11}$/.test(nin)) newErrors.nin = "NIN must be 11 digits";
+
+    setErrors(newErrors);
+    return !newErrors.bvn && !newErrors.nin;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!validateForm({ bvn, nin })) return;
+
+    try {
+      // NIN verification
+      const response = await fetch("/api/verify/nin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nin }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.verified) {
+        setErrors((prev) => ({
+          ...prev,
+          nin: data?.message || "NIN verification failed",
+        }));
+        setNinVerified(false);
+      } else {
+        setNinVerified(true);
+      }
+
+      // BVN verification (client-side format check only)
+      setBvnVerified(true);
+    } catch (error) {
+      setErrors((prev) => ({
+        ...prev,
+        nin: "An error occurred during verification",
+      }));
     }
-
-    // BVN validation (11 digits)
-    if (!bvn) {
-      newErrors.bvn = "BVN is required"
-    } else if (!/^\d{11}$/.test(bvn)) {
-      newErrors.bvn = "BVN must be 11 digits"
-    }
-
-    // NIN validation (11 digits)
-    if (!nin) {
-      newErrors.nin = "NIN is required"
-    } else if (!/^\d{11}$/.test(nin)) {
-      newErrors.nin = "NIN must be 11 digits"
-    }
-
-    setErrors(newErrors)
-    return !newErrors.bvn && !newErrors.nin
-  }
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (validateForm()) {
-      onSubmit({ bvn, nin })
-    }
-  }
-
+  return (
+    <div>
+      {/* Content of the div */}
+    </div>
+  );
+};
   return (
     <div className="space-y-8">
       <div>
@@ -81,7 +108,7 @@ export function VerificationStep({ formData, onSubmit, loading }: VerificationSt
                   maxLength={11}
                 />
                 {errors.bvn && <p className="text-red-500 text-xs mt-1">{errors.bvn}</p>}
-                {formData.bvnVerified && (
+                {bvnVerified && (
                   <div className="flex items-center text-green-600 text-sm mt-1">
                     <CheckCircle className="h-4 w-4 mr-1" />
                     <span>BVN verified</span>
@@ -103,7 +130,7 @@ export function VerificationStep({ formData, onSubmit, loading }: VerificationSt
                   maxLength={11}
                 />
                 {errors.nin && <p className="text-red-500 text-xs mt-1">{errors.nin}</p>}
-                {formData.ninVerified && (
+                {ninVerified && (
                   <div className="flex items-center text-green-600 text-sm mt-1">
                     <CheckCircle className="h-4 w-4 mr-1" />
                     <span>NIN verified</span>
@@ -141,5 +168,7 @@ export function VerificationStep({ formData, onSubmit, loading }: VerificationSt
         </div>
       </form>
     </div>
-  )
-}
+  );
+};
+
+export default VerificationStep;

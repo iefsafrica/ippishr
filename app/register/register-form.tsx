@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { StepIndicator } from "./step-indicator"
-import { VerificationStep } from "./verification-step"
+import VerificationStep from "./verification-step"
 import { PersonalInfoStep } from "./personal-info-step"
 import { EmploymentInfoStep } from "./employment-info-step"
 import { DocumentUploadStep } from "./document-upload-step"
@@ -328,7 +328,13 @@ export default function RegisterForm() {
       case 1:
         return <VerificationStep formData={formData} onSubmit={handleVerificationSubmit} loading={loading} />
       case 2:
-        return <PersonalInfoStep formData={formData} onSubmit={handlePersonalInfoSubmit} loading={loading} />
+        return (
+          <PersonalInfoStep
+            formData={formData}
+            onSubmit={handlePersonalInfoSubmit}
+            loading={loading}
+          />
+        )
       case 3:
         return <EmploymentInfoStep formData={formData} onSubmit={handleEmploymentInfoSubmit} loading={loading} />
       case 4:

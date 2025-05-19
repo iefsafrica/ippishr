@@ -18,9 +18,6 @@ const nextConfig = {
     unoptimized: true,
   },
   // Use valid experimental options
-  experimental: {
-    serverExternalPackages: ['pg'],
-  },
   webpack: (config) => {
     // Provide fallbacks for node modules used on the client
     config.resolve.fallback = {
@@ -45,7 +42,7 @@ const nextConfig = {
       worker_threads: false,
       process: false,
     };
-
+    return config;
     // Remove service worker plugin filtering as it's not needed
 
     return config;
