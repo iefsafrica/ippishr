@@ -20,7 +20,7 @@ export async function verifyNIN(nin: string): Promise<{ verified: boolean; messa
       },
       body: JSON.stringify({ nin }),
     });
-
+    
     const data = await response.json();
 
     if (!response.ok || data?.success === false) {
