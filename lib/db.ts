@@ -11,11 +11,14 @@ import { neon } from "@neondatabase/serverless"
 import { Pool } from "pg"
 import type { Registration, VerificationData, PersonalInfo, EmploymentInfo, DocumentUploads } from "../types/database"
 
-// Initialize database connection
+// Check that DATABASE_URL is set
 const connectionString = process.env.DATABASE_URL
+if (!connectionString) {
+  throw new Error("DATABASE_URL environment variable is not set")
+}
 
-// Create a SQL query executor using neon
-const sqlClient = neon(connectionString!)
+// Create a SQL query executor using neon (if you need it elsewhere)
+const sqlClient = neon(connectionString)
 
 // Create a connection pool for backward compatibility
 const pool = new Pool({
@@ -33,12 +36,11 @@ export async function generateRegistrationId(): Promise<string> {
   return `${prefix}-${timestamp}-${random}`
 }
 
-// Add better error handling to the createRegistration function
-
-// Create a new registration
+// Create a new registration with better error handling and logs
 export async function createRegistration(): Promise<Registration> {
   try {
     const registrationId = await generateRegistrationId()
+    console.log("Generated registrationId:", registrationId)
 
     const query = `
       INSERT INTO registrations (registration_id, status, current_step)
@@ -47,10 +49,13 @@ export async function createRegistration(): Promise<Registration> {
     `
 
     const result = await pool.query(query, [registrationId])
-
     if (!result.rows || result.rows.length === 0) {
       throw new Error("Failed to create registration record")
     }
+
+    console.log("Registration inserted:", result.rows[0])
+    console.log("Loaded DATABASE_URL:", process.env.DATABASE_URL)
+
 
     // Add to history
     await pool.query(
@@ -85,7 +90,6 @@ export async function saveVerificationData(data: Partial<VerificationData>): Pro
 
   const result = await pool.query(query, [registrationId, bvn, bvnVerified, nin, ninVerified])
 
-  // Update the current step in the registrations table if both are verified
   if (bvnVerified && ninVerified) {
     await pool.query(`UPDATE registrations SET current_step = 'personal_info' WHERE registration_id = $1`, [
       registrationId,
@@ -169,10 +173,7 @@ export async function savePersonalInfo(data: Partial<PersonalInfo>): Promise<Per
     nextOfKinAddress,
   ])
 
-  // Update the current step in the registrations table
-  await pool.query(`UPDATE registrations SET current_step = 'employment_info' WHERE registration_id = $1`, [
-    registrationId,
-  ])
+  await pool.query(`UPDATE registrations SET current_step = 'employment_info' WHERE registration_id = $1`, [registrationId])
 
   return result.rows[0]
 }
@@ -260,7 +261,6 @@ export async function saveEmploymentInfo(data: Partial<EmploymentInfo>): Promise
     certifications,
   ])
 
-  // Update the current step in the registrations table
   await pool.query(`UPDATE registrations SET current_step = 'documents' WHERE registration_id = $1`, [registrationId])
 
   return result.rows[0]
@@ -306,7 +306,6 @@ export async function saveDocumentUploads(data: Partial<DocumentUploads>): Promi
     signaturePath,
   ])
 
-  // Update the current step in the registrations table
   await pool.query(`UPDATE registrations SET current_step = 'review' WHERE registration_id = $1`, [registrationId])
 
   return result.rows[0]
@@ -328,7 +327,6 @@ export async function submitRegistration(registrationId: string, declaration: bo
 
   const result = await pool.query(query, [registrationId, declaration])
 
-  // Add to history
   await pool.query(
     `INSERT INTO registration_history (registration_id, action, details) 
      VALUES ($1, 'submitted', 'Registration submitted for approval')`,
@@ -379,10 +377,7 @@ function generateId(prefix: string): string {
 export { generateId }
 
 // Add a query method to the db object if it doesn't exist
-
-// Add this near the end of the file, before the export statement
-// Make sure the db object has a query method
 if (!("query" in pool)) {
-  // @ts-ignore - Add query method as an alias for execute if it doesn't exist
+  // @ts-ignore
   pool.query = pool.execute
 }

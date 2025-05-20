@@ -9,14 +9,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, message: "Invalid NIN format" }, { status: 400 })
     }
 
-    // In a real application, this would call an external API
-    // For now, we'll simulate the verification
+    // Call the real verification service
     const result = await verifyNIN(nin)
 
     return NextResponse.json({
       success: true,
       verified: result.verified,
       message: result.message,
+      data: result.data, // Optional: detailed response
     })
   } catch (error) {
     console.error("NIN verification error:", error)

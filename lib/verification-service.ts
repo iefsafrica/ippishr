@@ -2,14 +2,15 @@
  * Service for handling verification of identity documents
  */
 
-// Simulate NIN verification
+// Real NIN verification calling Netapps API
 export async function verifyNIN(nin: string): Promise<{ verified: boolean; message: string }> {
   try {
+    // Validate NIN format early
     if (!/^\d{11}$/.test(nin)) {
       return {
         verified: false,
         message: "Invalid NIN format. NIN must be 11 digits.",
-      };
+      }
     }
 
     const response = await fetch("https://kyc-api.netapps.ng/api/v1/kyc/nin", {
@@ -19,60 +20,52 @@ export async function verifyNIN(nin: string): Promise<{ verified: boolean; messa
         "x-secret-key": process.env.NETAPPS_SECRET_KEY as string,
       },
       body: JSON.stringify({ nin }),
-    });
-    
-    const data = await response.json();
+    })
+
+    const data = await response.json()
 
     if (!response.ok || data?.success === false) {
       return {
         verified: false,
         message: data?.message || `API error: ${response.statusText}`,
-    }
-  
-    // Ensure all code paths return a value
-    return {
-      verified: false,
-      message: "Unexpected error occurred.",
-    };
+      }
     }
 
+    // If everything went well
     return {
       verified: true,
       message: data?.message || "NIN verified successfully",
-    };
+    }
   } catch (error) {
-    console.error("NIN API verification error:", error);
+    console.error("NIN API verification error:", error)
     return {
       verified: false,
       message: "Something went wrong during NIN verification.",
-    };
+    }
   }
 }
 
-  /**
-   * Simulate BVN verification
-   */
-  export async function verifyBVN(bvn: string): Promise<{ verified: boolean; message: string }> {
-    // Add a delay to simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-  
-    // Validate BVN format (11 digits)
-    if (!/^\d{11}$/.test(bvn)) {
-      return {
-        verified: false,
-        message: "Invalid BVN format. BVN must be 11 digits.",
-      };
-    }
-  
-    // For demo purposes, always return success
+/**
+ * Simulate BVN verification
+ */
+export async function verifyBVN(bvn: string): Promise<{ verified: boolean; message: string }> {
+  // Add a delay to simulate API call
+  await new Promise((resolve) => setTimeout(resolve, 1500))
+
+  // Validate BVN format (11 digits)
+  if (!/^\d{11}$/.test(bvn)) {
     return {
-      verified: true,
-      message: "BVN verified successfully",
-    };
+      verified: false,
+      message: "Invalid BVN format. BVN must be 11 digits.",
+    }
   }
 
-
-// (Duplicate implementation removed)
+  // For demo purposes, always return success
+  return {
+    verified: true,
+    message: "BVN verified successfully",
+  }
+}
 
 // Function to validate bank account details
 export async function verifyBankAccount(

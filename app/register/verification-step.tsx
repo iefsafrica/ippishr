@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,38 +17,40 @@ interface VerificationStepProps {
 }
 
 const VerificationStep: React.FC<VerificationStepProps> = ({ formData, onSubmit, loading }) => {
-  // Define state for BVN and NIN
   const [bvn, setBvn] = useState(formData.bvn || "");
   const [nin, setNin] = useState(formData.nin || "");
 
-  // Define state for NIN and BVN verification
   const [ninVerified, setNinVerified] = useState(false);
   const [bvnVerified, setBvnVerified] = useState(false);
 
-  // Define state for errors
-  const [errors, setErrors] = useState({ bvn: "", nin: "" });
+  const [errors, setErrors] = useState<{ bvn: string; nin: string }>({ bvn: "", nin: "" });
 
-  const validateForm = (formData: { bvn: string; nin: string }) => {
+  const validateForm = (data: { bvn: string; nin: string }) => {
     const newErrors = { bvn: "", nin: "" };
-    const bvn = formData.bvn || ""; // Ensure bvn is accessible
-    const nin = formData.nin || ""; // Ensure nin is accessible
 
-    if (!bvn) newErrors.bvn = "BVN is required";
-    else if (!/^\d{11}$/.test(bvn)) newErrors.bvn = "BVN must be 11 digits";
+    if (!data.bvn) newErrors.bvn = "BVN is required";
+    else if (!/^\d{11}$/.test(data.bvn)) newErrors.bvn = "BVN must be 11 digits";
 
-    if (!nin) newErrors.nin = "NIN is required";
-    else if (!/^\d{11}$/.test(nin)) newErrors.nin = "NIN must be 11 digits";
+    if (!data.nin) newErrors.nin = "NIN is required";
+    else if (!/^\d{11}$/.test(data.nin)) newErrors.nin = "NIN must be 11 digits";
 
     setErrors(newErrors);
+
     return !newErrors.bvn && !newErrors.nin;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
     if (!validateForm({ bvn, nin })) return;
 
+    // Reset verification states and errors before starting
+    setNinVerified(false);
+    setBvnVerified(false);
+    setErrors({ bvn: "", nin: "" });
+
     try {
-      // NIN verification
+      // Verify NIN via API
       const response = await fetch("/api/verify/nin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -67,20 +69,30 @@ const VerificationStep: React.FC<VerificationStepProps> = ({ formData, onSubmit,
         setNinVerified(true);
       }
 
-      // BVN verification (client-side format check only)
-      setBvnVerified(true);
+      // For BVN, here we only do client-side validation, so set verified true if valid
+      if (/^\d{11}$/.test(bvn)) {
+        setBvnVerified(true);
+      } else {
+        setErrors((prev) => ({
+          ...prev,
+          bvn: "BVN must be 11 digits",
+        }));
+        setBvnVerified(false);
+      }
+
+      // If both verified, call onSubmit with the data
+      if (ninVerified && bvnVerified) {
+        onSubmit({ bvn, nin });
+      }
     } catch (error) {
       setErrors((prev) => ({
         ...prev,
         nin: "An error occurred during verification",
       }));
+      setNinVerified(false);
     }
-  return (
-    <div>
-      {/* Content of the div */}
-    </div>
-  );
-};
+  };
+
   return (
     <div className="space-y-8">
       <div>
@@ -106,6 +118,7 @@ const VerificationStep: React.FC<VerificationStepProps> = ({ formData, onSubmit,
                   onChange={(e) => setBvn(e.target.value)}
                   className={errors.bvn ? "border-red-500" : ""}
                   maxLength={11}
+                  disabled={loading}
                 />
                 {errors.bvn && <p className="text-red-500 text-xs mt-1">{errors.bvn}</p>}
                 {bvnVerified && (
@@ -128,6 +141,7 @@ const VerificationStep: React.FC<VerificationStepProps> = ({ formData, onSubmit,
                   onChange={(e) => setNin(e.target.value)}
                   className={errors.nin ? "border-red-500" : ""}
                   maxLength={11}
+                  disabled={loading}
                 />
                 {errors.nin && <p className="text-red-500 text-xs mt-1">{errors.nin}</p>}
                 {ninVerified && (
