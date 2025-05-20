@@ -154,6 +154,7 @@ const VerificationStep: React.FC<VerificationStepProps> = ({ formData, onSubmit,
             </div>
           </CardContent>
         </Card>
+        
 
         <div className="bg-yellow-50 border border-yellow-200 rounded-md p-4">
           <div className="flex">

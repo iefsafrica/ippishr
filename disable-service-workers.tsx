@@ -20,6 +20,7 @@ export async function unregisterAllServiceWorkers() {
   }
 }
 
+
 // Function to patch service worker API
 export function patchServiceWorkerAPI() {
   if (typeof window === "undefined") {
