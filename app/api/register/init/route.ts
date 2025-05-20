@@ -90,6 +90,8 @@ export async function POST(request: Request) {
         result = await saveEmploymentInfo(data)
         break
 
+        
+
       case "saveDocuments":
         if (!data) {
           return NextResponse.json({ error: "Missing document upload data" }, { status: 400 })
