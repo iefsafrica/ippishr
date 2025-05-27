@@ -217,6 +217,7 @@ export function AdminSidebar() {
       isDropdown: true,
       isOpen: timesheetsOpen,
       section: "timesheets",
+      href: "/admin/timesheets",
       toggle: () => setTimesheetsOpen(!timesheetsOpen),
       subItems: [
         {
