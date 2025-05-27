@@ -190,6 +190,7 @@ export function AdminSidebar() {
       isDropdown: true,
       isOpen: performanceOpen,
       section: "performance",
+      href: "/admin/performance",
       toggle: () => setPerformanceOpen(!performanceOpen),
       subItems: [
         {
