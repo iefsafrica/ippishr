@@ -265,6 +265,7 @@ export function AdminSidebar() {
       isDropdown: true,
       isOpen: hrReportsOpen,
       section: "hr-reports",
+      href: "/admin/hr-reports",
       toggle: () => setHrReportsOpen(!hrReportsOpen),
       subItems: [
         {
@@ -315,6 +316,7 @@ export function AdminSidebar() {
       isDropdown: true,
       isOpen: recruitmentOpen,
       section: "recruitment",
+      href: "/admin/recruitment",
       toggle: () => setRecruitmentOpen(!recruitmentOpen),
       subItems: [
         {
@@ -342,6 +344,7 @@ export function AdminSidebar() {
       isDropdown: true,
       isOpen: trainingOpen,
       section: "training",
+      href: "training",
       toggle: () => setTrainingOpen(!trainingOpen),
       subItems: [
         {
@@ -365,6 +368,7 @@ export function AdminSidebar() {
       isDropdown: true,
       isOpen: eventsMeetingsOpen,
       section: "events-meetings",
+      href: "/admin/events-meetings",
       toggle: () => setEventsMeetingsOpen(!eventsMeetingsOpen),
       subItems: [
         {
@@ -384,6 +388,7 @@ export function AdminSidebar() {
       isDropdown: true,
       isOpen: payrollOpen,
       section: "payroll",
+      href: "/admin/payroll",
       toggle: () => setPayrollOpen(!payrollOpen),
       subItems: [
         {
@@ -403,6 +408,7 @@ export function AdminSidebar() {
       isDropdown: true,
       isOpen: projectManagementOpen,
       section: "project-management",
+      href: "/admin/project-management",
       toggle: () => setProjectManagementOpen(!projectManagementOpen),
       subItems: [
         {
@@ -434,6 +440,7 @@ export function AdminSidebar() {
       isDropdown: true,
       isOpen: supportTicketsOpen,
       section: "support-tickets",
+      href: "/admin/support-tickets",
       toggle: () => setSupportTicketsOpen(!supportTicketsOpen),
       subItems: [
         {
@@ -461,6 +468,7 @@ export function AdminSidebar() {
       isDropdown: true,
       isOpen: financeOpen,
       section: "finance",
+      href: "/admin/finance",
       toggle: () => setFinanceOpen(!financeOpen),
       subItems: [
         {
@@ -504,6 +512,7 @@ export function AdminSidebar() {
       isDropdown: true,
       isOpen: assetsOpen,
       section: "assets",
+      href: "/admin/assets",
       toggle: () => setAssetsOpen(!assetsOpen),
       subItems: [
         {
@@ -523,6 +532,7 @@ export function AdminSidebar() {
       isDropdown: true,
       isOpen: fileManagerOpen,
       section: "file-manager",
+      href: "/admin/file-manager",
       toggle: () => setFileManagerOpen(!fileManagerOpen),
       subItems: [
         {
@@ -607,22 +617,25 @@ export function AdminSidebar() {
                       <button
                         onClick={item.toggle}
                         className={cn(
-                          "flex items-center justify-between w-full px-3 py-2 rounded-lg text-sm font-medium transition-all",
+                          "flex items-center justify-between w-full px-3 py-2 rounded-lg text-sm font-medium transition-al",
                           isActive
                             ? "bg-[#008751]/10 text-[#008751] font-semibold"
                             : "text-gray-700 hover:bg-[#008751]/5 hover:text-[#008751]",
                         )}
                       >
-                        <div className="flex items-center">
+                        <Link href={item.href ?? ""} className="w-full flex items-center justify-between">
+                        <div className="flex items-center w-full">
                           <item.icon className={cn("h-5 w-5", isActive ? "text-[#008751]" : "text-gray-500")} />
                           {!collapsed && <span className="ml-3">{item.title}</span>}
                         </div>
+
                         {!collapsed &&
                           (item.isOpen ? (
                             <ChevronUp className={cn("h-4 w-4", isActive ? "text-[#008751]" : "text-gray-500")} />
                           ) : (
                             <ChevronDown className={cn("h-4 w-4", isActive ? "text-[#008751]" : "text-gray-500")} />
                           ))}
+                          </Link>
                       </button>
                     ) : (
                       <Link
