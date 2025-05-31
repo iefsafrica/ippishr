@@ -288,7 +288,6 @@ export async function PUT(
         VALUES (${id}, 'status_updated', ${`Employee status updated to ${status}`}, 'Admin')
       `;
 
-      
       return NextResponse.json({ success: true, data: updated[0] });
     }
 
@@ -358,3 +357,4 @@ export async function DELETE(
     return handleError("Failed to delete employee", error);
   }
 }
+  
