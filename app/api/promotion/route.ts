@@ -31,7 +31,6 @@ export async function GET() {
 
     return NextResponse.json(promotions);
   } catch (error) {
-    console.error("Failed to fetch promotions:", error);
     return NextResponse.json(
       { error: "Failed to retrieve promotions." },
       { status: 500 }
@@ -87,7 +86,6 @@ export async function POST(request: Request) {
 
     return NextResponse.json(newPromotion, { status: 201 });
   } catch (error) {
-    console.error("Failed to add promotion:", error);
     return NextResponse.json(
       { error: "Failed to add promotion." },
       { status: 500 }
@@ -161,7 +159,6 @@ export async function PUT(request: Request) {
 
     return NextResponse.json(updatedPromotion);
   } catch (error) {
-    console.error("Failed to update promotion:", error);
     return NextResponse.json(
       { error: "Failed to update promotion." },
       { status: 500 }
@@ -169,10 +166,9 @@ export async function PUT(request: Request) {
   }
 }
 
-export async function DELETE(request: Request) {
+export async function DELETE({ params }: { params: { id: string } }) {
   try {
-    const { searchParams } = new URL(request.url);
-    const id = searchParams.get("id");
+    const { id } = params;
 
     if (!id) {
       return NextResponse.json(
@@ -191,12 +187,8 @@ export async function DELETE(request: Request) {
       );
     }
 
-    return NextResponse.json({
-      message: "Promotion deleted successfully.",
-      id: result.rows[0].id,
-    });
+    return NextResponse.json({ message: "Promotion deleted successfully." });
   } catch (error) {
-    console.error("Failed to delete promotion:", error);
     return NextResponse.json(
       { error: "Failed to delete promotion." },
       { status: 500 }
