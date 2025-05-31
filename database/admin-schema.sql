@@ -1,3 +1,4 @@
+
 -- Admin users table
 CREATE TABLE admin_users (
     id SERIAL PRIMARY KEY,
@@ -64,14 +65,12 @@ CREATE TABLE admin_permissions (
     UNIQUE(role, resource, action)
 );
 
--- Default admin user (password: admin123 - this would be hashed in production)
--- Using bcryptjs compatible hash
+-- Default superadmin user (bcrypt hash of 'admin123')
 INSERT INTO admin_users (username, email, password_hash, full_name, role)
 VALUES ('admin', 'admin@ippis.gov.ng', '$2a$10$rM7xU0XJsZLD.KlUfVGYp.k.6.HUQQYyRcmxg1Tn9xO.PKnL/Qnw2', 'System Administrator', 'superadmin');
 
 -- Default permissions for superadmin
-INSERT INTO admin_permissions (role, resource, action, is_allowed)
-VALUES 
+INSERT INTO admin_permissions (role, resource, action, is_allowed) VALUES
 ('superadmin', 'employees', 'create', TRUE),
 ('superadmin', 'employees', 'read', TRUE),
 ('superadmin', 'employees', 'update', TRUE),
@@ -87,8 +86,7 @@ VALUES
 ('superadmin', 'admin_users', 'delete', TRUE);
 
 -- Default permissions for admin
-INSERT INTO admin_permissions (role, resource, action, is_allowed)
-VALUES 
+INSERT INTO admin_permissions (role, resource, action, is_allowed) VALUES
 ('admin', 'employees', 'read', TRUE),
 ('admin', 'employees', 'update', TRUE),
 ('admin', 'documents', 'read', TRUE),
@@ -97,7 +95,6 @@ VALUES
 ('admin', 'settings', 'read', TRUE);
 
 -- Default permissions for viewer
-INSERT INTO admin_permissions (role, resource, action, is_allowed)
-VALUES 
+INSERT INTO admin_permissions (role, resource, action, is_allowed) VALUES
 ('viewer', 'employees', 'read', TRUE),
 ('viewer', 'documents', 'read', TRUE);
