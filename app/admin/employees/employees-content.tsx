@@ -615,6 +615,7 @@ export default function EmployeesContent() {
               </TableBody>
             </Table>
           </div>
+          
 
           {paginationInfo.totalPages > 0 && (
             <div className="mt-4 flex items-center justify-end">
