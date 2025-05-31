@@ -50,126 +50,80 @@ async function ensureEmployeesTable() {
 
 export async function GET(request: Request) {
   try {
-    // Ensure the employees table exists
-    const tableReady = await ensureEmployeesTable()
-    if (!tableReady) {
-      return NextResponse.json(
-        {
-          error: "Database not ready. Please try again later.",
-        },
-        { status: 500 },
-      )
-    }
-
+    const sql = neon(process.env.DATABASE_URL!)
     const { searchParams } = new URL(request.url)
+
     const search = searchParams.get("search") || ""
     const status = searchParams.get("status") || "all"
     const department = searchParams.get("department") || "all"
-    const page = Number.parseInt(searchParams.get("page") || "1")
-    const limit = Number.parseInt(searchParams.get("limit") || "10")
+    const page = parseInt(searchParams.get("page") || "1")
+    const limit = parseInt(searchParams.get("limit") || "10")
     const offset = (page - 1) * limit
 
-    const sql = neon(process.env.DATABASE_URL!)
+    const conditions: string[] = []
+    const params: any[] = []
 
-    // Build the query with filters
-    const whereConditions = []
-    const params = []
-    let paramIndex = 1
+    conditions.push(`status != 'deleted'`)
 
-    // Base condition - exclude deleted employees
-    whereConditions.push(`status != 'deleted'`)
-
-    // Add search filter
     if (search) {
-      whereConditions.push(`(name ILIKE $${paramIndex} OR email ILIKE $${paramIndex} OR id ILIKE $${paramIndex})`)
+      conditions.push(`(name ILIKE $${params.length + 1} OR email ILIKE $${params.length + 1} OR id ILIKE $${params.length + 1})`)
       params.push(`%${search}%`)
-      paramIndex++
     }
 
-    // Add status filter
     if (status !== "all") {
-      whereConditions.push(`status = $${paramIndex}`)
+      conditions.push(`status = $${params.length + 1}`)
       params.push(status)
-      paramIndex++
     }
 
-    // Add department filter
     if (department !== "all") {
-      whereConditions.push(`department = $${paramIndex}`)
+      conditions.push(`department = $${params.length + 1}`)
       params.push(department)
-      paramIndex++
     }
 
-    const whereClause = whereConditions.length > 0 ? `WHERE ${whereConditions.join(" AND ")}` : ""
+    const whereClause = conditions.length ? `WHERE ${conditions.join(" AND ")}` : ""
 
-    // Get employees with pagination
+    // Get employees
     const employeesQuery = `
-      SELECT 
-        id, 
-        name, 
-        email, 
-        department, 
-        position, 
-        status, 
-        join_date
+      SELECT id, name, email, department, position, status, join_date
       FROM employees
       ${whereClause}
       ORDER BY join_date DESC
-      LIMIT ${limit} OFFSET ${offset}
+      LIMIT $${params.length + 1} OFFSET $${params.length + 2}
     `
+    params.push(limit, offset)
+    const employeesResult = await sql.query(employeesQuery, params)
 
-    // Get total count for pagination
+    // Count total
     const countQuery = `
-      SELECT COUNT(*) as total
+      SELECT COUNT(*)::int AS total
       FROM employees
       ${whereClause}
     `
+    const countParams = params.slice(0, -2) // exclude LIMIT & OFFSET
+const countResult = await sql.query(countQuery, countParams)
+const total = countResult[0]?.total || 0
 
-    // Execute both queries in parallel
-    let employeesResult, countResult
-    try {
-      ;[employeesResult, countResult] = await Promise.all([
-        sql.query(employeesQuery, ...params),
-        sql.query(countQuery, ...params),
-      ])
 
-      // Ensure we have valid results
-      if (!employeesResult || !employeesResult.rows) {
-        employeesResult = { rows: [] }
-      }
-
-      if (!countResult || !countResult.rows || !countResult.rows[0]) {
-        countResult = { rows: [{ total: "0" }] }
-      }
-    } catch (error) {
-      console.error("Error executing employees queries:", error)
-      employeesResult = { rows: [] }
-      countResult = { rows: [{ total: "0" }] }
-    }
-
-    const total = countResult.rows && countResult.rows[0] ? Number.parseInt(countResult.rows[0].total) : 0
     const totalPages = Math.ceil(total / limit)
 
-    return NextResponse.json({
-      success: true,
-      data: {
-        employees: employeesResult.rows,
-        pagination: {
-          page,
-          limit,
-          total,
-          totalPages,
-        },
-      },
-    })
+   return NextResponse.json({
+  success: true,
+  data: {
+    employees: employeesResult,
+    pagination: {
+      page,
+      limit,
+      total,
+      totalPages,
+    },
+  },
+})
+
   } catch (error) {
     console.error("Employees list error:", error)
     return NextResponse.json(
-      {
-        error: "Failed to fetch employees",
-        details: error instanceof Error ? error.message : String(error),
-      },
-      { status: 500 },
+      { error: "Failed to fetch employees", details: error instanceof Error ? error.message : String(error) },
+      { status: 500 }
     )
   }
 }
