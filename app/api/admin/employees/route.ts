@@ -48,6 +48,7 @@ async function ensureEmployeesTable() {
   }
 }
 
+
 export async function GET(request: Request) {
   try {
     const sql = neon(process.env.DATABASE_URL!)
@@ -70,7 +71,7 @@ export async function GET(request: Request) {
       params.push(`%${search}%`)
     }
 
-    
+
 
     if (status !== "all") {
       conditions.push(`status = $${params.length + 1}`)
