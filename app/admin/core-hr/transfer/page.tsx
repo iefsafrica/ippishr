@@ -1,4 +1,5 @@
-"use client";
+// "use client";
+
 import type { Metadata } from "next"
 import { TransferContent } from "./transfer-content"
 
