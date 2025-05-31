@@ -90,6 +90,22 @@ const mockTravelRequests = [
     status: "Rejected",
     notes: "Presenting our new product line to potential clients in the eastern region.",
   },
+  {
+    id: "6",
+    employeeId: "EMP069",
+    employeeName: "Sunday Etom Eni",
+    department: "Sales",
+    purpose: "Sales Presentation",
+    startDate: "2023-11-15",
+    endDate: "2023-11-17",
+    destination: "Enugu",
+    travelMode: "Bus",
+    accommodationType: "Hotel",
+    estimatedCost: 100000,
+    advanceAmount: 70000,
+    status: "Rejected",
+    notes: "Presenting our new product line to potential clients in the eastern region.",
+  },
 ]
 
 // Travel form fields
