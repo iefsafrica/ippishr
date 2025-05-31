@@ -1,0 +1,15 @@
+CREATE TABLE resignations (
+  id VARCHAR(36) PRIMARY KEY,
+  employeeId VARCHAR(50) NOT NULL,
+  employeeName VARCHAR(100) NOT NULL,
+  department VARCHAR(100) NOT NULL,
+  position VARCHAR(100) NOT NULL,
+  noticeDate DATE NOT NULL,
+  resignationDate DATE NOT NULL,
+  reason TEXT NOT NULL,
+  exitInterview VARCHAR(50) NOT NULL,
+  status VARCHAR(50) NOT NULL,
+  notes TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);

@@ -1,81 +1,12 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { CoreHRClientWrapper } from "../components/core-hr-client-wrapper"
 import { DataTable } from "../components/data-table"
 import { FormDialog } from "../components/form-dialog"
 import { DetailsDialog } from "../components/details-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Calendar, User, FileText } from "lucide-react"
-
-// Mock data for resignations
-const mockResignations = [
-  {
-    id: "1",
-    employeeId: "EMP001",
-    employeeName: "John Doe",
-    department: "Finance",
-    position: "Senior Accountant",
-    noticeDate: "2023-10-15",
-    resignationDate: "2023-11-15",
-    reason: "Career advancement opportunity at another organization",
-    exitInterview: "Scheduled",
-    status: "Approved",
-    notes: "Employee has agreed to help train replacement during notice period.",
-  },
-  {
-    id: "2",
-    employeeId: "EMP045",
-    employeeName: "Sarah Johnson",
-    department: "Human Resources",
-    position: "HR Specialist",
-    noticeDate: "2023-09-20",
-    resignationDate: "2023-10-20",
-    reason: "Relocating to another city for family reasons",
-    exitInterview: "Completed",
-    status: "Completed",
-    notes: "Exit interview revealed positive experience but need for better work-life balance.",
-  },
-  {
-    id: "3",
-    employeeId: "EMP078",
-    employeeName: "Michael Chen",
-    department: "Information Technology",
-    position: "Software Developer",
-    noticeDate: "2023-11-05",
-    resignationDate: "2023-12-05",
-    reason: "Higher compensation package from competitor",
-    exitInterview: "Scheduled",
-    status: "Pending",
-    notes: "Management considering counter-offer to retain employee.",
-  },
-  {
-    id: "4",
-    employeeId: "EMP112",
-    employeeName: "Amina Ibrahim",
-    department: "Customer Service",
-    position: "Team Lead",
-    noticeDate: "2023-10-10",
-    resignationDate: "2023-11-10",
-    reason: "Pursuing further education full-time",
-    exitInterview: "Not Required",
-    status: "Approved",
-    notes: "Employee has offered to work part-time during studies if needed.",
-  },
-  {
-    id: "5",
-    employeeId: "EMP067",
-    employeeName: "David Okonkwo",
-    department: "Sales",
-    position: "Sales Executive",
-    noticeDate: "2023-11-01",
-    resignationDate: "2023-12-01",
-    reason: "Starting own business venture",
-    exitInterview: "Pending",
-    status: "Rejected",
-    notes: "Resignation rejected initially. Management discussing retention options.",
-  },
-]
 
 // Resignation form fields
 const resignationFormFields = [
@@ -239,11 +170,17 @@ const resignationSearchFields = [
 ]
 
 export function ResignationsContent() {
-  const [resignations, setResignations] = useState(mockResignations)
+  const [resignations, setResignations] = useState([])
   const [formDialogOpen, setFormDialogOpen] = useState(false)
   const [detailsDialogOpen, setDetailsDialogOpen] = useState(false)
   const [currentResignation, setCurrentResignation] = useState<any>(null)
   const [isEdit, setIsEdit] = useState(false)
+
+  useEffect(() => {
+    fetch("/api/admin/core-hr/resignations")
+      .then(res => res.json())
+      .then(data => setResignations(data))
+  }, [])
 
   const handleAddResignation = () => {
     setCurrentResignation(null)
