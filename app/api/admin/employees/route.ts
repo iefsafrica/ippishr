@@ -70,6 +70,8 @@ export async function GET(request: Request) {
       params.push(`%${search}%`)
     }
 
+    
+
     if (status !== "all") {
       conditions.push(`status = $${params.length + 1}`)
       params.push(status)
