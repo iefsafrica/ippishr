@@ -288,6 +288,7 @@ export async function PUT(
         VALUES (${id}, 'status_updated', ${`Employee status updated to ${status}`}, 'Admin')
       `;
 
+      
       return NextResponse.json({ success: true, data: updated[0] });
     }
 
