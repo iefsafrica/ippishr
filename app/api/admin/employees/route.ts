@@ -126,8 +126,7 @@ export async function GET(request: Request) {
 
     const conditions: string[] = []
     const params: any[] = []
-    
-
+  
     conditions.push(`status != 'deleted'`)
 
     if (search) {
