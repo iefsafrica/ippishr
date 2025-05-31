@@ -70,6 +70,7 @@ export async function GET(request: Request) {
       conditions.push(`(name ILIKE $${params.length + 1} OR email ILIKE $${params.length + 1} OR id ILIKE $${params.length + 1})`)
       params.push(`%${search}%`)
     }
+    
 
     if (status !== "all") {
       conditions.push(`status = $${params.length + 1}`)
