@@ -1,205 +1,48 @@
-"use client"
-
-import { useState } from "react"
+"use client";
+import { useState, useEffect } from "react"
 import { CoreHRClientWrapper } from "../components/core-hr-client-wrapper"
 import { DataTable } from "../components/data-table"
 import { FormDialog } from "../components/form-dialog"
 import { DetailsDialog } from "../components/details-dialog"
 import { Badge } from "@/components/ui/badge"
-import { Calendar, Building, User, ArrowRight } from "lucide-react"
+import { useSession } from "next-auth/react"
+import { toast } from "react-hot-toast"
 
-// Mock data for transfers
-const mockTransfers = [
-  {
-    id: "1",
-    employeeId: "EMP001",
-    employeeName: "John Doe",
-    fromDepartment: "Finance",
-    toDepartment: "Accounting",
-    fromLocation: "Lagos HQ",
-    toLocation: "Abuja Office",
-    transferDate: "2023-11-15",
-    effectiveDate: "2023-12-01",
-    reason: "Organizational restructuring and need for experienced staff in Abuja office.",
-    status: "Approved",
-    notes: "Employee has been notified and has accepted the transfer terms.",
-  },
-  {
-    id: "2",
-    employeeId: "EMP045",
-    employeeName: "Sarah Johnson",
-    fromDepartment: "Human Resources",
-    toDepartment: "Training & Development",
-    fromLocation: "Lagos HQ",
-    toLocation: "Lagos HQ",
-    transferDate: "2023-10-20",
-    effectiveDate: "2023-11-01",
-    reason: "Career development and better alignment with employee's skills.",
-    status: "Completed",
-    notes: "Transfer completed successfully. Employee has started in the new role.",
-  },
-  {
-    id: "3",
-    employeeId: "EMP078",
-    employeeName: "Michael Chen",
-    fromDepartment: "Information Technology",
-    toDepartment: "Digital Transformation",
-    fromLocation: "Port Harcourt Office",
-    toLocation: "Lagos HQ",
-    transferDate: "2023-11-05",
-    effectiveDate: "2023-12-15",
-    reason: "Employee requested transfer to be closer to family.",
-    status: "Pending",
-    notes: "Awaiting approval from receiving department head.",
-  },
-  {
-    id: "4",
-    employeeId: "EMP112",
-    employeeName: "Amina Ibrahim",
-    fromDepartment: "Customer Service",
-    toDepartment: "Sales",
-    fromLocation: "Kano Office",
-    toLocation: "Kano Office",
-    transferDate: "2023-09-10",
-    effectiveDate: "2023-10-01",
-    reason: "Better utilization of employee's communication skills in sales role.",
-    status: "Completed",
-    notes: "Employee has successfully transitioned to the new role.",
-  },
-  {
-    id: "5",
-    employeeId: "EMP067",
-    employeeName: "David Okonkwo",
-    fromDepartment: "Sales",
-    toDepartment: "Marketing",
-    fromLocation: "Enugu Office",
-    toLocation: "Lagos HQ",
-    transferDate: "2023-11-20",
-    effectiveDate: "2024-01-15",
-    reason: "Strategic move to strengthen marketing team with sales experience.",
-    status: "Rejected",
-    notes: "Transfer rejected due to critical staffing needs in current department.",
-  },
-]
+const API_BASE = "/api/admin/core-hr/transfers"
 
-// Transfer form fields
 const transferFormFields = [
-  {
-    name: "employeeId",
-    label: "Employee ID",
-    type: "text" as const,
-    required: true,
-  },
-  {
-    name: "employeeName",
-    label: "Employee Name",
-    type: "text" as const,
-    required: true,
-  },
-  {
-    name: "fromDepartment",
-    label: "From Department",
-    type: "select" as const,
-    required: true,
-    options: [
-      { value: "Finance", label: "Finance" },
-      { value: "Accounting", label: "Accounting" },
-      { value: "Human Resources", label: "Human Resources" },
-      { value: "Training & Development", label: "Training & Development" },
-      { value: "Information Technology", label: "Information Technology" },
-      { value: "Digital Transformation", label: "Digital Transformation" },
-      { value: "Customer Service", label: "Customer Service" },
-      { value: "Sales", label: "Sales" },
-      { value: "Marketing", label: "Marketing" },
-      { value: "Operations", label: "Operations" },
-      { value: "Legal", label: "Legal" },
-    ],
-  },
-  {
-    name: "toDepartment",
-    label: "To Department",
-    type: "select" as const,
-    required: true,
-    options: [
-      { value: "Finance", label: "Finance" },
-      { value: "Accounting", label: "Accounting" },
-      { value: "Human Resources", label: "Human Resources" },
-      { value: "Training & Development", label: "Training & Development" },
-      { value: "Information Technology", label: "Information Technology" },
-      { value: "Digital Transformation", label: "Digital Transformation" },
-      { value: "Customer Service", label: "Customer Service" },
-      { value: "Sales", label: "Sales" },
-      { value: "Marketing", label: "Marketing" },
-      { value: "Operations", label: "Operations" },
-      { value: "Legal", label: "Legal" },
-    ],
-  },
-  {
-    name: "fromLocation",
-    label: "From Location",
-    type: "select" as const,
-    required: true,
-    options: [
-      { value: "Lagos HQ", label: "Lagos HQ" },
-      { value: "Abuja Office", label: "Abuja Office" },
-      { value: "Port Harcourt Office", label: "Port Harcourt Office" },
-      { value: "Kano Office", label: "Kano Office" },
-      { value: "Enugu Office", label: "Enugu Office" },
-    ],
-  },
-  {
-    name: "toLocation",
-    label: "To Location",
-    type: "select" as const,
-    required: true,
-    options: [
-      { value: "Lagos HQ", label: "Lagos HQ" },
-      { value: "Abuja Office", label: "Abuja Office" },
-      { value: "Port Harcourt Office", label: "Port Harcourt Office" },
-      { value: "Kano Office", label: "Kano Office" },
-      { value: "Enugu Office", label: "Enugu Office" },
-    ],
-  },
-  {
-    name: "transferDate",
-    label: "Transfer Date",
-    type: "date" as const,
-    required: true,
-  },
-  {
-    name: "effectiveDate",
-    label: "Effective Date",
-    type: "date" as const,
-    required: true,
-  },
-  {
-    name: "reason",
-    label: "Reason",
-    type: "textarea" as const,
-    required: true,
-  },
-  {
-    name: "notes",
-    label: "Notes",
-    type: "textarea" as const,
-    required: false,
-  },
-  {
-    name: "status",
-    label: "Status",
-    type: "select" as const,
-    required: true,
-    options: [
-      { value: "Pending", label: "Pending" },
-      { value: "Approved", label: "Approved" },
-      { value: "Rejected", label: "Rejected" },
-      { value: "Completed", label: "Completed" },
-      { value: "Cancelled", label: "Cancelled" },
-    ],
-  },
-]
+  { name: "employeeId", label: "Employee ID", type: "text", required: true },
+  { name: "employeeName", label: "Employee Name", type: "text", required: true },
+  { name: "fromDepartment", label: "From Department", type: "select", required: true, options: [
+    { value: "Finance", label: "Finance" },
+    { value: "Accounting", label: "Accounting" },
+    { value: "Human Resources", label: "Human Resources" },
+  ]},
+  { name: "toDepartment", label: "To Department", type: "select", required: true, options: [
+    { value: "Finance", label: "Finance" },
+    { value: "Accounting", label: "Accounting" },
+  ]},
+  { name: "fromLocation", label: "From Location", type: "select", required: true, options: [
+    { value: "Lagos HQ", label: "Lagos HQ" },
+    { value: "Abuja Office", label: "Abuja Office" },
+  ]},
+  { name: "toLocation", label: "To Location", type: "select", required: true, options: [
+    { value: "Lagos HQ", label: "Lagos HQ" },
+    { value: "Abuja Office", label: "Abuja Office" },
+  ]},
+  { name: "transferDate", label: "Transfer Date", type: "date", required: true },
+  { name: "effectiveDate", label: "Effective Date", type: "date", required: true },
+  { name: "reason", label: "Reason", type: "textarea", required: true },
+  { name: "notes", label: "Notes", type: "textarea", required: false },
+  { name: "status", label: "Status", type: "select", required: true, options: [
+    { value: "pending", label: "Pending" },
+    { value: "approved", label: "Approved" },
+    { value: "rejected", label: "Rejected" },
+    { value: "completed", label: "Completed" },
+    { value: "cancelled", label: "Cancelled" },
+  ]},
+];
 
-// Transfer details fields
 const transferDetailsFields = [
   { label: "Employee ID", key: "employeeId" },
   { label: "Employee Name", key: "employeeName" },
@@ -212,251 +55,221 @@ const transferDetailsFields = [
   { label: "Reason", key: "reason", type: "longText" },
   { label: "Notes", key: "notes", type: "longText" },
   { label: "Status", key: "status", type: "status" },
-]
+  { label: "Requested By", key: "requestedBy" },
+  { label: "Approved By", key: "approvedBy" },
+  { label: "Requested At", key: "requestedAt", type: "datetime" },
+  { label: "Approved At", key: "approvedAt", type: "datetime" },
+];
 
-// Transfer search fields
-const transferSearchFields = [
-  {
-    name: "employeeId",
-    label: "Employee ID",
-    type: "text" as const,
-  },
-  {
-    name: "employeeName",
-    label: "Employee Name",
-    type: "text" as const,
-  },
-  {
-    name: "fromDepartment",
-    label: "From Department",
-    type: "select" as const,
-    options: [
-      { value: "Finance", label: "Finance" },
-      { value: "Accounting", label: "Accounting" },
-      { value: "Human Resources", label: "Human Resources" },
-      { value: "Training & Development", label: "Training & Development" },
-      { value: "Information Technology", label: "Information Technology" },
-      { value: "Digital Transformation", label: "Digital Transformation" },
-      { value: "Customer Service", label: "Customer Service" },
-      { value: "Sales", label: "Sales" },
-      { value: "Marketing", label: "Marketing" },
-      { value: "Operations", label: "Operations" },
-      { value: "Legal", label: "Legal" },
-    ],
-  },
-  {
-    name: "toDepartment",
-    label: "To Department",
-    type: "select" as const,
-    options: [
-      { value: "Finance", label: "Finance" },
-      { value: "Accounting", label: "Accounting" },
-      { value: "Human Resources", label: "Human Resources" },
-      { value: "Training & Development", label: "Training & Development" },
-      { value: "Information Technology", label: "Information Technology" },
-      { value: "Digital Transformation", label: "Digital Transformation" },
-      { value: "Customer Service", label: "Customer Service" },
-      { value: "Sales", label: "Sales" },
-      { value: "Marketing", label: "Marketing" },
-      { value: "Operations", label: "Operations" },
-      { value: "Legal", label: "Legal" },
-    ],
-  },
-  {
-    name: "transferDate",
-    label: "Transfer Date",
-    type: "date" as const,
-  },
-  {
-    name: "effectiveDate",
-    label: "Effective Date",
-    type: "date" as const,
-  },
-  {
-    name: "status",
-    label: "Status",
-    type: "select" as const,
-    options: [
-      { value: "Pending", label: "Pending" },
-      { value: "Approved", label: "Approved" },
-      { value: "Rejected", label: "Rejected" },
-      { value: "Completed", label: "Completed" },
-      { value: "Cancelled", label: "Cancelled" },
-    ],
-  },
-]
+const transferSearchFields = [];
 
 export function TransferContent() {
-  const [transfers, setTransfers] = useState(mockTransfers)
-  const [formDialogOpen, setFormDialogOpen] = useState(false)
-  const [detailsDialogOpen, setDetailsDialogOpen] = useState(false)
-  const [currentTransfer, setCurrentTransfer] = useState<any>(null)
-  const [isEdit, setIsEdit] = useState(false)
+  const { data: session } = useSession();
+  const [transfers, setTransfers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [formDialogOpen, setFormDialogOpen] = useState(false);
+  const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
+  const [currentTransfer, setCurrentTransfer] = useState(null);
+  const [isEdit, setIsEdit] = useState(false);
+
+  useEffect(() => {
+    const fetchTransfers = async () => {
+      try {
+        setLoading(true);
+        const response = await fetch(API_BASE);
+        const data = await response.json();
+        setTransfers(data.map((transfer) => ({
+          ...transfer,
+          id: transfer.id.toString(),
+          employeeId: transfer.employee?.employeeId || "",
+          employeeName: transfer.employee?.name || "",
+          transferDate: transfer.requestedAt,
+          reason: transfer.transferReason,
+          notes: transfer.remarks,
+          requestedBy: transfer.requestedBy?.name || "System",
+          approvedBy: transfer.approvedBy?.name || "N/A",
+        })));
+      } catch (error) {
+        console.error("Failed to fetch transfers:", error);
+        toast.error("Failed to load transfers");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchTransfers();
+  }, []);
 
   const handleAddTransfer = () => {
-    setCurrentTransfer(null)
-    setIsEdit(false)
-    setFormDialogOpen(true)
-  }
+    setCurrentTransfer(null);
+    setIsEdit(false);
+    setFormDialogOpen(true);
+  };
 
-  const handleEditTransfer = (id: string) => {
-    const transfer = transfers.find((t) => t.id === id)
+  const handleEditTransfer = (id) => {
+    const transfer = transfers.find((t) => t.id === id);
     if (transfer) {
-      setCurrentTransfer(transfer)
-      setIsEdit(true)
-      setFormDialogOpen(true)
+      setCurrentTransfer(transfer);
+      setIsEdit(true);
+      setFormDialogOpen(true);
     }
-  }
+  };
 
-  const handleViewTransfer = (id: string) => {
-    const transfer = transfers.find((t) => t.id === id)
+  const handleViewTransfer = (id) => {
+    const transfer = transfers.find((t) => t.id === id);
     if (transfer) {
-      setCurrentTransfer(transfer)
-      setDetailsDialogOpen(true)
+      setCurrentTransfer(transfer);
+      setDetailsDialogOpen(true);
     }
-  }
+  };
 
-  const handleDeleteTransfer = (id: string) => {
-    setTransfers(transfers.filter((transfer) => transfer.id !== id))
-  }
+  const handleDeleteTransfer = async (id) => {
+    try {
+      await fetch(`${API_BASE}/${id}`, { method: "DELETE" });
+      setTransfers(transfers.filter((transfer) => transfer.id !== id));
+      toast.success("Transfer deleted successfully");
+    } catch (error) {
+      console.error("Failed to delete transfer:", error);
+      toast.error("Failed to delete transfer");
+    }
+  };
 
-  const handleSubmitTransfer = (data: Record<string, any>) => {
-    if (isEdit && currentTransfer) {
-      // Update existing transfer
-      setTransfers(
-        transfers.map((transfer) => (transfer.id === currentTransfer.id ? { ...transfer, ...data } : transfer)),
-      )
-    } else {
-      // Add new transfer
-      const newTransfer = {
-        id: `${transfers.length + 1}`,
-        ...data,
+  const handleSubmitTransfer = async (data) => {
+    try {
+      const transferData = {
+        employee: { id: parseInt(data.employeeId) },
+        fromDepartment: data.fromDepartment,
+        toDepartment: data.toDepartment,
+        fromLocation: data.fromLocation,
+        toLocation: data.toLocation,
+        requestedAt: data.transferDate,
+        effectiveDate: data.effectiveDate,
+        transferReason: data.reason,
+        remarks: data.notes,
+        status: data.status,
+        requestedBy: { id: session?.user.id },
+      };
+
+      if (isEdit && currentTransfer) {
+        const response = await fetch(`${API_BASE}/${currentTransfer.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(transferData),
+        });
+        const updatedTransfer = await response.json();
+        setTransfers(transfers.map((t) => t.id === currentTransfer.id ? {
+          ...t,
+          ...updatedTransfer,
+          id: updatedTransfer.id.toString(),
+          employeeId: updatedTransfer.employee?.employeeId || "",
+          employeeName: updatedTransfer.employee?.name || "",
+        } : t));
+        toast.success("Transfer updated successfully");
+      } else {
+        const response = await fetch(API_BASE, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(transferData),
+        });
+        const newTransfer = await response.json();
+        setTransfers([...transfers, {
+          ...newTransfer,
+          id: newTransfer.id.toString(),
+          employeeId: newTransfer.employee?.employeeId || "",
+          employeeName: newTransfer.employee?.name || "",
+          requestedBy: session?.user.name || "System",
+        }]);
+        toast.success("Transfer created successfully");
       }
-      setTransfers([...transfers, newTransfer])
+    } catch (error) {
+      console.error("Failed to save transfer:", error);
+      toast.error("Failed to save transfer");
     }
-  }
+  };
+
+  const handleApproveTransfer = async (id) => {
+    try {
+      const response = await fetch(`${API_BASE}/${id}/approve`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ adminId: session?.user.id }),
+      });
+      const approvedTransfer = await response.json();
+      setTransfers(transfers.map((t) => t.id === id ? {
+        ...t,
+        status: "approved",
+        approvedBy: session?.user.name || "Admin",
+        approvedAt: new Date().toISOString(),
+      } : t));
+      toast.success("Transfer approved successfully");
+    } catch (error) {
+      console.error("Failed to approve transfer:", error);
+      toast.error("Failed to approve transfer");
+    }
+  };
 
   const columns = [
-    {
-      key: "employeeName",
-      label: "Employee",
-      sortable: true,
-      render: (value: string, row: any) => (
-        <div className="flex items-center">
-          <User className="mr-2 h-4 w-4 text-gray-500" />
-          <div>
-            <div>{value}</div>
-            <div className="text-xs text-gray-500">{row.employeeId}</div>
-          </div>
-        </div>
-      ),
-    },
-    {
-      key: "fromDepartment",
-      label: "Department Transfer",
-      sortable: true,
-      render: (value: string, row: any) => (
-        <div className="flex items-center">
-          <Building className="mr-2 h-4 w-4 text-blue-500" />
-          <div>
-            <div className="flex items-center">
-              {value} <ArrowRight className="mx-1 h-3 w-3" /> {row.toDepartment}
-            </div>
-          </div>
-        </div>
-      ),
-    },
-    {
-      key: "fromLocation",
-      label: "Location Transfer",
-      sortable: true,
-      render: (value: string, row: any) => (
-        <div className="flex items-center">
-          <Building className="mr-2 h-4 w-4 text-green-500" />
-          <div>
-            <div className="flex items-center">
-              {value} <ArrowRight className="mx-1 h-3 w-3" /> {row.toLocation}
-            </div>
-          </div>
-        </div>
-      ),
-    },
-    {
-      key: "effectiveDate",
-      label: "Effective Date",
-      sortable: true,
-      render: (value: string) => (
-        <div className="flex items-center">
-          <Calendar className="mr-2 h-4 w-4 text-gray-500" />
-          {new Date(value).toLocaleDateString()}
-        </div>
-      ),
-    },
-    {
-      key: "status",
-      label: "Status",
-      sortable: true,
-      render: (value: string) => (
-        <Badge
-          className={
-            value === "Approved"
-              ? "bg-green-100 text-green-800"
-              : value === "Pending"
-                ? "bg-yellow-100 text-yellow-800"
-                : value === "Completed"
-                  ? "bg-blue-100 text-blue-800"
-                  : value === "Rejected" || value === "Cancelled"
-                    ? "bg-red-100 text-red-800"
-                    : "bg-gray-100 text-gray-800"
-          }
-        >
-          {value}
-        </Badge>
-      ),
-    },
-  ]
+    { key: "employeeName", label: "Employee Name", sortable: true },
+    { key: "fromDepartment", label: "From Dept" },
+    { key: "toDepartment", label: "To Dept" },
+    { key: "status", label: "Status", sortable: true, render: (value) => (
+      <Badge className={
+        value === "approved" ? "bg-green-100 text-green-800" :
+        value === "pending" ? "bg-yellow-100 text-yellow-800" :
+        value === "completed" ? "bg-blue-100 text-blue-800" :
+        value === "rejected" || value === "cancelled" ? "bg-red-100 text-red-800" :
+        "bg-gray-100 text-gray-800"
+      }>{value.charAt(0).toUpperCase() + value.slice(1)}</Badge>
+    ) },
+    { key: "actions", label: "Actions", render: (_, row) => (
+      <div className="flex space-x-2">
+        <button onClick={() => handleViewTransfer(row.id)} className="text-blue-600 hover:text-blue-900">View</button>
+        <button onClick={() => handleEditTransfer(row.id)} className="text-indigo-600 hover:text-indigo-900">Edit</button>
+        <button onClick={() => handleDeleteTransfer(row.id)} className="text-red-600 hover:text-red-900">Delete</button>
+        {row.status === "pending" && <button onClick={() => handleApproveTransfer(row.id)} className="text-green-600 hover:text-green-900">Approve</button>}
+      </div>
+    ) },
+  ];
 
   return (
     <CoreHRClientWrapper title="Employee Transfers" endpoint="/api/admin/core-hr/transfers">
       <div className="container mx-auto py-6">
         <h1 className="text-2xl font-bold mb-6">Employee Transfers</h1>
-        <div className="bg-white rounded-lg shadow p-6">
-          <DataTable
-            title="Transfer"
-            columns={columns}
-            data={transfers}
-            searchFields={transferSearchFields}
-            onAdd={handleAddTransfer}
-            onEdit={handleEditTransfer}
-            onDelete={handleDeleteTransfer}
-            onView={handleViewTransfer}
-          />
-        </div>
-
+        {loading ? (
+          <div className="flex justify-center items-center h-64">
+            <p>Loading transfers...</p>
+          </div>
+        ) : (
+          <div className="bg-white rounded-lg shadow p-6">
+            <DataTable
+              title="Transfer"
+              columns={columns}
+              data={transfers}
+              searchFields={transferSearchFields}
+              onAdd={handleAddTransfer}
+              onEdit={handleEditTransfer}
+              onDelete={handleDeleteTransfer}
+              onView={handleViewTransfer}
+            />
+          </div>
+        )}
         <FormDialog
           title="Transfer"
-          fields={transferFormFields}
-          open={formDialogOpen}
-          onOpenChange={setFormDialogOpen}
+          isOpen={formDialogOpen}
+          onClose={() => setFormDialogOpen(false)}
           onSubmit={handleSubmitTransfer}
-          initialData={currentTransfer || {}}
+          fields={transferFormFields}
+          defaultValues={currentTransfer || {}}
           isEdit={isEdit}
         />
-
-        {currentTransfer && (
-          <DetailsDialog
-            title="Transfer"
-            fields={transferDetailsFields}
-            data={currentTransfer}
-            open={detailsDialogOpen}
-            onOpenChange={setDetailsDialogOpen}
-            onEdit={() => {
-              setDetailsDialogOpen(false)
-              setFormDialogOpen(true)
-            }}
-          />
-        )}
+        <DetailsDialog
+          title="Transfer Details"
+          isOpen={detailsDialogOpen}
+          onClose={() => setDetailsDialogOpen(false)}
+          fields={transferDetailsFields}
+          data={currentTransfer || {}}
+        />
       </div>
     </CoreHRClientWrapper>
-  )
+  );
 }

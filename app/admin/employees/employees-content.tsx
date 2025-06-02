@@ -160,10 +160,25 @@ export default function EmployeesContent() {
         body: JSON.stringify(newEmployee),
       })
 
+      // if (!response.ok) {
+      //   const errorData = await response.json()
+      //   throw new Error(errorData.error || "Failed to add employee")
+      // }
       if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || "Failed to add employee")
-      }
+  const errorData = await response.json()
+
+  // Handle duplicate email error specifically
+  if (
+    errorData.details &&
+    errorData.details.includes("duplicate key") &&
+    errorData.details.includes("employees_email_key")
+  ) {
+    throw new Error("An employee with this email already exists.")
+  }
+
+  throw new Error(errorData.error || "Failed to add employee")
+}
+
 
       const data = await response.json()
 
@@ -600,6 +615,7 @@ export default function EmployeesContent() {
               </TableBody>
             </Table>
           </div>
+          
 
           {paginationInfo.totalPages > 0 && (
             <div className="mt-4 flex items-center justify-end">
