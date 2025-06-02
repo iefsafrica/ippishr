@@ -86,7 +86,7 @@ export function DataTableWithActions<T extends { id: string | number }>({
   const [filteredData, setFilteredData] = useState<T[]>(data)
   const [searchTerm, setSearchTerm] = useState("")
   const [currentPage, setCurrentPage] = useState(1)
-  const [itemsPerPage, setItemsPerPage] = useState(10)
+  const [itemsPerPage, setItemsPerPage] = useState(100)
   const [sortConfig, setSortConfig] = useState<{ key: keyof T | string; direction: "asc" | "desc" } | null>(null)
   const [activeFilters, setActiveFilters] = useState<Record<string, string>>({})
   const [isFilterOpen, setIsFilterOpen] = useState(false)

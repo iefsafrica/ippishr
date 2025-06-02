@@ -102,7 +102,7 @@ export default function RegisterForm() {
           console.error("Registration initialization failed:", data.details)
         }
       } catch (err) {
-        setError("An error occurred while initializing registration. Please try again.")
+        // setError("An error occurred while initializing registration. Please try again.")
         console.error("Registration initialization error:", err)
       } finally {
         setLoading(false)
@@ -326,14 +326,17 @@ export default function RegisterForm() {
   const renderStep = () => {
     switch (currentStep) {
       case 1:
-        return <VerificationStep formData={formData} onSubmit={handleVerificationSubmit} loading={loading} />
-      case 2:
         return (
-          <PersonalInfoStep
+          
+          <VerificationStep formData={formData} onSubmit={handleVerificationSubmit} loading={loading} />
+        )
+        case 2:
+          return (
+            <PersonalInfoStep
             formData={formData}
             onSubmit={handlePersonalInfoSubmit}
             loading={loading}
-          />
+            />
         )
       case 3:
         return <EmploymentInfoStep formData={formData} onSubmit={handleEmploymentInfoSubmit} loading={loading} />
