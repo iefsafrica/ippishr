@@ -1,7 +1,15 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { CalendarIcon, Download, Filter, BarChart, PieChart, LineChart, Loader2 } from "lucide-react"
+import {
+  CalendarIcon,
+  Download,
+  Filter,
+  BarChart,
+  PieChart as LucidePieChart,
+  LineChart,
+  Loader2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -18,7 +26,7 @@ import {
   type EmployeeGrowthData,
   type PayrollStats,
 } from "../services/real-reports-service"
-import { PieChart } from "@tremor/react";
+import { PieChart as TremorPieChart } from "@tremor/react";
 export function ReportsContent() {
   const [date, setDate] = useState<Date | undefined>(new Date())
   const [startDate, setStartDate] = useState<Date>(subMonths(new Date(), 12))
@@ -128,7 +136,9 @@ export function ReportsContent() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold tracking-tight">Reports & Analytics</h1>
+        <h1 className="text-2xl font-bold tracking-tight">
+          Reports & Analytics
+        </h1>
         <Button onClick={handleExportData} disabled={loading}>
           <Download className="mr-2 h-4 w-4" />
           Export Data
@@ -136,7 +146,10 @@ export function ReportsContent() {
       </div>
 
       <div className="flex flex-wrap gap-4">
-        <Select value={selectedDepartment} onValueChange={setSelectedDepartment}>
+        <Select
+          value={selectedDepartment}
+          onValueChange={setSelectedDepartment}
+        >
           <SelectTrigger className="w-[180px]">
             <SelectValue placeholder="Department" />
           </SelectTrigger>
@@ -151,13 +164,21 @@ export function ReportsContent() {
 
         <Popover>
           <PopoverTrigger asChild>
-            <Button variant="outline" className="w-[240px] justify-start text-left font-normal">
+            <Button
+              variant="outline"
+              className="w-[240px] justify-start text-left font-normal"
+            >
               <CalendarIcon className="mr-2 h-4 w-4" />
               {date ? format(date, "PPP") : <span>Pick a date</span>}
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-auto p-0" align="start">
-            <Calendar mode="single" selected={date} onSelect={setDate} initialFocus />
+            <Calendar
+              mode="single"
+              selected={date}
+              onSelect={setDate}
+              initialFocus
+            />
           </PopoverContent>
         </Popover>
 
@@ -165,10 +186,10 @@ export function ReportsContent() {
           variant="outline"
           onClick={() => {
             // Reset filters to default
-            setDate(new Date())
-            setStartDate(subMonths(new Date(), 12))
-            setEndDate(new Date())
-            setSelectedDepartment("all")
+            setDate(new Date());
+            setStartDate(subMonths(new Date(), 12));
+            setEndDate(new Date());
+            setSelectedDepartment("all");
           }}
         >
           <Filter className="mr-2 h-4 w-4" />
@@ -184,7 +205,12 @@ export function ReportsContent() {
         </Alert>
       )}
 
-      <Tabs defaultValue="overview" value={activeTab} onValueChange={setActiveTab} className="w-full">
+      <Tabs
+        defaultValue="overview"
+        value={activeTab}
+        onValueChange={setActiveTab}
+        className="w-full"
+      >
         <TabsList className="grid w-full max-w-md grid-cols-3">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="employees">Employees</TabsTrigger>
@@ -202,7 +228,9 @@ export function ReportsContent() {
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                 <Card>
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">Total Employees</CardTitle>
+                    <CardTitle className="text-sm font-medium">
+                      Total Employees
+                    </CardTitle>
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
                       viewBox="0 0 24 24"
@@ -219,16 +247,22 @@ export function ReportsContent() {
                     </svg>
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold">{overviewStats?.totalEmployees || 0}</div>
+                    <div className="text-2xl font-bold">
+                      {overviewStats?.totalEmployees || 0}
+                    </div>
                     <p className="text-xs text-muted-foreground">
-                      {overviewStats?.growthRate && overviewStats.growthRate > 0 ? "+" : ""}
+                      {overviewStats?.growthRate && overviewStats.growthRate > 0
+                        ? "+"
+                        : ""}
                       {overviewStats?.growthRate || 0}% from last year
                     </p>
                   </CardContent>
                 </Card>
                 <Card>
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">New Hires</CardTitle>
+                    <CardTitle className="text-sm font-medium">
+                      New Hires
+                    </CardTitle>
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
                       viewBox="0 0 24 24"
@@ -245,13 +279,19 @@ export function ReportsContent() {
                     </svg>
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold">{overviewStats?.newHires || 0}</div>
-                    <p className="text-xs text-muted-foreground">Current fiscal year</p>
+                    <div className="text-2xl font-bold">
+                      {overviewStats?.newHires || 0}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Current fiscal year
+                    </p>
                   </CardContent>
                 </Card>
                 <Card>
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">Pending Approvals</CardTitle>
+                    <CardTitle className="text-sm font-medium">
+                      Pending Approvals
+                    </CardTitle>
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
                       viewBox="0 0 24 24"
@@ -267,13 +307,19 @@ export function ReportsContent() {
                     </svg>
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold">{overviewStats?.pendingApprovals || 0}</div>
-                    <p className="text-xs text-muted-foreground">Approval rate: {overviewStats?.approvalRate || 0}%</p>
+                    <div className="text-2xl font-bold">
+                      {overviewStats?.pendingApprovals || 0}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Approval rate: {overviewStats?.approvalRate || 0}%
+                    </p>
                   </CardContent>
                 </Card>
                 <Card>
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">Document Submissions</CardTitle>
+                    <CardTitle className="text-sm font-medium">
+                      Document Submissions
+                    </CardTitle>
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
                       viewBox="0 0 24 24"
@@ -288,8 +334,12 @@ export function ReportsContent() {
                     </svg>
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold">{overviewStats?.documentSubmissions || 0}</div>
-                    <p className="text-xs text-muted-foreground">For selected period</p>
+                    <div className="text-2xl font-bold">
+                      {overviewStats?.documentSubmissions || 0}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      For selected period
+                    </p>
                   </CardContent>
                 </Card>
               </div>
@@ -298,13 +348,17 @@ export function ReportsContent() {
                 <Card className="col-span-4">
                   <CardHeader>
                     <CardTitle>Employee Growth</CardTitle>
-                    <CardDescription>Monthly employee count over the selected period</CardDescription>
+                    <CardDescription>
+                      Monthly employee count over the selected period
+                    </CardDescription>
                   </CardHeader>
                   <CardContent className="pl-2">
                     {employeeGrowthData ? (
                       <div className="h-[300px] w-full flex items-center justify-center bg-muted/20 rounded-md">
                         <LineChart className="h-16 w-16 text-muted" />
-                        <span className="ml-2 text-muted">Employee Growth Chart</span>
+                        <span className="ml-2 text-muted">
+                          Employee Growth Chart
+                        </span>
                       </div>
                     ) : (
                       <div className="h-[300px] w-full flex items-center justify-center">
@@ -321,8 +375,10 @@ export function ReportsContent() {
                   <CardContent>
                     {departmentStats && departmentStats.length > 0 ? (
                       <div className="h-[300px] w-full flex items-center justify-center bg-muted/20 rounded-md">
-                        <PieChart className="h-16 w-16 text-muted" />
-                        <span className="ml-2 text-muted">Department Distribution Chart</span>
+                        <TremorPieChart className="h-16 w-16 text-muted" />
+                        <span className="ml-2 text-muted">
+                          Department Distribution Chart
+                        </span>
                       </div>
                     ) : (
                       <div className="h-[300px] w-full flex items-center justify-center">
@@ -346,12 +402,16 @@ export function ReportsContent() {
             <Card>
               <CardHeader>
                 <CardTitle>Employee Demographics</CardTitle>
-                <CardDescription>Age, gender, and location distribution</CardDescription>
+                <CardDescription>
+                  Age, gender, and location distribution
+                </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="h-[400px] w-full flex items-center justify-center bg-muted/20 rounded-md">
                   <BarChart className="h-16 w-16 text-muted" />
-                  <span className="ml-2 text-muted">Employee Demographics Chart</span>
+                  <span className="ml-2 text-muted">
+                    Employee Demographics Chart
+                  </span>
                 </div>
               </CardContent>
             </Card>
@@ -368,12 +428,16 @@ export function ReportsContent() {
             <Card>
               <CardHeader>
                 <CardTitle>Payroll Analysis</CardTitle>
-                <CardDescription>Salary distribution and trends</CardDescription>
+                <CardDescription>
+                  Salary distribution and trends
+                </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="h-[400px] w-full flex items-center justify-center bg-muted/20 rounded-md">
                   <BarChart className="h-16 w-16 text-muted" />
-                  <span className="ml-2 text-muted">Payroll Analysis Chart</span>
+                  <span className="ml-2 text-muted">
+                    Payroll Analysis Chart
+                  </span>
                 </div>
               </CardContent>
             </Card>
@@ -381,7 +445,7 @@ export function ReportsContent() {
         </TabsContent>
       </Tabs>
     </div>
-  )
+  );
 }
 
 export default ReportsContent
