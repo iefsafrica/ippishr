@@ -18,7 +18,7 @@ import {
   type EmployeeGrowthData,
   type PayrollStats,
 } from "../services/real-reports-service"
-
+import { PieChart } from "@tremor/react";
 export function ReportsContent() {
   const [date, setDate] = useState<Date | undefined>(new Date())
   const [startDate, setStartDate] = useState<Date>(subMonths(new Date(), 12))
