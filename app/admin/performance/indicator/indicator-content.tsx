@@ -88,6 +88,21 @@ const mockIndicators = [
       { name: "Compliance", weight: 30 },
     ],
   },
+   {
+    id: "6",
+    name: "Street Health care",
+    department: "Health care",
+    designation: "Doctor",
+    addedBy: "Admin User",
+    createdAt: "2025-03-06T08:00:00Z",
+    status: "active",
+    description: "Measures the quality of customer service provided by representatives.",
+    criteria: [
+      { name: "Response Time", weight: 25 },
+      { name: "Issue Resolution", weight: 40 },
+      { name: "Customer Feedback", weight: 35 },
+    ],
+  },
 ]
 
 // Mock data for departments and designations
@@ -100,6 +115,7 @@ const mockDepartments = [
   { value: "Human Resources", label: "Human Resources" },
   { value: "Operations", label: "Operations" },
   { value: "Marketing", label: "Marketing" },
+  { value: "Health care", label: "Health care"},
 ]
 
 const mockDesignations = [
@@ -111,6 +127,7 @@ const mockDesignations = [
   { value: "HR Manager", label: "HR Manager" },
   { value: "Operations Manager", label: "Operations Manager" },
   { value: "Marketing Specialist", label: "Marketing Specialist" },
+  { value: "Doctor", label: "Doctor" },
 ]
 
 // Form fields for adding/editing performance indicators

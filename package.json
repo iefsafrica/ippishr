@@ -109,6 +109,7 @@
     "uuid": "latest",
     "vaul": "^0.9.6",
     "zod": "latest"
+    "mongoose": "^8.13.2"
   },
   "devDependencies": {
     "@types/node": "^22",
