@@ -1,4 +1,4 @@
-// src/app/projects/page.jsx
+
 "use client"
 
 import { useState, useEffect } from "react";
