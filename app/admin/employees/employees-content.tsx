@@ -346,8 +346,6 @@ const fetchEmployees = async () => {
     console.error("Error fetching employees:", error);
   }
 };
-
-
       //------------------
 
       // Refresh the employee list
