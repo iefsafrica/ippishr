@@ -274,6 +274,9 @@ export default function IndicatorContent() {
   const handleSubmitAdd = (data: Record<string, any>) => {
     setIsSubmitting(true)
     // Simulate API call
+    const dataResponse = await fetch(url,{
+      method: "POST"
+    })
     setTimeout(() => {
       console.log("Add indicator:", data)
       setIsSubmitting(false)
