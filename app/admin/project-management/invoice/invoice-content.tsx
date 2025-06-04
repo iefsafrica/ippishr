@@ -175,6 +175,22 @@ export default function InvoiceContent() {
   const [statusFilter, setStatusFilter] = useState("all")
   const [dateFilter, setDateFilter] = useState("all")
 
+//send the mock data to the backend
+  const response = await fetch('/api/seed', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ mockClients, mockProjects, mockTaxTypes, mockInvoices }),
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    console.error('Failed to send mock data:', error);
+  } else {
+    const data = await response.json();
+    console.log('Mock data seeded:', data);
+  }
+}
+
   // State for dialogs
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false)
   const [isViewDialogOpen, setIsViewDialogOpen] = useState(false)
