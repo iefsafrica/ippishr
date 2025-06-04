@@ -334,7 +334,6 @@ const fetchEmployees = async () => {
     if (!response.ok) {
       throw new Error("Failed to fetch employees");
     }
-
     const data = await response.json();
 
     if (data.success) {
