@@ -1,4 +1,5 @@
 import ClientContent from "./client-content"
+import ClientInitializer from "../admin/client-initializer"
 
 export const metadata = {
   title: "Client Management | IPPIS Admin",
@@ -6,5 +7,6 @@ export const metadata = {
 }
 
 export default function ClientPage() {
+   <ClientInitializer />
   return <ClientContent />
 }
