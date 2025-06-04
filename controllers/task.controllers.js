@@ -2,14 +2,11 @@ import TaskModel from "../model/Task.js"
 import { sendResponse } from "../utils/utils.js"
 
 export async function getTasks(req, res) {
-    // Destructure query parameters with default values
     const { limit = 10, page = 1 } = req.query;
 
-    // Convert limit and page to integers
     const parsedLimit = parseInt(limit);
     const parsedPage = parseInt(page);
 
-    // Validate query parameters
     if (isNaN(parsedLimit) || isNaN(parsedPage)) {
         return sendResponse(res, 400, false, 'Limit and page must be valid numbers');
     }
@@ -18,8 +15,7 @@ export async function getTasks(req, res) {
         const tasks = await TaskModel.find()
             .skip((parsedPage - 1) * parsedLimit)
             .limit(parsedLimit)
-            .sort({ createdAt: -1 }); // Optional: latest first
-
+            .sort({ createdAt: -1 }); 
         const totalTasks = await TaskModel.countDocuments();
         const totalPages = Math.ceil(totalTasks / parsedLimit);
 
