@@ -7,4 +7,4 @@ async function updateIndicator(req, res){
     }
 }
 
-module.exports = updateUser
+module.exports = updateIndicator
