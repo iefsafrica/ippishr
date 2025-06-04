@@ -88,6 +88,21 @@ const mockIndicators = [
       { name: "Compliance", weight: 30 },
     ],
   },
+   {
+    id: "6",
+    name: "Customer Service Quality",
+    department: "Customer Service",
+    designation: "Customer Service Representative",
+    addedBy: "Admin User",
+    createdAt: "2025-03-06T08:00:00Z",
+    status: "active",
+    description: "Measures the quality of customer service provided by representatives.",
+    criteria: [
+      { name: "Response Time", weight: 25 },
+      { name: "Issue Resolution", weight: 40 },
+      { name: "Customer Feedback", weight: 35 },
+    ],
+  },
 ]
 
 // Mock data for departments and designations
