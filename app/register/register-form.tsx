@@ -1,18 +1,23 @@
-"use client"
+"use client";
 
-import { useState, useEffect } from "react"
-import { useRouter } from "next/navigation"
-import { StepIndicator } from "./step-indicator"
-import VerificationStep from "./verification-step"
-import { PersonalInfoStep } from "./personal-info-step"
-import { EmploymentInfoStep } from "./employment-info-step"
-import { DocumentUploadStep } from "./document-upload-step"
-import { PreviewStep } from "./preview-step"
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { StepIndicator } from "./step-indicator";
+import VerificationStep from "./verification-step";
+import  PersonalInfoStepII  from "./personal-info-step-II";
+import { EmploymentInfoStep } from "./employment-info-step";
+import { DocumentUploadStep } from "./document-upload-step";
+import { PreviewStep } from "./preview-step";
+import { Input } from "@/components/ui/input";
+
 
 export default function RegisterForm() {
-  const router = useRouter()
-  const [currentStep, setCurrentStep] = useState(1)
-  const [registrationId, setRegistrationId] = useState("")
+  
+  const router = useRouter();
+  const [currentStep, setCurrentStep] = useState(1);
+  const [registrationId, setRegistrationId] = useState("");
+  const [ninVerified, setNinVerified] = useState(false);
+
   const [formData, setFormData] = useState({
     // Verification step
     bvn: "",
@@ -71,51 +76,51 @@ export default function RegisterForm() {
 
     // Review step
     declaration: false,
-  })
+  });
 
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState("")
-  const [success, setSuccess] = useState("")
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   // Initialize registration when form loads
   useEffect(() => {
     const initializeRegistration = async () => {
       try {
-        setLoading(true)
+        setLoading(true);
         const response = await fetch("/api/register/init", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
           },
-        })
+        });
 
-        if (!response.ok) {
-          throw new Error(`Server responded with status: ${response.status}`)
-        }
+        // if (!response.ok) {
+        //   throw new Error(`Server responded with status: ${response.status}`);
+        // }
 
-        const data = await response.json()
+        const data = await response.json();
 
         if (data.success) {
-          setRegistrationId(data.registrationId)
+          setRegistrationId(data.registrationId);
         } else {
-          setError(data.error || "Failed to initialize registration")
-          console.error("Registration initialization failed:", data.details)
+          setError(data.error || "Failed to initialize registration");
+          // console.error("Registration initialization failed:", data.details);
         }
       } catch (err) {
         // setError("An error occurred while initializing registration. Please try again.")
-        console.error("Registration initialization error:", err)
+        console.error("Registration initialization error:", err);
       } finally {
-        setLoading(false)
+        setLoading(false);
       }
-    }
+    };
 
-    initializeRegistration()
-  }, [])
+    initializeRegistration();
+  }, []);
 
   const handleVerificationSubmit = async (verificationData: any) => {
     try {
-      setLoading(true)
-      setError("")
+      setLoading(true);
+      setError("");
 
       const response = await fetch("/api/register/verification", {
         method: "POST",
@@ -126,9 +131,9 @@ export default function RegisterForm() {
           registrationId,
           ...verificationData,
         }),
-      })
+      });
 
-      const data = await response.json()
+      const data = await response.json();
 
       if (data.success) {
         setFormData((prev) => ({
@@ -136,29 +141,30 @@ export default function RegisterForm() {
           ...verificationData,
           bvnVerified: data.bvnVerified,
           ninVerified: data.ninVerified,
-        }))
+        }));
 
         if (data.bvnVerified && data.ninVerified) {
-          setSuccess("Verification successful")
-          setCurrentStep(2)
+          setSuccess("Verification successful");
+          alert("SUCCESS");
+          setCurrentStep(2);
         } else {
-          setError("Verification failed. Please check your BVN and NIN.")
+          setError("Verification failed. Please check your BVN and NIN.");
         }
       } else {
-        setError(data.error || "Failed to verify information")
+        setError(data.error || "Failed to verify information");
       }
     } catch (err) {
-      setError("An error occurred during verification")
-      console.error(err)
+      setError("An error occurred during verification");
+      console.error(err);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   const handlePersonalInfoSubmit = async (personalData: any) => {
     try {
-      setLoading(true)
-      setError("")
+      setLoading(true);
+      setError("");
 
       const response = await fetch("/api/register/personal-info", {
         method: "POST",
@@ -169,32 +175,32 @@ export default function RegisterForm() {
           registrationId,
           ...personalData,
         }),
-      })
+      });
 
-      const data = await response.json()
+      const data = await response.json();
 
       if (data.success) {
         setFormData((prev) => ({
           ...prev,
           ...personalData,
-        }))
-        setSuccess("Personal information saved successfully")
-        setCurrentStep(3)
+        }));
+        setSuccess("Personal information saved successfully");
+        setCurrentStep(3);
       } else {
-        setError(data.error || "Failed to save personal information")
+        setError(data.error || "Failed to save personal information");
       }
     } catch (err) {
-      setError("An error occurred while saving personal information")
-      console.error(err)
+      setError("An error occurred while saving personal information");
+      console.error(err);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   const handleEmploymentInfoSubmit = async (employmentData: any) => {
     try {
-      setLoading(true)
-      setError("")
+      setLoading(true);
+      setError("");
 
       const response = await fetch("/api/register/employment-info", {
         method: "POST",
@@ -205,90 +211,93 @@ export default function RegisterForm() {
           registrationId,
           ...employmentData,
         }),
-      })
+      });
 
-      const data = await response.json()
+      const data = await response.json();
 
       if (data.success) {
         setFormData((prev) => ({
           ...prev,
           ...employmentData,
-        }))
-        setSuccess("Employment information saved successfully")
-        setCurrentStep(4)
+        }));
+        setSuccess("Employment information saved successfully");
+        setCurrentStep(4);
       } else {
-        setError(data.error || "Failed to save employment information")
+        setError(data.error || "Failed to save employment information");
       }
     } catch (err) {
-      setError("An error occurred while saving employment information")
-      console.error(err)
+      setError("An error occurred while saving employment information");
+      console.error(err);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   const handleDocumentUploadSubmit = async (documentData: any) => {
     try {
-      setLoading(true)
-      setError("")
+      setLoading(true);
+      setError("");
 
-      const formData = new FormData()
-      formData.append("registrationId", registrationId)
+      const formData = new FormData();
+      formData.append("registrationId", registrationId);
 
       // Append all files
       if (documentData.appointmentLetter) {
-        formData.append("appointmentLetter", documentData.appointmentLetter)
+        formData.append("appointmentLetter", documentData.appointmentLetter);
       }
 
       if (documentData.educationalCertificates) {
-        formData.append("educationalCertificates", documentData.educationalCertificates)
+        formData.append(
+          "educationalCertificates",
+          documentData.educationalCertificates
+        );
       }
 
       if (documentData.promotionLetter) {
-        formData.append("promotionLetter", documentData.promotionLetter)
+        formData.append("promotionLetter", documentData.promotionLetter);
       }
 
       if (documentData.otherDocuments) {
-        formData.append("otherDocuments", documentData.otherDocuments)
+        formData.append("otherDocuments", documentData.otherDocuments);
       }
 
       if (documentData.profileImage) {
-        formData.append("profileImage", documentData.profileImage)
+        formData.append("profileImage", documentData.profileImage);
       }
 
       if (documentData.signature) {
-        formData.append("signature", documentData.signature)
+        formData.append("signature", documentData.signature);
       }
 
       const response = await fetch("/api/register/documents", {
         method: "POST",
         body: formData,
-      })
+      });
 
-      const data = await response.json()
+      const data = await response.json();
 
       if (data.success) {
         setFormData((prev) => ({
           ...prev,
           ...documentData,
-        }))
-        setSuccess("Documents uploaded successfully")
-        setCurrentStep(5)
+        }));
+        setSuccess("Documents uploaded successfully");
+        setCurrentStep(5);
       } else {
-        setError(data.error || "Failed to upload documents")
+        setError(data.error || "Failed to upload documents");
       }
     } catch (err) {
-      setError("An error occurred while uploading documents")
-      console.error(err)
+      setError("An error occurred while uploading documents");
+      console.error(err);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   const handleFinalSubmit = async (finalData: any) => {
     try {
-      setLoading(true)
-      setError("")
+      setLoading(true);
+      setError("");
 
       const response = await fetch("/api/register/submit", {
         method: "POST",
@@ -299,65 +308,104 @@ export default function RegisterForm() {
           registrationId,
           declaration: finalData.declaration,
         }),
-      })
+      });
 
-      const data = await response.json()
+      const data = await response.json();
 
       if (data.success) {
         setFormData((prev) => ({
           ...prev,
           declaration: finalData.declaration,
-        }))
-        setSuccess("Registration submitted successfully")
+        }));
+        setSuccess("Registration submitted successfully");
 
         // Redirect to success page
-        router.push(`/track?id=${registrationId}`)
+        router.push(`/track?id=${registrationId}`);
       } else {
-        setError(data.error || "Failed to submit registration")
+        setError(data.error || "Failed to submit registration");
       }
     } catch (err) {
-      setError("An error occurred while submitting registration")
-      console.error(err)
+      setError("An error occurred while submitting registration");
+      console.error(err);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
+
+  useEffect(() => {
+    if (ninVerified === true) {
+      setCurrentStep(2); // Instead of assigning the component
+    }
+  }, [ninVerified]);
+  
 
   const renderStep = () => {
     switch (currentStep) {
       case 1:
         return (
-          
-          <VerificationStep formData={formData} onSubmit={handleVerificationSubmit} loading={loading} />
-        )
-        case 2:
-          return (
-            <PersonalInfoStep
+          <VerificationStep
+            loading={loading}
+            ninVerified={ninVerified}
+            setNinVerified={setNinVerified}
+            formData={formData}
+            onSubmit={handleVerificationSubmit}
+          />
+        );
+      case 2:
+        return (
+          <PersonalInfoStepII
             formData={formData}
             onSubmit={handlePersonalInfoSubmit}
             loading={loading}
-            />
-        )
-      case 3:
-        return <EmploymentInfoStep formData={formData} onSubmit={handleEmploymentInfoSubmit} loading={loading} />
-      case 4:
-        return <DocumentUploadStep formData={formData} onSubmit={handleDocumentUploadSubmit} loading={loading} />
-      case 5:
-        return <PreviewStep formData={formData} onSubmit={handleFinalSubmit} loading={loading} />
+          />
+          // <div className="w-full bg-green-400">
+          //   <h1>WORKING</h1>
+          // </div>
+        );
+      // case 3:
+      //   return (
+      //     <EmploymentInfoStep
+      //       formData={formData}
+      //       onSubmit={handleEmploymentInfoSubmit}
+      //       loading={loading}
+      //     />
+      //   );
+      // case 4:
+      //   return (
+      //     <DocumentUploadStep
+      //       formData={formData}
+      //       onSubmit={handleDocumentUploadSubmit}
+      //       loading={loading}
+      //     />
+      //   );
+      // case 5:
+      //   return (
+      //     <PreviewStep
+      //       formData={formData}
+      //       onSubmit={handleFinalSubmit}
+      //       loading={loading}
+      //     />
+      //   );
       default:
-        return null
+        return null;
     }
-  }
+  };
 
   return (
     <div className="bg-white p-6 rounded-lg shadow-md">
-      {error && <div className="mb-4 p-3 bg-red-100 text-red-700 rounded">{error}</div>}
+      {error && (
+        <div className="mb-4 p-3 bg-red-100 text-red-700 rounded">{error}</div>
+      )}
 
-      {success && <div className="mb-4 p-3 bg-green-100 text-green-700 rounded">{success}</div>}
+      {success && (
+        <div className="mb-4 p-3 bg-green-100 text-green-700 rounded">
+          {success}
+        </div>
+      )}
 
       <StepIndicator currentStep={currentStep} totalSteps={5} />
 
       <div className="mt-6">{renderStep()}</div>
     </div>
-  )
+  );
 }

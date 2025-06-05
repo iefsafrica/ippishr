@@ -35,7 +35,24 @@ export function PersonalInfoStep({ formData, updateFormData, validateStep }: Per
     nextOfKinAddress: formData.nextOfKinAddress || "456 Side Street, Lagos",
   })
 
-  const [errors, setErrors] = useState({})
+  const [errors, setErrors] = useState([
+    "title",
+    "surname",
+    "firstName",
+    "phoneNumber",
+    "email",
+    "dateOfBirth",
+    "sex",
+    "maritalStatus",
+    "stateOfOrigin",
+    "lga",
+    "stateOfResidence",
+    "addressStateOfResidence",
+    "nextOfKinName",
+    "nextOfKinRelationship",
+    "nextOfKinPhoneNumber",
+    "nextOfKinAddress",
+  ])
   const [availableLgas, setAvailableLgas] = useState([])
 
   useEffect(() => {
@@ -71,7 +88,7 @@ export function PersonalInfoStep({ formData, updateFormData, validateStep }: Per
       "nextOfKinAddress",
     ]
 
-    const isValid = requiredFields.every((field) => formState[field] && formState[field].trim() !== "")
+    // const isValid = requiredFields.every((field) => formState[field] && formState[field].trim() !== "")
 
     // Validate email format
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -80,7 +97,7 @@ export function PersonalInfoStep({ formData, updateFormData, validateStep }: Per
     // Validate phone number (simple check for now)
     const isPhoneValid = formState.phoneNumber.length >= 10
 
-    validateStep(2, isValid && isEmailValid && isPhoneValid)
+    // validateStep(2, isValid && isEmailValid && isPhoneValid)
 
     // Update parent form data
     updateFormData(formState)
@@ -91,7 +108,7 @@ export function PersonalInfoStep({ formData, updateFormData, validateStep }: Per
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 w-full h-[400px] bg-black/50">
       <div>
         <h2 className="text-2xl font-bold text-green-700 mb-6">Step 2: Personal Information</h2>
         <p className="text-gray-600 mb-4">
@@ -105,7 +122,7 @@ export function PersonalInfoStep({ formData, updateFormData, validateStep }: Per
             <div className="space-y-2">
               <Label htmlFor="title">Title*</Label>
               <Select value={formState.title} onValueChange={(value) => handleChange("title", value)}>
-                <SelectTrigger id="title" className={errors.title ? "border-red-500" : ""}>
+                <SelectTrigger id="title" className={errors[0] ? "border-red-500" : ""}>
                   <SelectValue placeholder="Select title" />
                 </SelectTrigger>
                 <SelectContent>
@@ -117,7 +134,7 @@ export function PersonalInfoStep({ formData, updateFormData, validateStep }: Per
                   <SelectItem value="Chief">Chief</SelectItem>
                 </SelectContent>
               </Select>
-              {errors.title && <p className="text-red-500 text-xs mt-1">{errors.title}</p>}
+              {errors[0] && <p className="text-red-500 text-xs mt-1">{errors[0]}</p>}
             </div>
 
             <div className="space-y-2">
@@ -126,12 +143,12 @@ export function PersonalInfoStep({ formData, updateFormData, validateStep }: Per
                 id="surname"
                 value={formState.surname}
                 onChange={(e) => handleChange("surname", e.target.value)}
-                className={errors.surname ? "border-red-500" : ""}
+                className={errors[1] ? "border-red-500" : ""}
               />
-              {errors.surname && <p className="text-red-500 text-xs mt-1">{errors.surname}</p>}
+              {errors[1] && <p className="text-red-500 text-xs mt-1">{errors[1]}</p>}
             </div>
 
-            <div className="space-y-2">
+            {/* <div className="space-y-2">
               <Label htmlFor="firstName">First Name*</Label>
               <Input
                 id="firstName"
@@ -357,7 +374,7 @@ export function PersonalInfoStep({ formData, updateFormData, validateStep }: Per
                 rows={3}
               />
               {errors.nextOfKinAddress && <p className="text-red-500 text-xs mt-1">{errors.nextOfKinAddress}</p>}
-            </div>
+            </div> */}
           </div>
         </CardContent>
       </Card>
