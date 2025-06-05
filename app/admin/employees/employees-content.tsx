@@ -270,20 +270,86 @@ export default function EmployeesContent() {
   }
 
   // Handle status change
-  const handleStatusChange = async (id: string, status: "active" | "inactive" | "pending", name: string) => {
-    try {
-      const response = await fetch(`/api/admin/employees/${id}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ status }),
-      })
+  const handleStatusChange = async (
+  id: string,
+  status: "active" | "inactive" | "pending",
+  name: string
+) => {
+  try {
+    const response = await fetch(`/api/admin/employees/${id}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ status }),
+    });
 
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || "Failed to update employee status")
-      }
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.error || "Failed to update employee status");
+    }
+
+    //  Refresh the table
+   const handleDeleteEmployee = async (id: string, name: string) => {
+  try {
+    const response = await fetch(`/api/admin/employees/${id}`, {
+      method: "DELETE",
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.error || "Failed to delete employee");
+    }
+
+    // Refresh employee list after successful deletion
+    await fetchEmployees();
+
+    toast({
+      title: "Deleted",
+      description: `Employee ${name} has been deleted successfully.`,
+    });
+  } catch (error) {
+    console.error("Failed to delete employee:", error);
+    toast({
+      title: "Error",
+      description:
+        error instanceof Error
+          ? error.message
+          : "Failed to delete employee. Please try again.",
+      variant: "destructive",
+    });
+  }
+};
+
+const fetchEmployees = async () => {
+  try {
+    const params = new URLSearchParams();
+    if (searchTerm) params.append("search", searchTerm);
+    if (statusFilter !== "all") params.append("status", statusFilter);
+    if (departmentFilter !== "all") params.append("department", departmentFilter);
+    params.append("page", currentPage.toString());
+    params.append("limit", itemsPerPage.toString());
+
+    const response = await fetch(`/api/admin/employees?${params.toString()}`);
+    if (!response.ok) {
+      throw new Error("Failed to fetch employees");
+    }
+
+    const data = await response.json();
+
+    if (data.success) {
+      setEmployees(data.data.employees);
+      setPaginationInfo(data.data.pagination);
+    } else {
+      throw new Error(data.error || "Failed to fetch employees");
+    }
+  } catch (error) {
+    console.error("Error fetching employees:", error);
+  }
+};
+
+
+      //------------------
 
       // Refresh the employee list
       const params = new URLSearchParams()
@@ -572,42 +638,43 @@ export default function EmployeesContent() {
                       <TableCell>{getStatusBadge(employee.status)}</TableCell>
                       <TableCell>{new Date(employee.join_date).toLocaleDateString()}</TableCell>
                       <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8">
-                              <MoreHorizontal className="h-4 w-4" />
-                              <span className="sr-only">Open menu</span>
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuItem>View details</DropdownMenuItem>
-                            <DropdownMenuItem>Edit employee</DropdownMenuItem>
-                            <DropdownMenuItem>View documents</DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            {employee.status === "active" ? (
-                              <DropdownMenuItem
-                                className="text-red-600"
-                                onClick={() => handleStatusChange(employee.id, "inactive", employee.name)}
-                              >
-                                Deactivate
-                              </DropdownMenuItem>
-                            ) : (
-                              <DropdownMenuItem
-                                className="text-green-600"
-                                onClick={() => handleStatusChange(employee.id, "active", employee.name)}
-                              >
-                                Activate
-                              </DropdownMenuItem>
-                            )}
-                            <DropdownMenuItem
-                              className="text-red-600"
-                              onClick={() => handleDeleteEmployee(employee.id, employee.name)}
-                            >
-                              Delete
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                       <DropdownMenu>
+  <DropdownMenuTrigger asChild>
+    <Button variant="ghost" size="icon" className="h-8 w-8">
+      <MoreHorizontal className="h-4 w-4" />
+      <span className="sr-only">Open menu</span>
+    </Button>
+  </DropdownMenuTrigger>
+  <DropdownMenuContent align="end">
+    <DropdownMenuLabel>Actions</DropdownMenuLabel>
+    <DropdownMenuItem>View details</DropdownMenuItem>
+    <DropdownMenuItem>Edit employee</DropdownMenuItem>
+    <DropdownMenuItem>View documents</DropdownMenuItem>
+    <DropdownMenuSeparator />
+    {employee.status === "active" ? (
+      <DropdownMenuItem
+        className="text-red-600"
+        onClick={() => handleStatusChange(employee.id, "inactive", employee.name)}
+      >
+        Deactivate
+      </DropdownMenuItem>
+    ) : (
+      <DropdownMenuItem
+        className="text-green-600"
+        onClick={() => handleStatusChange(employee.id, "active", employee.name)}
+      >
+        Activate
+      </DropdownMenuItem>
+    )}
+    <DropdownMenuItem
+      className="text-red-600"
+      onClick={() => handleDeleteEmployee(employee.id, employee.name)}
+    >
+      Delete
+    </DropdownMenuItem>
+  </DropdownMenuContent>
+</DropdownMenu>
+
                       </TableCell>
                     </TableRow>
                   ))
@@ -615,7 +682,7 @@ export default function EmployeesContent() {
               </TableBody>
             </Table>
           </div>
-          
+
 
           {paginationInfo.totalPages > 0 && (
             <div className="mt-4 flex items-center justify-end">
@@ -725,5 +792,5 @@ export default function EmployeesContent() {
         </DialogContent>
       </Dialog>
     </div>
-  )
+  );
 }
