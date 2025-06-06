@@ -5,33 +5,38 @@ export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url)
     const registrationId = searchParams.get("id")
+    const email = searchParams.get("email")
 
-    if (!registrationId) {
+    if (!registrationId && !email) {
       return NextResponse.json(
-        {
-          error: "Missing registration ID",
-        },
-        { status: 400 },
+        { error: "Missing registration ID or email" },
+        { status: 400 }
       )
     }
 
-    // Get registration data
-    const registrationResult = await db.execute(`
-      SELECT * FROM registrations WHERE registration_id = '${registrationId}'
-    `)
+    let query = ""
+    let value: string | null = null
 
-    if (registrationResult.rows.length === 0) {
+    if (registrationId) {
+      query = "SELECT * FROM registrations WHERE registration_id = $1"
+      value = registrationId
+    } else if (email) {
+      query = "SELECT * FROM registrations WHERE email = $1"
+      value = email
+    }
+
+    const result = await db.query(query, [value])
+
+    if (result.rows.length === 0) {
       return NextResponse.json(
-        {
-          error: "Registration not found",
-        },
-        { status: 404 },
+        { error: "Registration not found" },
+        { status: 404 }
       )
     }
 
     return NextResponse.json({
       success: true,
-      data: registrationResult.rows[0],
+      data: result.rows[0],
     })
   } catch (error) {
     console.error("Track registration error:", error)
@@ -40,7 +45,7 @@ export async function GET(request: Request) {
         error: "Failed to track registration",
         details: error instanceof Error ? error.message : String(error),
       },
-      { status: 500 },
+      { status: 500 }
     )
   }
 }
