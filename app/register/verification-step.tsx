@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,23 +16,34 @@ interface VerificationStepProps {
   loading: boolean;
 }
 
-const VerificationStep: React.FC<VerificationStepProps> = ({ formData, onSubmit, loading }) => {
+const VerificationStep: React.FC<VerificationStepProps> = ({
+  formData,
+  onSubmit,
+  loading,
+  ninVerified,
+  setNinVerified,
+}) => {
   const [bvn, setBvn] = useState(formData.bvn || "");
   const [nin, setNin] = useState(formData.nin || "");
 
-  const [ninVerified, setNinVerified] = useState(false);
+  // const [ninVerified, setNinVerified] = useState(false);
   const [bvnVerified, setBvnVerified] = useState(false);
 
-  const [errors, setErrors] = useState<{ bvn: string; nin: string }>({ bvn: "", nin: "" });
+  const [errors, setErrors] = useState<{ bvn: string; nin: string }>({
+    bvn: "",
+    nin: "",
+  });
 
   const validateForm = (data: { bvn: string; nin: string }) => {
     const newErrors = { bvn: "", nin: "" };
 
     if (!data.bvn) newErrors.bvn = "BVN is required";
-    else if (!/^\d{11}$/.test(data.bvn)) newErrors.bvn = "BVN must be 11 digits";
+    else if (!/^\d{11}$/.test(data.bvn))
+      newErrors.bvn = "BVN must be 11 digits";
 
     if (!data.nin) newErrors.nin = "NIN is required";
-    else if (!/^\d{11}$/.test(data.nin)) newErrors.nin = "NIN must be 11 digits";
+    else if (!/^\d{11}$/.test(data.nin))
+      newErrors.nin = "NIN must be 11 digits";
 
     setErrors(newErrors);
 
@@ -92,13 +103,18 @@ const VerificationStep: React.FC<VerificationStepProps> = ({ formData, onSubmit,
       setNinVerified(false);
     }
   };
+ 
+
 
   return (
     <div className="space-y-8">
       <div>
-        <h2 className="text-2xl font-bold text-green-700 mb-6">Step 1: Identity Verification</h2>
+        <h2 className="text-2xl font-bold text-green-700 mb-6">
+          Step 1: Identity Verification
+        </h2>
         <p className="text-gray-600 mb-4">
-          Please provide your Bank Verification Number (BVN) and National Identification Number (NIN) for verification.
+          Please provide your Bank Verification Number (BVN) and National
+          Identification Number (NIN) for verification.
         </p>
       </div>
 
@@ -120,7 +136,9 @@ const VerificationStep: React.FC<VerificationStepProps> = ({ formData, onSubmit,
                   maxLength={11}
                   disabled={loading}
                 />
-                {errors.bvn && <p className="text-red-500 text-xs mt-1">{errors.bvn}</p>}
+                {errors.bvn && (
+                  <p className="text-red-500 text-xs mt-1">{errors.bvn}</p>
+                )}
                 {bvnVerified && (
                   <div className="flex items-center text-green-600 text-sm mt-1">
                     <CheckCircle className="h-4 w-4 mr-1" />
@@ -143,7 +161,9 @@ const VerificationStep: React.FC<VerificationStepProps> = ({ formData, onSubmit,
                   maxLength={11}
                   disabled={loading}
                 />
-                {errors.nin && <p className="text-red-500 text-xs mt-1">{errors.nin}</p>}
+                {errors.nin && (
+                  <p className="text-red-500 text-xs mt-1">{errors.nin}</p>
+                )}
                 {ninVerified && (
                   <div className="flex items-center text-green-600 text-sm mt-1">
                     <CheckCircle className="h-4 w-4 mr-1" />
@@ -154,7 +174,6 @@ const VerificationStep: React.FC<VerificationStepProps> = ({ formData, onSubmit,
             </div>
           </CardContent>
         </Card>
-        
 
         <div className="bg-yellow-50 border border-yellow-200 rounded-md p-4">
           <div className="flex">
@@ -162,15 +181,20 @@ const VerificationStep: React.FC<VerificationStepProps> = ({ formData, onSubmit,
             <div className="text-sm text-yellow-700">
               <p className="font-medium">Important</p>
               <p>
-                Please ensure that you enter your correct BVN and NIN. These will be used to verify your identity and
-                cannot be changed later.
+                Please ensure that you enter your correct BVN and NIN. These
+                will be used to verify your identity and cannot be changed
+                later.
               </p>
             </div>
           </div>
         </div>
 
         <div className="flex justify-end">
-          <Button type="submit" disabled={loading} className="bg-green-700 hover:bg-green-800">
+          <Button
+            type="submit"
+            disabled={loading}
+            className="bg-green-700 hover:bg-green-800"
+          >
             {loading ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
