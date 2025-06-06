@@ -253,11 +253,12 @@ export default function TrackApplicationPage() {
                     <p>{applicationData.comments}</p>
                   </div>
                 </div>
-                
+
                 <div className="bg-blue-50 p-4 rounded-lg border border-blue-100">
                   <h4 className="font-medium text-blue-800 mb-2">Next Steps</h4>
                   <p className="text-sm">{applicationData.nextStep}</p>
                 </div>
+
 
                 <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-100">
                   <p className="text-sm font-medium">If you have any questions or need further assistance, please contact the IPPIS support team.</p>
