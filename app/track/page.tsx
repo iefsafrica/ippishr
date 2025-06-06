@@ -1,4 +1,5 @@
 "use client"
+import React, { ReactNode } from "react"
 
 import { useState } from "react"
 import Link from "next/link"
@@ -10,6 +11,8 @@ import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useToast } from "@/hooks/use-toast"
 import { ArrowLeft, Loader2, Search, FileText, Clock, CheckCircle, AlertCircle } from "lucide-react"
+type Status = "pending" | "under_review" | "approved" | "rejected" | string
+
 
 export default function TrackApplicationPage() {
   const { toast } = useToast()
@@ -28,31 +31,66 @@ export default function TrackApplicationPage() {
     nextStep: "HR interview scheduling",
   })
 
-  const handleSearch = () => {
-    if (!searchValue) {
-      toast({
-        title: "Search value required",
-        description: "Please enter a registration ID or email to search",
-        variant: "destructive",
-      })
-      return
-    }
-
-    setIsLoading(true)
-
-    // Simulate API call
-    setTimeout(() => {
-      setIsLoading(false)
-      setApplicationFound(true)
-
-      // In a real application, you would fetch the actual application data
-      // based on the search value
-    }, 1500)
+const handleSearch = async () => {
+  const trimmed = searchValue.trim()
+  if (!trimmed) {
+    toast({
+      title: "Search value required",
+      description: "Please enter a registration ID or email to search.",
+      variant: "destructive",
+    })
+    return
   }
 
-  const getStatusBadge = (status) => {
-    switch (status) {
-      case "pending":
+  setIsLoading(true)
+  setApplicationFound(false)
+  setApplicationData(null)
+
+  try {
+    const res = await fetch(`/api/track?${searchMethod}=${encodeURIComponent(trimmed)}`)
+
+    if (!res.ok) {
+      throw new Error("Application not found")
+    }
+
+    const data = await res.json()
+
+    if (data.success && data.data) {
+      setApplicationData({
+        name: data.data.full_name,
+        id: data.data.registration_id,
+        email: data.data.email,
+        submittedDate: data.data.created_at,
+        lastUpdated: data.data.updated_at,
+        status: data.data.status,
+        comments: data.data.comments || "No comments yet.",
+        nextStep: data.data.next_step || "Awaiting further updates.",
+      })
+      setApplicationFound(true)
+    } else {
+      setApplicationFound(false)
+      toast({
+        title: "No application found",
+        description: "We couldn't find an application matching your search.",
+        variant: "destructive",
+      })
+    }
+  } catch (error) {
+    console.error("Search error:", error)
+    setApplicationFound(false)
+    toast({
+      title: "Search error",
+      description: "Unable to find application or network error occurred.",
+      variant: "destructive",
+    })
+  } finally {
+    setIsLoading(false)
+  }
+}
+
+  const getStatusBadge = (status: Status): ReactNode => {
+  switch (status) {
+    case "pending":
         return (
           <div className="flex items-center gap-1 text-yellow-600 bg-yellow-50 px-2 py-1 rounded-full text-xs">
             <Clock className="h-3 w-3" /> Pending
