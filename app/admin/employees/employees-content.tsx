@@ -225,49 +225,36 @@ export default function EmployeesContent() {
 
   // Handle employee deletion
   const handleDeleteEmployee = async (id: string, name: string) => {
-    if (!confirm(`Are you sure you want to delete ${name}?`)) {
-      return
-    }
-
-    try {
-      const response = await fetch(`/api/admin/employees/${id}`, {
-        method: "DELETE",
-      })
-
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || "Failed to delete employee")
-      }
-
-      // Refresh the employee list
-      const params = new URLSearchParams()
-      if (searchTerm) params.append("search", searchTerm)
-      if (statusFilter !== "all") params.append("status", statusFilter)
-      if (departmentFilter !== "all") params.append("department", departmentFilter)
-      params.append("page", currentPage.toString())
-      params.append("limit", itemsPerPage.toString())
-
-      const refreshResponse = await fetch(`/api/admin/employees?${params.toString()}`)
-      const refreshData = await refreshResponse.json()
-
-      if (refreshData.success) {
-        setEmployees(refreshData.data.employees)
-        setPaginationInfo(refreshData.data.pagination)
-      }
-
-      toast({
-        title: "Success",
-        description: `Employee ${name} has been deleted successfully.`,
-      })
-    } catch (error) {
-      console.error("Failed to delete employee:", error)
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to delete employee. Please try again.",
-        variant: "destructive",
-      })
-    }
+  if (!confirm(`Are you sure you want to delete ${name}?`)) {
+    return;
   }
+
+  try {
+    const response = await fetch(`/api/admin/employees/${id}`, {
+      method: "DELETE",
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.error || "Failed to delete employee");
+    }
+
+    // Refresh employee list
+    await fetchEmployees();
+
+    toast({
+      title: "Success",
+      description: `Employee ${name} has been deleted successfully.`,
+    });
+  } catch (error) {
+    console.error("Failed to delete employee:", error);
+    toast({
+      title: "Error",
+      description: error instanceof Error ? error.message : "Failed to delete employee. Please try again.",
+      variant: "destructive",
+    });
+  }
+};
 
   // Handle status change
   const handleStatusChange = async (
@@ -334,7 +321,6 @@ const fetchEmployees = async () => {
     if (!response.ok) {
       throw new Error("Failed to fetch employees");
     }
-
     const data = await response.json();
 
     if (data.success) {
@@ -347,7 +333,6 @@ const fetchEmployees = async () => {
     console.error("Error fetching employees:", error);
   }
 };
-
 
       //------------------
 

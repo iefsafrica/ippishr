@@ -1,6 +1,5 @@
 "use client"
-
-import { useState } from "react"
+import React, { ReactNode, useState } from "react"
 import Link from "next/link"
 import Image from "next/image"
 import { Button } from "@/components/ui/button"
@@ -11,46 +10,85 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useToast } from "@/hooks/use-toast"
 import { ArrowLeft, Loader2, Search, FileText, Clock, CheckCircle, AlertCircle } from "lucide-react"
 
+type Status = "pending" | "under_review" | "approved" | "rejected" | string
+
+interface ApplicationData {
+  id: string
+  name: string
+  email: string
+  status: Status
+  submittedDate: string
+  lastUpdated: string
+  comments: string
+  nextStep: string
+}
+
 export default function TrackApplicationPage() {
   const { toast } = useToast()
   const [isLoading, setIsLoading] = useState(false)
   const [applicationFound, setApplicationFound] = useState(false)
-  const [searchMethod, setSearchMethod] = useState("id")
+  const [searchMethod, setSearchMethod] = useState<"id" | "email">("id")
   const [searchValue, setSearchValue] = useState("")
-  const [applicationData, setApplicationData] = useState({
-    id: "IPPIS890949",
-    name: "PETEER ADEWALE",
-    email: "walpconsult@gmail.com",
-    status: "under_review",
-    submittedDate: "2023-11-20",
-    lastUpdated: "2023-11-21",
-    comments: "Documents verification in progress",
-    nextStep: "HR interview scheduling",
-  })
+  const [applicationData, setApplicationData] = useState<ApplicationData | null>(null)
 
-  const handleSearch = () => {
-    if (!searchValue) {
+  const handleSearch = async () => {
+    const trimmed = searchValue.trim()
+    if (!trimmed) {
       toast({
         title: "Search value required",
-        description: "Please enter a registration ID or email to search",
+        description: `Please enter a ${searchMethod === "id" ? "registration ID" : "email"} to search.`,
         variant: "destructive",
       })
       return
     }
 
     setIsLoading(true)
+    setApplicationFound(false)
+    setApplicationData(null)
 
-    // Simulate API call
-    setTimeout(() => {
+    try {
+      const res = await fetch(`/api/track?${searchMethod}=${encodeURIComponent(trimmed)}`)
+
+      if (!res.ok) {
+        throw new Error("Application not found")
+      }
+
+      const data = await res.json()
+
+      if (data.success && data.data) {
+        setApplicationData({
+          name: data.data.full_name,
+          id: data.data.registration_id,
+          email: data.data.email,
+          submittedDate: data.data.created_at,
+          lastUpdated: data.data.updated_at,
+          status: data.data.status,
+          comments: data.data.comments || "No comments yet.",
+          nextStep: data.data.next_step || "Awaiting further updates.",
+        })
+        setApplicationFound(true)
+      } else {
+        setApplicationFound(false)
+        toast({
+          title: "No application found",
+          description: "We couldn't find an application matching your search.",
+          variant: "destructive",
+        })
+      }
+    } catch (error) {
+      console.error("Search error:", error)
+      setApplicationFound(false)
+      toast({
+        title: "Search error",
+        description: "Unable to find application or network error occurred.",
+        variant: "destructive",
+      })
+    } finally {
       setIsLoading(false)
-      setApplicationFound(true)
-
-      // In a real application, you would fetch the actual application data
-      // based on the search value
-    }, 1500)
+    }
   }
 
-  const getStatusBadge = (status) => {
+  const getStatusBadge = (status: Status): ReactNode => {
     switch (status) {
       case "pending":
         return (
@@ -85,6 +123,14 @@ export default function TrackApplicationPage() {
     }
   }
 
+  // Reset searchValue when switching tabs to avoid confusion
+  const handleTabChange = (value: "id" | "email") => {
+    setSearchMethod(value)
+    setSearchValue("")
+    setApplicationFound(false)
+    setApplicationData(null)
+  }
+
   return (
     <div className="min-h-screen bg-red-50 py-12 px-4">
       <div className="container max-w-4xl mx-auto">
@@ -109,11 +155,12 @@ export default function TrackApplicationPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Tabs defaultValue="id" className="w-full" onValueChange={setSearchMethod}>
+            <Tabs defaultValue={searchMethod} className="w-full" onValueChange={handleTabChange}>
               <TabsList className="grid w-full grid-cols-2 mb-6">
                 <TabsTrigger value="id">Search by Registration ID</TabsTrigger>
                 <TabsTrigger value="email">Search by Email</TabsTrigger>
               </TabsList>
+
               <TabsContent value="id">
                 <div className="space-y-4">
                   <div className="space-y-2">
@@ -127,7 +174,7 @@ export default function TrackApplicationPage() {
                       />
                       <Button
                         onClick={handleSearch}
-                        disabled={isLoading}
+                        disabled={isLoading || searchValue.trim() === ""}
                         className="bg-green-700 hover:bg-green-800 whitespace-nowrap"
                       >
                         {isLoading ? (
@@ -144,6 +191,7 @@ export default function TrackApplicationPage() {
                   </div>
                 </div>
               </TabsContent>
+
               <TabsContent value="email">
                 <div className="space-y-4">
                   <div className="space-y-2">
@@ -158,7 +206,7 @@ export default function TrackApplicationPage() {
                       />
                       <Button
                         onClick={handleSearch}
-                        disabled={isLoading}
+                        disabled={isLoading || searchValue.trim() === ""}
                         className="bg-green-700 hover:bg-green-800 whitespace-nowrap"
                       >
                         {isLoading ? (
@@ -177,7 +225,7 @@ export default function TrackApplicationPage() {
               </TabsContent>
             </Tabs>
 
-            {applicationFound && (
+            {applicationFound && applicationData && (
               <div className="mt-8 space-y-6">
                 <div className="flex justify-between items-center border-b pb-4">
                   <div>
@@ -211,21 +259,20 @@ export default function TrackApplicationPage() {
                   <p className="text-sm">{applicationData.nextStep}</p>
                 </div>
 
+
                 <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-100">
-                  <h4 className="font-medium text-yellow-800 mb-2">Important Information</h4>
-                  <p className="text-sm">
-                    The application review process typically takes 3-5 business days. If you have any questions or need
-                    to update your information, please contact our support team at support@ippis.gov.ng.
-                  </p>
+                  <p className="text-sm font-medium">If you have any questions or need further assistance, please contact the IPPIS support team.</p>
                 </div>
               </div>
             )}
+
+            {!applicationFound && !isLoading && searchValue.trim() !== "" && (
+              <p className="mt-8 text-center text-sm text-red-600">No application found matching your search.</p>
+            )}
           </CardContent>
-          <CardFooter className="flex justify-center">
-            <Link href="/">
-              <Button variant="outline" className="border-green-700 text-green-700 hover:bg-green-50">
-                <ArrowLeft className="mr-2 h-4 w-4" /> Return to Home
-              </Button>
+          <CardFooter className="justify-center">
+            <Link href="/" className="inline-flex items-center gap-2 underline underline-offset-2 text-sm">
+              <ArrowLeft className="h-4 w-4" /> Back to Home
             </Link>
           </CardFooter>
         </Card>

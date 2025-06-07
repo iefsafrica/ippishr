@@ -47,8 +47,71 @@ async function ensureEmployeesTable() {
     return false
   }
 }
+//
 
+ // PATCH /api/employees/[id]/status
+export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+  try {
+    const id = params.id;
+    const { status } = await request.json();
 
+    const sql = neon(process.env.DATABASE_URL!);
+    await sql`
+      UPDATE employees
+      SET status = ${status}, updated_at = CURRENT_TIMESTAMP
+      WHERE id = ${id}
+    `;
+
+    return NextResponse.json({ success: true, message: `Employee status updated to ${status}` });
+  } catch (error) {
+    console.error("Update status error:", error);
+    return NextResponse.json({ error: "Failed to update status" }, { status: 500 });
+  }
+}
+
+// DELETE /api/employees/[id]
+export async function DELETE(request: Request, { params }: { params: { id: string } }) {
+  try {
+    const id = params.id;
+
+    const sql = neon(process.env.DATABASE_URL!);
+    // Soft delete: update status to 'deleted'
+    await sql`
+      UPDATE employees
+      SET status = 'deleted', updated_at = CURRENT_TIMESTAMP
+      WHERE id = ${id}
+    `;
+
+    return NextResponse.json({ success: true, message: "Employee deleted" });
+  } catch (error) {
+    console.error("Delete employee error:", error);
+    return NextResponse.json({ error: "Failed to delete employee" }, { status: 500 });
+  }
+}
+
+// GET /api/employees/[id]
+// export async function GET(request: Request, { params }: { params: { id: string } }) {
+//   try {
+//     const id = params.id;
+
+//     const sql = neon(process.env.DATABASE_URL!);
+//     const employee = await sql`
+//       SELECT id, name, email, department, position, status, join_date
+//       FROM employees
+//       WHERE id = ${id}
+//     `;
+
+//     if (!employee.length) {
+//       return NextResponse.json({ error: "Employee not found" }, { status: 404 });
+//     }
+
+//     return NextResponse.json({ success: true, data: employee[0] });
+//   } catch (error) {
+//     console.error("Get employee error:", error);
+//     return NextResponse.json({ error: "Failed to fetch employee" }, { status: 500 });
+//   }
+// }
+//-----------------
 export async function GET(request: Request) {
   try {
     const sql = neon(process.env.DATABASE_URL!)
@@ -199,6 +262,7 @@ export async function POST(request: Request) {
         );
       `
     }
+  
 
     // Add to history
     await sql`
@@ -230,4 +294,5 @@ export async function POST(request: Request) {
       { status: 500 },
     )
   }
+  
 }
