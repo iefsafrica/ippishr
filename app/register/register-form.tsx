@@ -4,8 +4,8 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { StepIndicator } from "./step-indicator";
 import VerificationStep from "./verification-step";
-import  PersonalInfoStepII  from "./personal-info-step-II";
-import { EmploymentInfoStep } from "./employment-info-step";
+import  PersonalInfoStepII  from "./personal-info-step";
+import { EmploymentInfoStep } from "./employment-info-stepII";
 import { DocumentUploadStep } from "./document-upload-step";
 import { PreviewStep } from "./preview-step";
 import { Input } from "@/components/ui/input";
@@ -338,6 +338,11 @@ export default function RegisterForm() {
     }
   }, [ninVerified]);
   
+  const stepThreeHandle = () => {
+    setCurrentStep(3); // Instead of assigning the component
+
+  }
+  
 
   const renderStep = () => {
     switch (currentStep) {
@@ -357,35 +362,33 @@ export default function RegisterForm() {
             formData={formData}
             onSubmit={handlePersonalInfoSubmit}
             loading={loading}
+            stepThreeHandle={stepThreeHandle}
           />
-          // <div className="w-full bg-green-400">
-          //   <h1>WORKING</h1>
-          // </div>
         );
-      // case 3:
-      //   return (
-      //     <EmploymentInfoStep
-      //       formData={formData}
-      //       onSubmit={handleEmploymentInfoSubmit}
-      //       loading={loading}
-      //     />
-      //   );
-      // case 4:
-      //   return (
-      //     <DocumentUploadStep
-      //       formData={formData}
-      //       onSubmit={handleDocumentUploadSubmit}
-      //       loading={loading}
-      //     />
-      //   );
-      // case 5:
-      //   return (
-      //     <PreviewStep
-      //       formData={formData}
-      //       onSubmit={handleFinalSubmit}
-      //       loading={loading}
-      //     />
-      //   );
+      case 3:
+        return (
+          <EmploymentInfoStep
+            formData={formData}
+            onSubmit={handleEmploymentInfoSubmit}
+            loading={loading}
+          />
+        );
+      case 4:
+        return (
+          <DocumentUploadStep
+            formData={formData}
+            onSubmit={handleDocumentUploadSubmit}
+            loading={loading}
+          />
+        );
+      case 5:
+        return (
+          <PreviewStep
+            formData={formData}
+            onSubmit={handleFinalSubmit}
+            loading={loading}
+          />
+        );
       default:
         return null;
     }
