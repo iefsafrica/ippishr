@@ -82,9 +82,9 @@
 //                   id="employmentIdNo"
 //                   value={formState.employmentIdNo}
 //                   onChange={(e) => handleChange("employmentIdNo", e.target.value)}
-                
+
 //                 />
-              
+
 //               </div>
 
 //               <div className="space-y-2">
@@ -93,9 +93,9 @@
 //                   id="serviceNo"
 //                   value={formState.serviceNo}
 //                   onChange={(e) => handleChange("serviceNo", e.target.value)}
-                
+
 //                 />
-              
+
 //               </div>
 
 //               <div className="space-y-2">
@@ -104,9 +104,9 @@
 //                   id="fileNo"
 //                   value={formState.fileNo}
 //                   onChange={(e) => handleChange("fileNo", e.target.value)}
-                
+
 //                 />
-              
+
 //               </div>
 
 //               <div className="space-y-2">
@@ -125,7 +125,7 @@
 //                     <SelectItem value="Executive">Executive</SelectItem>
 //                   </SelectContent>
 //                 </Select>
-              
+
 //               </div>
 
 //               <div className="space-y-2">
@@ -147,7 +147,7 @@
 //                     <SelectItem value="Sales">Sales</SelectItem>
 //                   </SelectContent>
 //                 </Select>
-              
+
 //               </div>
 
 //               <div className="space-y-2">
@@ -155,10 +155,9 @@
 //                 <Input
 //                   id="organization"
 //                   value={formState.organization}
-                
-                
+
 //                 />
-              
+
 //               </div>
 
 //               <div className="space-y-2">
@@ -174,7 +173,7 @@
 //                     <SelectItem value="Probationary">Probationary</SelectItem>
 //                   </SelectContent>
 //                 </Select>
-              
+
 //               </div>
 
 //               <div className="space-y-2">
@@ -193,7 +192,7 @@
 //                     <SelectItem value="1 Year">1 Year</SelectItem>
 //                   </SelectContent>
 //                 </Select>
-              
+
 //               </div>
 
 //               {/* <div className="space-y-2">
@@ -419,6 +418,8 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+
 
 interface EmploymentInfoStepProps {
   formData: any;
@@ -429,8 +430,8 @@ interface EmploymentInfoStepProps {
 export function EmploymentInfoStep({
   formData,
   updateFormData,
-  // validateStep,
-}: EmploymentInfoStepProps) {
+}: // validateStep,
+EmploymentInfoStepProps) {
   const [formState, setFormState] = useState({
     employmentIdNo: formData.employmentIdNo || "",
     serviceNo: formData.serviceNo || "",
@@ -493,7 +494,7 @@ export function EmploymentInfoStep({
 
     setErrors(newErrors);
     // (3, Object.keys(newErrors).length === 0);
-  }, [formState,]);
+  }, [formState]);
 
   return (
     <div className="space-y-8">
@@ -538,6 +539,9 @@ export function EmploymentInfoStep({
           </div>
 
           {/* Continue with all other form fields, similar structure as above */}
+          <Button type="submit" className="mt-3">
+            Submit
+          </Button>
         </CardContent>
       </Card>
     </div>
