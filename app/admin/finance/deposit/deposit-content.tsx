@@ -83,6 +83,22 @@ export function DepositContent() {
     },
   ]
 
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(50); // default 50
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentRows = deposits.slice(indexOfFirstItem, indexOfLastItem);
+  const totalPages = Math.ceil(deposits.length / itemsPerPage);
+
+  const handlePrev = () => {
+    setCurrentPage((prev) => Math.max(prev - 1, 1));
+  };
+
+  const handleNext = () => {
+    setCurrentPage((prev) => Math.min(prev + 1, totalPages));
+  };
+  
+
   const handleViewDetails = (deposit: any) => {
     setSelectedDeposit(deposit)
     setIsDetailsDialogOpen(true)
@@ -106,7 +122,11 @@ export function DepositContent() {
             <div className="flex items-center w-full md:w-auto space-x-2">
               <div className="relative w-full md:w-64">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-gray-500" />
-                <Input type="search" placeholder="Search deposits..." className="pl-8 w-full" />
+                <Input
+                  type="search"
+                  placeholder="Search deposits..."
+                  className="pl-8 w-full"
+                />
               </div>
 
               <DropdownMenu>
@@ -155,8 +175,12 @@ export function DepositContent() {
                         <SelectContent>
                           <SelectItem value="all">All Accounts</SelectItem>
                           <SelectItem value="main">Main Account</SelectItem>
-                          <SelectItem value="reserve">Reserve Account</SelectItem>
-                          <SelectItem value="operations">Operations Account</SelectItem>
+                          <SelectItem value="reserve">
+                            Reserve Account
+                          </SelectItem>
+                          <SelectItem value="operations">
+                            Operations Account
+                          </SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -195,7 +219,9 @@ export function DepositContent() {
               <TableBody>
                 {deposits.map((deposit) => (
                   <TableRow key={deposit.id}>
-                    <TableCell className="font-medium">{deposit.reference}</TableCell>
+                    <TableCell className="font-medium">
+                      {deposit.reference}
+                    </TableCell>
                     <TableCell>{deposit.date}</TableCell>
                     <TableCell>{deposit.account}</TableCell>
                     <TableCell>{deposit.payer}</TableCell>
@@ -221,9 +247,15 @@ export function DepositContent() {
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => handleViewDetails(deposit)}>View Details</DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => handleViewDetails(deposit)}
+                          >
+                            View Details
+                          </DropdownMenuItem>
                           <DropdownMenuItem>Edit</DropdownMenuItem>
-                          <DropdownMenuItem className="text-red-600">Delete</DropdownMenuItem>
+                          <DropdownMenuItem className="text-red-600">
+                            Delete
+                          </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
@@ -235,13 +267,68 @@ export function DepositContent() {
 
           <div className="flex items-center justify-between mt-4">
             <div className="text-sm text-gray-500">
-              Showing <strong>5</strong> of <strong>5</strong> deposits
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-4">
+                {/* Item range + per-page selector */}
+                <div className="flex items-center gap-2">
+                  <p className="text-sm text-gray-500">
+                    Showing {indexOfFirstItem + 1}-
+                    {Math.min(indexOfLastItem, currentRows.length)} of{" "}
+                    {currentRows.length} deposits
+                  </p>
+
+                  <Select
+                    value={itemsPerPage.toString()}
+                    onValueChange={(value) => {
+                      setItemsPerPage(Number(value));
+                      setCurrentPage(1); // Reset to page 1 when itemsPerPage changes
+                    }}
+                  >
+                    <SelectTrigger className="h-8 w-[110px]">
+                      <SelectValue placeholder="Items per page" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="10">10 per page</SelectItem>
+                      <SelectItem value="20">20 per page</SelectItem>
+                      <SelectItem value="50">50 per page</SelectItem>
+                      <SelectItem value="100">100 per page</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
             </div>
+
             <div className="flex items-center space-x-2">
-              <Button variant="outline" size="sm" disabled>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handlePrev}
+                disabled={currentPage === 1}
+              >
                 Previous
               </Button>
-              <Button variant="outline" size="sm" disabled>
+
+              {/* Dynamically render page numbers */}
+              {Array.from({ length: totalPages }, (_, index) => {
+                const page = index + 1;
+                return (
+                  <Button
+                    key={page}
+                    variant="outline"
+                    size="sm"
+                    className={page === currentPage ? "bg-green-300" : ""}
+                    onClick={() => setCurrentPage(page)}
+                  >
+                    {page}
+                  </Button>
+                );
+              })}
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleNext}
+                disabled={currentPage === totalPages}
+              >
                 Next
               </Button>
             </div>
@@ -254,7 +341,9 @@ export function DepositContent() {
         <DialogContent className="sm:max-w-[550px]">
           <DialogHeader>
             <DialogTitle>Add New Deposit</DialogTitle>
-            <DialogDescription>Enter the details for the new deposit record.</DialogDescription>
+            <DialogDescription>
+              Enter the details for the new deposit record.
+            </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid grid-cols-2 gap-4">
@@ -267,7 +356,9 @@ export function DepositContent() {
                   <SelectContent>
                     <SelectItem value="main">Main Account</SelectItem>
                     <SelectItem value="reserve">Reserve Account</SelectItem>
-                    <SelectItem value="operations">Operations Account</SelectItem>
+                    <SelectItem value="operations">
+                      Operations Account
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -305,7 +396,9 @@ export function DepositContent() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="bank-transfer">Bank Transfer</SelectItem>
-                    <SelectItem value="direct-deposit">Direct Deposit</SelectItem>
+                    <SelectItem value="direct-deposit">
+                      Direct Deposit
+                    </SelectItem>
                     <SelectItem value="check">Check</SelectItem>
                     <SelectItem value="cash">Cash</SelectItem>
                   </SelectContent>
@@ -321,7 +414,9 @@ export function DepositContent() {
                     <SelectItem value="salary">Salary Funding</SelectItem>
                     <SelectItem value="capital">Capital Expenditure</SelectItem>
                     <SelectItem value="project">Project Funding</SelectItem>
-                    <SelectItem value="operational">Operational Funding</SelectItem>
+                    <SelectItem value="operational">
+                      Operational Funding
+                    </SelectItem>
                     <SelectItem value="emergency">Emergency Fund</SelectItem>
                   </SelectContent>
                 </Select>
@@ -333,7 +428,10 @@ export function DepositContent() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="description">Description</Label>
-              <Textarea id="description" placeholder="Enter deposit details..." />
+              <Textarea
+                id="description"
+                placeholder="Enter deposit details..."
+              />
             </div>
           </div>
           <DialogFooter>
@@ -347,11 +445,16 @@ export function DepositContent() {
 
       {/* Deposit Details Dialog */}
       {selectedDeposit && (
-        <Dialog open={isDetailsDialogOpen} onOpenChange={setIsDetailsDialogOpen}>
+        <Dialog
+          open={isDetailsDialogOpen}
+          onOpenChange={setIsDetailsDialogOpen}
+        >
           <DialogContent className="sm:max-w-[550px]">
             <DialogHeader>
               <DialogTitle>Deposit Details</DialogTitle>
-              <DialogDescription>Reference: {selectedDeposit.reference}</DialogDescription>
+              <DialogDescription>
+                Reference: {selectedDeposit.reference}
+              </DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 py-4">
               <div className="grid grid-cols-2 gap-4">
@@ -376,7 +479,9 @@ export function DepositContent() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <p className="text-sm font-medium text-gray-500">Payment Method</p>
+                  <p className="text-sm font-medium text-gray-500">
+                    Payment Method
+                  </p>
                   <p>{selectedDeposit.paymentMethod}</p>
                 </div>
                 <div>
@@ -401,13 +506,17 @@ export function DepositContent() {
               <div>
                 <p className="text-sm font-medium text-gray-500">Description</p>
                 <p className="text-sm text-gray-700">
-                  Deposit for {selectedDeposit.category.toLowerCase()} received from {selectedDeposit.payer}
+                  Deposit for {selectedDeposit.category.toLowerCase()} received
+                  from {selectedDeposit.payer}
                   via {selectedDeposit.paymentMethod.toLowerCase()}.
                 </p>
               </div>
             </div>
             <DialogFooter>
-              <Button variant="outline" onClick={() => setIsDetailsDialogOpen(false)}>
+              <Button
+                variant="outline"
+                onClick={() => setIsDetailsDialogOpen(false)}
+              >
                 Close
               </Button>
               <Button>Edit Deposit</Button>
@@ -416,5 +525,5 @@ export function DepositContent() {
         </Dialog>
       )}
     </div>
-  )
+  );
 }

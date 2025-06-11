@@ -125,7 +125,46 @@ export function TransactionContent() {
       category: "Training",
       status: "Pending",
     },
+    {
+      id: 10,
+      account: "Operations Account",
+      payee: "Training Solutions Ltd",
+      amount: "₦320,000.00",
+      paymentMethod: "Bank Transfer",
+      reference: "EXP-2023-005",
+      date: "2023-06-02",
+      category: "Training",
+      status: "Pending",
+    },
+    {
+      id: 11,
+      account: "Operations Account",
+      payee: "Training Solutions Ltd",
+      amount: "₦320,000.00",
+      paymentMethod: "Bank Transfer",
+      reference: "EXP-2023-005",
+      date: "2023-06-02",
+      category: "Training",
+      status: "Pending",
+    },
   ];
+
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(50); // default 50
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentRows = transactions.slice(indexOfFirstItem, indexOfLastItem);
+  const totalPages = Math.ceil(transactions.length / itemsPerPage);
+  
+  const handlePrev = () => {
+    setCurrentPage((prev) => Math.max(prev - 1, 1));
+  };
+
+  const handleNext = () => {
+    setCurrentPage((prev) => Math.min(prev + 1, totalPages));
+  };
+  
 
   const handleViewDetails = (expense: any) => {
     setSelectedExpense(expense);
@@ -239,8 +278,8 @@ export function TransactionContent() {
                   {/* <TableHead className="text-right">Actions</TableHead> */}
                 </TableRow>
               </TableHeader>
-              <TableBody>
-                {transactions.map((expense) => (
+              <TableBody className="max-h-[50vh] overflow-y-auto">
+                {currentRows.map((expense) => (
                   <TableRow key={expense.id}>
                     <TableCell>{expense.date}</TableCell>
                     <TableCell>{expense.account}</TableCell>
@@ -261,7 +300,6 @@ export function TransactionContent() {
                         {expense.status}
                       </span>
                     </TableCell>
-                   
                   </TableRow>
                 ))}
               </TableBody>
@@ -270,17 +308,70 @@ export function TransactionContent() {
 
           <div className="flex items-center justify-between mt-4">
             <div className="text-sm text-gray-500">
-              Showing <strong>{transactions.length}</strong> of{" "}
-              <strong>{transactions.length}</strong> expenses
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-4">
+                {/* Item range + per-page selector */}
+                <div className="flex items-center gap-2">
+                  <p className="text-sm text-gray-500">
+                    Showing {indexOfFirstItem + 1}-
+                    {Math.min(indexOfLastItem, currentRows.length)} of{" "}
+                    {currentRows.length} transactions
+                  </p>
+
+                  <Select
+                    value={itemsPerPage.toString()}
+                    onValueChange={(value) => {
+                      setItemsPerPage(Number(value));
+                      setCurrentPage(1); // Reset to page 1 when itemsPerPage changes
+                    }}
+                  >
+                    <SelectTrigger className="h-8 w-[110px]">
+                      <SelectValue placeholder="Items per page" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="10">10 per page</SelectItem>
+                      <SelectItem value="20">20 per page</SelectItem>
+                      <SelectItem value="50">50 per page</SelectItem>
+                      <SelectItem value="100">100 per page</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                
+              </div>
             </div>
+
             <div className="flex items-center space-x-2">
-              <Button variant="outline" size="sm" disabled>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handlePrev}
+                disabled={currentPage === 1}
+              >
                 Previous
               </Button>
-              <Button variant="outline" size="sm" className="bg-green-300">
-                1
-              </Button>
-              <Button variant="outline" size="sm" disabled>
+
+              {/* Dynamically render page numbers */}
+              {Array.from({ length: totalPages }, (_, index) => {
+                const page = index + 1;
+                return (
+                  <Button
+                    key={page}
+                    variant="outline"
+                    size="sm"
+                    className={page === currentPage ? "bg-green-300" : ""}
+                    onClick={() => setCurrentPage(page)}
+                  >
+                    {page}
+                  </Button>
+                );
+              })}
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleNext}
+                disabled={currentPage === totalPages}
+              >
                 Next
               </Button>
             </div>
