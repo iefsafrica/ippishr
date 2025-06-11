@@ -4,15 +4,12 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { StepIndicator } from "./step-indicator";
 import VerificationStep from "./verification-step";
-import  PersonalInfoStepII  from "./personal-info-step";
+import PersonalInfoStepII from "./personal-info-step";
 import { EmploymentInfoStep } from "./employment-info-stepII";
 import { DocumentUploadStep } from "./document-upload-step";
 import { PreviewStep } from "./preview-step";
-import { Input } from "@/components/ui/input";
-
 
 export default function RegisterForm() {
-  
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState(1);
   const [registrationId, setRegistrationId] = useState("");
@@ -333,16 +330,21 @@ export default function RegisterForm() {
   };
 
   useEffect(() => {
-    if (ninVerified === true) {
-      setCurrentStep(2); // Instead of assigning the component
-    }
+    setTimeout(() => {
+      if (ninVerified === true) {
+        setCurrentStep(2); // Instead of assigning the component
+      }
+    }, 3000);
   }, [ninVerified]);
-  
+
   const stepThreeHandle = () => {
     setCurrentStep(3); // Instead of assigning the component
+  };
 
-  }
-  
+  const stepFourHandle = () => {
+    setCurrentStep(4); // Instead of assigning the component
+    alert(currentStep)
+  };
 
   const renderStep = () => {
     switch (currentStep) {
@@ -371,6 +373,7 @@ export default function RegisterForm() {
             formData={formData}
             onSubmit={handleEmploymentInfoSubmit}
             loading={loading}
+            stepFourHandle={stepFourHandle}
           />
         );
       case 4:

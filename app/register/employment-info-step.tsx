@@ -13,6 +13,10 @@ interface EmploymentInfoStepProps {
   validateStep: (step: number, isValid: boolean) => void
 }
 
+const validateStep = (step: number, isValid: boolean) => {
+  console.log(`Step ${step} is valid? ${isValid}`);
+};
+
 export function EmploymentInfoStep({ formData, updateFormData, validateStep }: EmploymentInfoStepProps) {
   const [formState, setFormState] = useState({
     employmentIdNo: formData.employmentIdNo || "EMP12345",

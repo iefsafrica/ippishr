@@ -337,7 +337,6 @@ export function AdminSidebar() {
       isDropdown: true,
       isOpen: recruitmentOpen,
       section: "recruitment",
-      href: "/admin/recruitment",
       toggle: () => setRecruitmentOpen(!recruitmentOpen),
       subItems: [
         {
@@ -489,7 +488,6 @@ export function AdminSidebar() {
       isDropdown: true,
       isOpen: financeOpen,
       section: "finance",
-      href: "/admin/finance",
       toggle: () => setFinanceOpen(!financeOpen),
       subItems: [
         {

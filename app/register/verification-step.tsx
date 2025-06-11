@@ -64,6 +64,34 @@ const SuccessIcon = () => {
     </svg>
   );
 };
+const LoadingIcon = () => {
+  return (
+    <svg
+      style={{ animation: "spin 1s linear infinite" }}
+      width="28"
+      height="28"
+      viewBox="0 0 1024 1024"
+      xmlns="http://www.w3.org/2000/svg"
+      fill="#fff"
+      stroke="#fff"
+    >
+      <g id="SVGRepo_iconCarrier">
+        <path
+          fill="#fff"
+          d="M512 64a32 32 0 0 1 32 32v192a32 32 0 0 1-64 0V96a32 32 0 0 1 32-32zm0 640a32 32 0 0 1 32 32v192a32 32 0 1 1-64 0V736a32 32 0 0 1 32-32zm448-192a32 32 0 0 1-32 32H736a32 32 0 1 1 0-64h192a32 32 0 0 1 32 32zm-640 0a32 32 0 0 1-32 32H96a32 32 0 0 1 0-64h192a32 32 0 0 1 32 32zM195.2 195.2a32 32 0 0 1 45.248 0L376.32 331.008a32 32 0 0 1-45.248 45.248L195.2 240.448a32 32 0 0 1 0-45.248zm452.544 452.544a32 32 0 0 1 45.248 0L828.8 783.552a32 32 0 0 1-45.248 45.248L647.744 692.992a32 32 0 0 1 0-45.248zM828.8 195.264a32 32 0 0 1 0 45.184L692.992 376.32a32 32 0 0 1-45.248-45.248l135.808-135.808a32 32 0 0 1 45.248 0zm-452.544 452.48a32 32 0 0 1 0 45.248L240.448 828.8a32 32 0 0 1-45.248-45.248l135.808-135.808a32 32 0 0 1 45.248 0z"
+        />
+      </g>
+      <style>
+        {`
+          @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+          }
+        `}
+      </style>
+    </svg>
+  );
+};
 
 const VerificationStep: React.FC<VerificationStepProps> = ({
   formData,
@@ -82,6 +110,7 @@ const VerificationStep: React.FC<VerificationStepProps> = ({
     bvn: "",
     nin: "",
   });
+  const [buttonLoading, setButtonLoading] = useState(false)
 
   const validateForm = (data: { bvn: string; nin: string }) => {
     const newErrors = { bvn: "", nin: "" };
@@ -89,18 +118,20 @@ const VerificationStep: React.FC<VerificationStepProps> = ({
     if (!data.bvn) newErrors.bvn = "BVN is required";
     else if (!/^\d{11}$/.test(data.bvn))
       newErrors.bvn = "BVN must be 11 digits";
-
-    if (!data.nin) newErrors.nin = "NIN is required";
-    else if (!/^\d{11}$/.test(data.nin))
-      newErrors.nin = "NIN must be 11 digits";
+    
+    if (!data.nin) {
+      newErrors.nin = "NIN is required";
+      setButtonLoading(false)
+    } 
+    else if (!/^\d{11}$/.test(data.nin))newErrors.nin = "NIN must be 11 digits";
 
     setErrors(newErrors);
 
     return !newErrors.bvn && !newErrors.nin;
   };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setButtonLoading(true)
 
     if (!validateForm({ bvn, nin })) return;
 
@@ -234,41 +265,54 @@ const VerificationStep: React.FC<VerificationStepProps> = ({
           </div>
         </div>
 
-        {/* Submit Button with Popover */}
+      
+
+        {/* Submit Button */}
         <div className="flex justify-end">
-          <Dialog>
-            <DialogTrigger className="w-fit h-fit px-3 py-2 rounded-[8px] text-white bg-green-700 hover:bg-green-800">
-                {loading ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Verifying...
-                  </>
-                ) : (
-                  "Verify & Continue"
-                )}
-            </DialogTrigger>
-            <DialogContent className="max-w-[450px] h-[400px] flex flex-col items-center justify-center">
-              <DialogHeader className="w-full h-full flex flex-col items-center justify-center gap-5">
-                <DialogTitle>
-                  <SuccessIcon />
-                </DialogTitle>
-                <DialogDescription className="flex flex-col items-center justify-center gap-5">
-                  <p className="text-[28px] font-semibold">Success!</p>
-                  <p className="text-[16px] text-center ">
-                    Both your <span className="font-semibold">BVN</span> and <span className="font-semibold">NIN</span> have been successfully
-                    verified.
-                  </p>
-                  <DialogTrigger className="w-fit h-fit px-6 py-3 rounded-[8px] text-white bg-green-700 hover:bg-green-800 text-[18px] mt-3 border-none outline-none">
-                    Continue
-                  </DialogTrigger>
-                </DialogDescription>
-              </DialogHeader>
-            </DialogContent>
-          </Dialog>
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-fit h-fit px-3 py-2 rounded-[8px] text-white bg-green-700 hover:bg-green-800"
+          >
+            {loading ? (
+              <span className="flex items-center justify-center gap-3 text-white bg-transparent">
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Verifying...
+              </span>
+            ) : 
+                buttonLoading === true ? (<LoadingIcon />) : "Verify & Continue"
+              
+            }
+          </button>
         </div>
+
+        {/* Modal Dialog */}
+        <Dialog open={showPopover} onOpenChange={setShowPopover}>
+          <DialogContent className="max-w-[450px] h-[400px] flex flex-col items-center justify-center">
+            <DialogHeader className="w-full h-full flex flex-col items-center justify-center gap-5">
+              <DialogTitle>
+                <SuccessIcon />
+              </DialogTitle>
+              <DialogDescription className="flex flex-col items-center justify-center gap-5">
+                <span className="text-[28px] font-semibold">Success!</span>
+                <span className="text-[16px] text-center ">
+                  Both your <span className="font-semibold">BVN</span> and{" "}
+                  <span className="font-semibold">NIN</span> have been
+                  successfully verified.
+                </span>
+                <DialogTrigger asChild>
+                  <button className="w-fit h-fit px-6 py-3 rounded-[8px] text-white bg-green-700 hover:bg-green-800 text-[18px] mt-3 border-none outline-none">
+                    Continue
+                  </button>
+                </DialogTrigger>
+              </DialogDescription>
+            </DialogHeader>
+          </DialogContent>
+        </Dialog>
       </form>
     </div>
   );
 };
 
 export default VerificationStep;
+
