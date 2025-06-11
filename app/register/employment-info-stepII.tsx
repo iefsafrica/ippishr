@@ -21,7 +21,7 @@ interface EmploymentInfoStepProps {
   handleEmploymentInfoSubmit: () => void; // or with params if needed
 }
 
-export function EmploymentInfoStep(
+export default function EmploymentInfoStep(
   {
     formData,
     updateFormData,
@@ -85,13 +85,15 @@ export function EmploymentInfoStep(
 
     const newErrors: { [key: string]: string } = {};
     requiredFields.forEach((field) => {
-      if (formState[field]) {
+      if (!formState[field]) {
         newErrors[field] = "This field is required.";
       }
+      
+      
     });
 
     setErrors(newErrors);
-    3, Object.keys(newErrors).length === 0;
+    // 3, Object.keys(newErrors).length === 0;
   }, [formState]);
 
 
