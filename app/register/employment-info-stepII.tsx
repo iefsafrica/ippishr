@@ -96,10 +96,6 @@ export default function EmploymentInfoStep(
     // 3, Object.keys(newErrors).length === 0;
   }, [formState]);
 
-
-  const stepFourHandle = () => {
-    alert("HELLO WORKING")
-  }
   return (
     <div className="space-y-8">
       <div>
@@ -127,7 +123,7 @@ export default function EmploymentInfoStep(
                 <p className="text-red-500 text-xs mt-1">
                   {errors.employmentIdNo}
                 </p>
-              )
+              )}
             </div>
 
             <div className="space-y-2">
@@ -584,9 +580,9 @@ export default function EmploymentInfoStep(
         </CardContent>
       </Card>
 
-      <Button type="submit" className="mt-3" onClick={stepFourHandle}>
+      <Button type="submit">
         Submit
       </Button>
     </div>
-  );
+  )
 }
