@@ -48,6 +48,9 @@ import { useMobile } from "@/hooks/use-mobile";
 import { Badge } from "@/components/ui/badge";
 
 export function AdminSidebar() {
+  // ...existing code...
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+  // Remove all: employeeList, coreHROpen, performanceOpen, etc.
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const { isMobile } = useMobile();
@@ -141,9 +144,12 @@ export function AdminSidebar() {
       href: "/admin/employees",
       icon: Users,
       isDropdown: true,
-      isOpen: employeeList,
+      isOpen: openDropdown === "employee-list", // for Employees List
       section: "employee-list",
-      toggle: () => setEmployeeList(!employeeList),
+      toggle: () =>
+        setOpenDropdown(
+          openDropdown === "employee-list" ? null : "employee-list"
+        ),
       subItems: [
         {
           title: "Pending Employees",
@@ -167,9 +173,10 @@ export function AdminSidebar() {
       title: "Core HR",
       icon: Users,
       isDropdown: true,
-      isOpen: coreHROpen,
+      isOpen: openDropdown === "core-hr",
       section: "core-hr",
-      toggle: () => setCoreHROpen(!coreHROpen),
+      toggle: () =>
+        setOpenDropdown(openDropdown === "core-hr" ? null : "core-hr"),
       subItems: [
         {
           title: "Promotion",
@@ -209,10 +216,11 @@ export function AdminSidebar() {
       title: "Performance",
       icon: TrendingUp,
       isDropdown: true,
-      isOpen: performanceOpen,
-      section: "performance",
       href: "/admin/performance",
-      toggle: () => setPerformanceOpen(!performanceOpen),
+      isOpen: openDropdown === "performance", // for performance
+      section: "performance",
+      toggle: () =>
+        setOpenDropdown(openDropdown === "performance" ? null : "performance"),
       subItems: [
         {
           title: "Goal Type",
@@ -236,10 +244,11 @@ export function AdminSidebar() {
       title: "Timesheets",
       icon: Clock,
       isDropdown: true,
-      isOpen: timesheetsOpen,
-      section: "timesheets",
       href: "/admin/timesheets",
-      toggle: () => setTimesheetsOpen(!timesheetsOpen),
+      isOpen: openDropdown === "timesheets", // for performance
+      section: "timesheets",
+      toggle: () =>
+        setOpenDropdown(openDropdown === "timesheets" ? null : "timesheets"),
       subItems: [
         {
           title: "Attendances",
@@ -284,10 +293,11 @@ export function AdminSidebar() {
       title: "HR Reports",
       icon: FileBarChart,
       isDropdown: true,
-      isOpen: hrReportsOpen,
-      section: "hr-reports",
       href: "/admin/hr-reports",
-      toggle: () => setHrReportsOpen(!hrReportsOpen),
+      isOpen: openDropdown === "hr-reports", // for performance
+      section: "hr-reports",
+      toggle: () =>
+        setOpenDropdown(openDropdown === "hr-reports" ? null : "hr-reports"),
       subItems: [
         {
           title: "Attendance Report",
@@ -335,9 +345,10 @@ export function AdminSidebar() {
       title: "Recruitment",
       icon: UserPlus,
       isDropdown: true,
-      isOpen: recruitmentOpen,
+      isOpen: openDropdown === "recruitment", // for performance
       section: "recruitment",
-      toggle: () => setRecruitmentOpen(!recruitmentOpen),
+      toggle: () =>
+        setOpenDropdown(openDropdown === "recruitment" ? null : "recruitment"),
       subItems: [
         {
           title: "Job Post",
@@ -362,10 +373,11 @@ export function AdminSidebar() {
       title: "Training",
       icon: GraduationCap,
       isDropdown: true,
-      isOpen: trainingOpen,
-      section: "training",
       href: "training",
-      toggle: () => setTrainingOpen(!trainingOpen),
+      isOpen: openDropdown === "training", // for performance
+      section: "training",
+      toggle: () =>
+        setOpenDropdown(openDropdown === "training" ? null : "training"),
       subItems: [
         {
           title: "Training List",
@@ -386,10 +398,13 @@ export function AdminSidebar() {
       title: "Events & Meetings",
       icon: CalendarClock,
       isDropdown: true,
-      isOpen: eventsMeetingsOpen,
-      section: "events-meetings",
       href: "/admin/events-meetings",
-      toggle: () => setEventsMeetingsOpen(!eventsMeetingsOpen),
+      isOpen: openDropdown === "event-meetings", // for performance
+      section: "event-meetings",
+      toggle: () =>
+        setOpenDropdown(
+          openDropdown === "event-meetings" ? null : "event-meetings"
+        ),
       subItems: [
         {
           title: "Events",
@@ -406,10 +421,11 @@ export function AdminSidebar() {
       title: "Payroll",
       icon: DollarSign,
       isDropdown: true,
-      isOpen: payrollOpen,
-      section: "payroll",
       href: "/admin/payroll",
-      toggle: () => setPayrollOpen(!payrollOpen),
+      isOpen: openDropdown === "payroll",
+      section: "payroll",
+      toggle: () =>
+        setOpenDropdown(openDropdown === "payroll" ? null : "payroll"),
       subItems: [
         {
           title: "New Payment",
@@ -426,10 +442,13 @@ export function AdminSidebar() {
       title: "Project Management",
       icon: FolderKanban,
       isDropdown: true,
-      isOpen: projectManagementOpen,
-      section: "project-management",
       href: "/admin/project-management",
-      toggle: () => setProjectManagementOpen(!projectManagementOpen),
+      isOpen: openDropdown === "project-managment", // for performance
+      section: "project-managment",
+      toggle: () =>
+        setOpenDropdown(
+          openDropdown === "project-managment" ? null : "project-managment"
+        ),
       subItems: [
         {
           title: "Projects",
@@ -458,10 +477,13 @@ export function AdminSidebar() {
       title: "Support Tickets",
       icon: LifeBuoy,
       isDropdown: true,
-      isOpen: supportTicketsOpen,
-      section: "support-tickets",
       href: "/admin/support-tickets",
-      toggle: () => setSupportTicketsOpen(!supportTicketsOpen),
+      isOpen: openDropdown === "support-tickets", // for performance
+      section: "support-tickets",
+      toggle: () =>
+        setOpenDropdown(
+          openDropdown === "support-tickets" ? null : "support-tickets"
+        ),
       subItems: [
         {
           title: "All Tickets",
@@ -486,9 +508,10 @@ export function AdminSidebar() {
       title: "Finance",
       icon: Wallet,
       isDropdown: true,
-      isOpen: financeOpen,
+      isOpen: openDropdown === "finance", // for performance
       section: "finance",
-      toggle: () => setFinanceOpen(!financeOpen),
+      toggle: () =>
+        setOpenDropdown(openDropdown === "finance" ? null : "finance"),
       subItems: [
         {
           title: "Accounts List",
@@ -529,10 +552,11 @@ export function AdminSidebar() {
       title: "Assets",
       icon: Package,
       isDropdown: true,
-      isOpen: assetsOpen,
-      section: "assets",
       href: "/admin/assets",
-      toggle: () => setAssetsOpen(!assetsOpen),
+      isOpen: openDropdown === "assets", // for performance
+      section: "assets",
+      toggle: () =>
+        setOpenDropdown(openDropdown === "assets" ? null : "assets"),
       subItems: [
         {
           title: "Category",
@@ -549,10 +573,11 @@ export function AdminSidebar() {
       title: "File Manager",
       icon: FolderOpen,
       isDropdown: true,
-      isOpen: fileManagerOpen,
-      section: "file-manager",
       href: "/admin/file-manager",
-      toggle: () => setFileManagerOpen(!fileManagerOpen),
+      isOpen: openDropdown === "file-manager", // for performance
+      section: "file-manager",
+      toggle: () =>
+        setOpenDropdown(openDropdown === "file-manager" ? null : "file-manager"),
       subItems: [
         {
           title: "File Manager",
