@@ -1,5 +1,4 @@
-"use client"
-
+"use client";
 import { useState } from "react"
 import { FinanceDataTable } from "../components/finance-data-table"
 import { FinanceFormDialog } from "../components/finance-form-dialog"
@@ -9,6 +8,9 @@ import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Wallet, CreditCard, Building, Plus } from "lucide-react"
 import { format } from "date-fns"
+import axios from 'axios';
+import { toast } from 'sonner';
+
 
 // Mock data for accounts
 const mockAccounts = [
@@ -233,11 +235,35 @@ export function AccountsListContent() {
     // Implement delete logic here
   }
 
-  const handleSubmitAccount = async (data: Record<string, any>) => {
-    console.log("Submit account:", data)
-    // Implement submit logic here
-    return Promise.resolve()
+const handleSubmitAccount = async (data: Record<string, any>) => {
+  try {
+    if (isEditMode && selectedAccount?.id) {
+      await axios.put(`/api/accounts/${selectedAccount.id}`, data);
+      toast.success('Account updated successfully');
+    } else {
+      await axios.post('/api/accounts', data);
+      toast.success('Account created successfully');
+    }
+    
+const fetchAccounts = async () => {
+  try {
+    const res = await axios.get('/api/accounts');
+    return res.data;
+  } catch (error) {
+    console.error('Failed to fetch accounts:', error);
+    return [];
   }
+};
+
+    setIsFormOpen(false);
+    setSelectedAccount(null);
+    fetchAccounts();
+  } catch (error) {
+    console.error("Submit account error:", error);
+    toast.error('Failed to save account');
+  }
+};
+
 
   const columns = [
     {
