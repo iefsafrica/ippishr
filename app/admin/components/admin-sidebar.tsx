@@ -649,7 +649,7 @@ export function AdminSidebar() {
               <div key={item.title}>
                 <Tooltip delayDuration={collapsed ? 100 : 1000000}>
                   <TooltipTrigger asChild>
-                    {item.isDropdown ? (
+                    {item.isDropdown ? (  
                       <button
                         onClick={item.toggle}
                         className={cn(
