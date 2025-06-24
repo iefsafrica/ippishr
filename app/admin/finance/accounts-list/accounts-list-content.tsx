@@ -1,4 +1,5 @@
 "use client";
+import React from 'react';
 import { useState } from "react"
 import { FinanceDataTable } from "../components/finance-data-table"
 import { FinanceFormDialog } from "../components/finance-form-dialog"
@@ -10,6 +11,8 @@ import { Wallet, CreditCard, Building, Plus } from "lucide-react"
 import { format } from "date-fns"
 import axios from 'axios';
 import { toast } from 'sonner';
+import { JSX } from 'react/jsx-runtime';
+
 
 
 // Mock data for accounts
@@ -209,9 +212,11 @@ export function AccountsListContent() {
   })
 
   const handleAddAccount = () => {
-    setIsEditMode(false)
-    setIsFormOpen(true)
-  }
+  setSelectedAccount(null); 
+  setIsEditMode(false);     
+  setIsFormOpen(true); 
+};
+
 
   const handleEditAccount = (id: string) => {
     const account = mockAccounts.find((a) => a.id === id)
@@ -235,16 +240,7 @@ export function AccountsListContent() {
     // Implement delete logic here
   }
 
-const handleSubmitAccount = async (data: Record<string, any>) => {
-  try {
-    if (isEditMode && selectedAccount?.id) {
-      await axios.put(`/api/accounts/${selectedAccount.id}`, data);
-      toast.success('Account updated successfully');
-    } else {
-      await axios.post('/api/accounts', data);
-      toast.success('Account created successfully');
-    }
-    
+// Fetch updated account list
 const fetchAccounts = async () => {
   try {
     const res = await axios.get('/api/accounts');
@@ -255,255 +251,311 @@ const fetchAccounts = async () => {
   }
 };
 
+// Submit form (create or update account)
+const handleSubmitAccount = async (data: Record<string, any>) => {
+  try {
+    const payload = {
+      accountName: data.accountName,
+      accountNumber: data.accountNumber,
+      bankName: data.bankName,
+      accountType: data.accountType,
+      currency: data.currency || 'NGN',
+      balance: parseFloat(data.balance),
+      openingDate: data.openingDate || new Date().toISOString(),
+      status: data.status || 'active',
+      branchCode: data.branchCode || '',
+      swiftCode: data.swiftCode || '',
+      description: data.description || '',
+    };
+
+    if (isEditMode && selectedAccount?.id) {
+      await axios.put(`/api/accounts/${selectedAccount.id}`, payload);
+      toast.success('Account updated successfully');
+    } else {
+      await axios.post('/api/accounts', payload);
+      toast.success('Account created successfully');
+    }
+
+    // Close dialog & reset state
     setIsFormOpen(false);
+    setIsEditMode(false);
     setSelectedAccount(null);
-    fetchAccounts();
-  } catch (error) {
-    console.error("Submit account error:", error);
-    toast.error('Failed to save account');
+
+    const [accounts, setAccounts] = useState<any[]>([]);
+
+    // Refresh account list
+    const updatedAccounts = await fetchAccounts();
+    setAccounts(updatedAccounts);
+
+  } catch (error: any) {
+    console.error('Account submission error:', error);
+    toast.error(error.response?.data?.error || 'Failed to submit account');
   }
 };
 
 
   const columns = [
-    {
-      key: "accountName",
-      label: "Account Name",
-      sortable: true,
+  {
+    key: "accountName",
+    label: "Account Name",
+    sortable: true,
+  },
+  {
+    key: "accountNumber",
+    label: "Account Number",
+    sortable: true,
+  },
+  {
+    key: "bankName",
+    label: "Bank",
+    sortable: true,
+  },
+  {
+    key: "accountType",
+    label: "Type",
+    sortable: true,
+    render: (value: string) => {
+      const type = accountTypes.find((t) => t.value === value);
+      return type ? type.label : value;
     },
-    {
-      key: "accountNumber",
-      label: "Account Number",
-      sortable: true,
+  },
+  {
+    key: "balance",
+    label: "Balance",
+    sortable: true,
+    render: (value: number, row: any) => {
+      return new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: row.currency || "NGN",
+        currencyDisplay: "symbol",
+      }).format(value);
     },
-    {
-      key: "bankName",
-      label: "Bank",
-      sortable: true,
-    },
-    {
-      key: "accountType",
-      label: "Type",
-      sortable: true,
-      render: (value: string) => {
-        const type = accountTypes.find((t) => t.value === value)
-        return type ? type.label : value
-      },
-    },
-    {
-      key: "balance",
-      label: "Balance",
-      sortable: true,
-      render: (value: number, row: any) => {
-        return new Intl.NumberFormat("en-US", {
-          style: "currency",
-          currency: row.currency,
-          currencyDisplay: "symbol",
-        }).format(value)
-      },
-    },
-    {
-      key: "status",
-      label: "Status",
-      sortable: true,
-      render: (value: string) => {
-        return (
-          <span
-            className={`px-2 py-1 rounded-full text-xs font-medium ${
-              value === "active" ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"
-            }`}
-          >
-            {value === "active" ? "Active" : "Inactive"}
-          </span>
-        )
-      },
-    },
-    {
-      key: "lastUpdated",
-      label: "Last Updated",
-      sortable: true,
-      render: (value: string) => {
-        return format(new Date(value), "MMM d, yyyy")
-      },
-    },
-  ]
+  },
+  {
+    key: "status",
+    label: "Status",
+    sortable: true,
+    render: (value: string) => (
+      <span
+        className={`px-2 py-1 rounded-full text-xs font-medium ${
+          value === "active"
+            ? "bg-green-100 text-green-800"
+            : "bg-gray-100 text-gray-800"
+        }`}
+      >
+        {value === "active" ? "Active" : "Inactive"}
+      </span>
+    ),
+  },
+  {
+    key: "lastUpdated",
+    label: "Last Updated",
+    sortable: true,
+    render: (value: string) => format(new Date(value), "MMM d, yyyy"),
+  },
+];
 
   const filterOptions = [
-    {
-      id: "accountType",
-      label: "Account Type",
-      type: "select" as const,
-      options: accountTypes,
-    },
-    {
-      id: "status",
-      label: "Status",
-      type: "select" as const,
-      options: statusOptions,
-    },
-    {
-      id: "balance",
-      label: "Balance",
-      type: "number-range" as const,
-      options: [],
-    },
-  ]
+  {
+    id: "accountType",
+    label: "Account Type",
+    type: "select" as const,
+    options: accountTypes,
+  },
+  {
+    id: "status",
+    label: "Status",
+    type: "select" as const,
+    options: statusOptions,
+  },
+  {
+    id: "balance",
+    label: "Balance",
+    type: "number-range" as const,
+    options: [],
+  },
+];
 
   const formFields = [
-    {
-      name: "accountName",
-      label: "Account Name",
-      type: "text" as const,
-      required: true,
-      placeholder: "Enter account name",
-      width: "full" as const,
-    },
-    {
-      name: "accountNumber",
-      label: "Account Number",
-      type: "text" as const,
-      required: true,
-      placeholder: "Enter account number",
-      width: "half" as const,
-    },
-    {
-      name: "bankName",
-      label: "Bank Name",
-      type: "text" as const,
-      required: true,
-      placeholder: "Enter bank name",
-      width: "half" as const,
-    },
-    {
-      name: "accountType",
-      label: "Account Type",
-      type: "select" as const,
-      required: true,
-      options: accountTypes,
-      width: "half" as const,
-    },
-    {
-      name: "currency",
-      label: "Currency",
-      type: "select" as const,
-      required: true,
-      options: [
-        { value: "NGN", label: "Nigerian Naira (NGN)" },
-        { value: "USD", label: "US Dollar (USD)" },
-      ],
-      width: "half" as const,
-    },
-    {
-      name: "balance",
-      label: "Opening Balance",
-      type: "currency" as const,
-      required: true,
-      placeholder: "0.00",
-      width: "half" as const,
-    },
-    {
-      name: "openingDate",
-      label: "Opening Date",
-      type: "date" as const,
-      required: true,
-      width: "half" as const,
-    },
-    {
-      name: "status",
-      label: "Status",
-      type: "select" as const,
-      required: true,
-      options: statusOptions,
-      width: "half" as const,
-    },
-    {
-      name: "branchCode",
-      label: "Branch Code",
-      type: "text" as const,
-      placeholder: "Enter branch code",
-      width: "half" as const,
-    },
-    {
-      name: "swiftCode",
-      label: "SWIFT Code",
-      type: "text" as const,
-      placeholder: "Enter SWIFT code",
-      width: "half" as const,
-    },
-    {
-      name: "description",
-      label: "Description",
-      type: "textarea" as const,
-      placeholder: "Enter account description",
-      width: "full" as const,
-    },
-  ]
+  {
+    name: "accountName",
+    label: "Account Name",
+    type: "text" as const,
+    required: true,
+    placeholder: "Enter account name",
+    width: "full" as const,
+  },
+  {
+    name: "accountNumber",
+    label: "Account Number",
+    type: "text" as const,
+    required: true,
+    placeholder: "Enter account number",
+    width: "half" as const,
+  },
+  {
+    name: "bankName",
+    label: "Bank Name",
+    type: "text" as const,
+    required: true,
+    placeholder: "Enter bank name",
+    width: "half" as const,
+  },
+  {
+    name: "accountType",
+    label: "Account Type",
+    type: "select" as const,
+    required: true,
+    options: accountTypes,
+    width: "half" as const,
+  },
+  {
+    name: "currency",
+    label: "Currency",
+    type: "select" as const,
+    required: true,
+    options: [
+      { value: "NGN", label: "Nigerian Naira (NGN)" },
+      { value: "USD", label: "US Dollar (USD)" },
+    ],
+    width: "half" as const,
+  },
+  {
+    name: "balance",
+    label: "Opening Balance",
+    type: "currency" as const,
+    required: true,
+    placeholder: "0.00",
+    width: "half" as const,
+  },
+  {
+    name: "openingDate",
+    label: "Opening Date",
+    type: "date" as const,
+    required: true,
+    width: "half" as const,
+  },
+  {
+    name: "status",
+    label: "Status",
+    type: "select" as const,
+    required: true,
+    options: statusOptions,
+    width: "half" as const,
+  },
+  {
+    name: "branchCode",
+    label: "Branch Code",
+    type: "text" as const,
+    placeholder: "Enter branch code",
+    width: "half" as const,
+  },
+  {
+    name: "swiftCode",
+    label: "SWIFT Code",
+    type: "text" as const,
+    placeholder: "Enter SWIFT code",
+    width: "half" as const,
+  },
+  {
+    name: "description",
+    label: "Description",
+    type: "textarea" as const,
+    placeholder: "Enter account description",
+    width: "full" as const,
+  },
+];
 
-  const detailsFields = [
+type Variant = 'default' | 'secondary' | 'destructive' | 'outline';
+
+type FinanceDetailsField = {
+  label: string;
+  key: string;
+  type: 'text' | 'currency' | 'date' | 'status' | 'reference';
+  referencePrefix?: string;
+  render?: (value: any) => string | JSX.Element;
+  statusMap?: Record<
+    string,
     {
-      label: "Account Name",
-      key: "accountName",
+      label: string;
+      variant: Variant;
+    }
+  >;
+  format?: string;
+};
+
+  const detailsFields: FinanceDetailsField[] = [
+  {
+    label: "Account Name",
+    key: "accountName",
+    type: "text",
+  },
+  {
+    label: "Account Number",
+    key: "accountNumber",
+    type: "reference",
+    referencePrefix: "ACC-",
+  },
+  {
+    label: "Bank Name",
+    key: "bankName",
+    type: "text",
+  },
+  {
+    label: "Account Type",
+    key: "accountType",
+    type: "text",
+    render: (value: string) => {
+      const type = accountTypes.find((t) => t.value === value);
+      return type ? type.label : value;
     },
-    {
-      label: "Account Number",
-      key: "accountNumber",
-      type: "reference",
-      referencePrefix: "ACC-",
+  },
+  {
+    label: "Balance",
+    key: "balance",
+    type: "currency",
+  },
+  {
+    label: "Currency",
+    key: "currency",
+    type: "text",
+  },
+  {
+    label: "Opening Date",
+    key: "openingDate",
+    type: "date",
+  },
+  {
+    label: "Status",
+    key: "status",
+    type: "status",
+    statusMap: {
+      active: { label: "Active", variant: "default" },
+      inactive: { label: "Inactive", variant: "secondary" },
     },
-    {
-      label: "Bank Name",
-      key: "bankName",
-    },
-    {
-      label: "Account Type",
-      key: "accountType",
-      render: (value: string) => {
-        const type = accountTypes.find((t) => t.value === value)
-        return type ? type.label : value
-      },
-    },
-    {
-      label: "Balance",
-      key: "balance",
-      type: "currency",
-    },
-    {
-      label: "Currency",
-      key: "currency",
-    },
-    {
-      label: "Opening Date",
-      key: "openingDate",
-      type: "date",
-    },
-    {
-      label: "Status",
-      key: "status",
-      type: "status",
-      statusMap: {
-        active: { label: "Active", variant: "default" },
-        inactive: { label: "Inactive", variant: "secondary" },
-      },
-    },
-    {
-      label: "Branch Code",
-      key: "branchCode",
-    },
-    {
-      label: "SWIFT Code",
-      key: "swiftCode",
-    },
-    {
-      label: "Description",
-      key: "description",
-    },
-    {
-      label: "Last Updated",
-      key: "lastUpdated",
-      type: "date",
-      format: "PPpp",
-    },
-  ]
+  },
+  {
+    label: "Branch Code",
+    key: "branchCode",
+    type: "text",
+  },
+  {
+    label: "SWIFT Code",
+    key: "swiftCode",
+    type: "text",
+  },
+  {
+    label: "Description",
+    key: "description",
+    type: "text",
+  },
+  {
+    label: "Last Updated",
+    key: "lastUpdated",
+    type: "date",
+    format: "PPpp",
+  },
+];
 
   return (
     <div className="space-y-6">
