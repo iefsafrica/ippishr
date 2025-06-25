@@ -1,16 +1,14 @@
 "use client"
 
-import type React from "react"
-
-import { useState } from "react"
+import React, { useEffect, useState } from "react"
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
   DialogFooter,
   DialogClose,
+  DialogTrigger,
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -66,9 +64,9 @@ export function FinanceFormDialog({
   initialValues = {},
   isOpen,
   onOpenChange,
-  currencySymbol = "$",
+  currencySymbol = "₦",
 }: FinanceFormDialogProps) {
-  const [formValues, setFormValues] = useState<Record<string, any>>(initialValues)
+  const [formValues, setFormValues] = useState<Record<string, any>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [open, setOpen] = useState(isOpen || false)
@@ -76,10 +74,15 @@ export function FinanceFormDialog({
   const controlledOpen = isOpen !== undefined ? isOpen : open
   const handleOpenChange = onOpenChange || setOpen
 
+  useEffect(() => {
+    if (controlledOpen) {
+      setFormValues(initialValues || {})
+      setErrors({})
+    }
+  }, [controlledOpen, initialValues])
+
   const handleChange = (name: string, value: any) => {
     setFormValues((prev) => ({ ...prev, [name]: value }))
-
-    // Clear error when field is changed
     if (errors[name]) {
       setErrors((prev) => {
         const newErrors = { ...prev }
@@ -100,17 +103,14 @@ export function FinanceFormDialog({
       }
 
       if (value !== undefined && value !== null && value !== "") {
-        const validation = field.validation
-
+        const { validation } = field
         if (validation) {
-          if (field.type === "number" || field.type === "currency") {
-            const numValue = Number(value)
-
-            if (validation.min !== undefined && numValue < validation.min) {
+          if ((field.type === "number" || field.type === "currency") && typeof value === "string") {
+            const num = parseFloat(value)
+            if (validation.min !== undefined && num < validation.min) {
               newErrors[field.name] = `${field.label} must be at least ${validation.min}`
             }
-
-            if (validation.max !== undefined && numValue > validation.max) {
+            if (validation.max !== undefined && num > validation.max) {
               newErrors[field.name] = `${field.label} must be at most ${validation.max}`
             }
           }
@@ -119,13 +119,11 @@ export function FinanceFormDialog({
             if (validation.minLength !== undefined && value.length < validation.minLength) {
               newErrors[field.name] = `${field.label} must be at least ${validation.minLength} characters`
             }
-
             if (validation.maxLength !== undefined && value.length > validation.maxLength) {
               newErrors[field.name] = `${field.label} must be at most ${validation.maxLength} characters`
             }
-
             if (validation.pattern && !new RegExp(validation.pattern).test(value)) {
-              newErrors[field.name] = `${field.label} is not valid`
+              newErrors[field.name] = `${field.label} format is invalid`
             }
           }
         }
@@ -138,27 +136,22 @@ export function FinanceFormDialog({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-
-    if (!validateForm()) {
-      return
-    }
+    if (!validateForm()) return
 
     setIsSubmitting(true)
-
     try {
       await onSubmit(formValues)
       handleOpenChange(false)
-      // Reset form after successful submission
-      setFormValues(initialValues)
-    } catch (error) {
-      console.error("Form submission error:", error)
+      setFormValues({})
+    } catch (err) {
+      console.error("Form submit error:", err)
     } finally {
       setIsSubmitting(false)
     }
   }
 
   const renderField = (field: FinanceFormField) => {
-    const value = formValues[field.name] !== undefined ? formValues[field.name] : field.defaultValue
+    const value = formValues[field.name] ?? field.defaultValue ?? ""
     const error = errors[field.name]
     const fieldCurrencySymbol = field.currencySymbol || currencySymbol
 
@@ -166,8 +159,8 @@ export function FinanceFormDialog({
       field.width === "half"
         ? "col-span-1 sm:col-span-1"
         : field.width === "third"
-          ? "col-span-1 sm:col-span-1 md:col-span-1"
-          : "col-span-2"
+        ? "col-span-1 sm:col-span-1 md:col-span-1"
+        : "col-span-2"
 
     return (
       <div key={field.name} className={widthClass}>
@@ -177,62 +170,62 @@ export function FinanceFormDialog({
             {field.required && <span className="text-destructive ml-1">*</span>}
           </Label>
 
-          {field.type === "text" || field.type === "email" || field.type === "password" || field.type === "number" ? (
+          {["text", "email", "password", "number"].includes(field.type) && (
             <Input
               id={field.name}
-              name={field.name}
               type={field.type}
-              placeholder={field.placeholder}
-              value={value || ""}
+              value={value}
               onChange={(e) => handleChange(field.name, e.target.value)}
+              placeholder={field.placeholder}
               className={error ? "border-destructive" : ""}
             />
-          ) : field.type === "currency" ? (
+          )}
+
+          {field.type === "currency" && (
             <div className="relative">
               <span className="absolute left-3 top-2.5">{fieldCurrencySymbol}</span>
               <Input
                 id={field.name}
-                name={field.name}
                 type="number"
                 step="0.01"
-                placeholder={field.placeholder}
-                value={value || ""}
+                className={cn("pl-7", error && "border-destructive")}
+                value={value}
                 onChange={(e) => handleChange(field.name, e.target.value)}
-                className={cn("pl-7", error ? "border-destructive" : "")}
               />
             </div>
-          ) : field.type === "textarea" ? (
+          )}
+
+          {field.type === "textarea" && (
             <Textarea
               id={field.name}
-              name={field.name}
-              placeholder={field.placeholder}
-              value={value || ""}
+              value={value}
               onChange={(e) => handleChange(field.name, e.target.value)}
+              placeholder={field.placeholder}
               className={error ? "border-destructive" : ""}
             />
-          ) : field.type === "select" ? (
-            <Select value={value || ""} onValueChange={(val) => handleChange(field.name, val)}>
+          )}
+
+          {field.type === "select" && (
+            <Select value={value} onValueChange={(val) => handleChange(field.name, val)}>
               <SelectTrigger className={error ? "border-destructive" : ""}>
                 <SelectValue placeholder={field.placeholder || "Select an option"} />
               </SelectTrigger>
               <SelectContent>
-                {field.options?.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
+                {field.options?.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-          ) : field.type === "date" ? (
+          )}
+
+          {field.type === "date" && (
             <Popover>
               <PopoverTrigger asChild>
                 <Button
                   variant="outline"
-                  className={cn(
-                    "w-full justify-start text-left font-normal",
-                    !value && "text-muted-foreground",
-                    error && "border-destructive",
-                  )}
+                  className={cn("w-full justify-start text-left font-normal", !value && "text-muted-foreground", error && "border-destructive")}
                 >
                   <CalendarIcon className="mr-2 h-4 w-4" />
                   {value ? format(new Date(value), "PPP") : <span>Pick a date</span>}
@@ -242,15 +235,14 @@ export function FinanceFormDialog({
                 <Calendar
                   mode="single"
                   selected={value ? new Date(value) : undefined}
-                  onSelect={(date) => handleChange(field.name, date)}
+                  onSelect={(date) => handleChange(field.name, date?.toISOString())}
                   initialFocus
                 />
               </PopoverContent>
             </Popover>
-          ) : null}
+          )}
 
           {field.helpText && <p className="text-sm text-muted-foreground">{field.helpText}</p>}
-
           {error && <p className="text-sm text-destructive">{error}</p>}
         </div>
       </div>
