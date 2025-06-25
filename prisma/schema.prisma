@@ -232,6 +232,7 @@ model Account {
   accountType    String
   currency       String
   balance        Float
+  previousBalance Float?
   openingDate    DateTime
   status         String
   branchCode     String?

@@ -10,22 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Wallet, CreditCard, Building, Plus } from "lucide-react";
 import axios from "axios";
 import { toast } from "sonner";
-
-
-
-
-// Account Types
-const accountTypes = [
-  { value: "checking", label: "Checking" },
-  { value: "savings", label: "Savings" },
-  { value: "investment", label: "Investment" },
-];
-
-// Status Options
-const statusOptions = [
-  { value: "active", label: "Active" },
-  { value: "inactive", label: "Inactive" },
-];
+import type { FinanceDetailsField } from "../components/finance-details-dialog";
 
 export type FinanceField = {
   key?: string;
@@ -37,8 +22,16 @@ export type FinanceField = {
   options?: { value: string; label: string }[];
 };
 
-
-// Shared form fields
+// Constants
+const accountTypes = [
+  { value: "checking", label: "Checking" },
+  { value: "savings", label: "Savings" },
+  { value: "investment", label: "Investment" },
+];
+const statusOptions = [
+  { value: "active", label: "Active" },
+  { value: "inactive", label: "Inactive" },
+];
 
 const accountFields: FinanceField[] = [
   { name: "accountName", label: "Account Name", type: "text", required: true },
@@ -54,22 +47,21 @@ const accountFields: FinanceField[] = [
   { name: "description", label: "Description", type: "textarea" },
 ];
 
-
 export function AccountsListContent() {
   const [accounts, setAccounts] = useState<any[]>([]);
   const [selectedAccount, setSelectedAccount] = useState<any>(null);
-  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
-  const [activeTab, setActiveTab] = useState("all");
+  const [activeTab, setActiveTab] = useState<"all" | string>("all");
 
   const fetchAccounts = async () => {
     try {
-      const res = await axios.get("/api/accounts");
-      setAccounts(res.data);
-    } catch (error) {
-      console.error("Failed to fetch accounts:", error);
-      setAccounts([]);
+      const { data } = await axios.get("/api/accounts");
+      setAccounts(data);
+    } catch (err) {
+      console.error("Failed to fetch accounts:", err);
+      toast.error("Failed to load accounts");
     }
   };
 
@@ -77,152 +69,140 @@ export function AccountsListContent() {
     fetchAccounts();
   }, []);
 
-  const totalBalance = accounts.reduce((sum, account) => {
-    return sum + (account.currency === "NGN" ? account.balance : account.balance * 1500);
-  }, 0);
+  const totalBalance = accounts.reduce(
+    (sum, a) => sum + (a.currency === "NGN" ? a.balance : a.balance * 1500),
+    0,
+  );
+  const activeCount = accounts.filter((a) => a.status === "active").length;
+  const uniqueBanks = new Set(accounts.map((a) => a.bankName)).size;
 
-  const totalAccounts = accounts.length;
-  const activeAccounts = accounts.filter((a) => a.status === "active").length;
-
-  const filteredAccounts = [...accounts]
-    .filter((account) => activeTab === "all" || account.accountType === activeTab)
+  const filtered = accounts
+    .filter((a) => activeTab === "all" || a.accountType === activeTab)
     .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
 
-  const handleAddAccount = () => {
-    setSelectedAccount(null);
-    setIsEditMode(false);
+  const openForm = (account?: any) => {
+    setSelectedAccount(account || null);
+    setIsEditMode(!!account);
     setIsFormOpen(true);
   };
 
-  const handleEditAccount = (id: string) => {
-    const account = accounts.find((a) => a.id === id);
-    if (account) {
-      setSelectedAccount(account);
-      setIsEditMode(true);
-      setIsFormOpen(true);
-    }
-  };
-
-  const handleViewAccount = (id: string) => {
-    const account = accounts.find((a) => a.id === id);
-    if (account) {
-      setSelectedAccount(account);
-      setIsDetailsOpen(true);
-    }
-  };
-
-  const handleDeleteAccount = (id: string) => {
-    console.log("Delete account:", id);
-    // TODO: Implement delete logic
-  };
-
-  const handleSubmitAccount = async (data: Record<string, any>) => {
+  const handleSubmit = async (data: any) => {
     try {
       const payload = {
-        accountName: data.accountName,
-        accountNumber: data.accountNumber,
-        bankName: data.bankName,
-        accountType: data.accountType,
-        currency: data.currency || "NGN",
+        ...data,
         balance: parseFloat(data.balance),
         openingDate: data.openingDate || new Date().toISOString(),
-        status: data.status || "active",
-        branchCode: data.branchCode || "",
-        swiftCode: data.swiftCode || "",
-        description: data.description || "",
       };
-
-      if (isEditMode && selectedAccount?.id) {
+      if (isEditMode && selectedAccount) {
         await axios.put(`/api/accounts/${selectedAccount.id}`, payload);
-        toast.success("Account updated successfully");
+        toast.success("Account updated");
       } else {
         await axios.post("/api/accounts", payload);
-        toast.success("Account created successfully");
+        toast.success("Account created");
       }
-
       setIsFormOpen(false);
-      setIsEditMode(false);
-      setSelectedAccount(null);
-      await fetchAccounts();
-    } catch (error: any) {
-      console.error("Account submission error:", error);
-      toast.error(error.response?.data?.error || "Failed to submit account");
+      fetchAccounts();
+    } catch (err: any) {
+      console.error("Submit error:", err);
+      toast.error(err.response?.data?.error || "Submit failed");
     }
   };
-const detailsFields = accountFields.map((field) => ({
-    key: field.name, 
-    label: field.label,
-    type: field.type,
-  }));
+
+  // 🔧 Fix: Convert form fields to compatible detail fields
+  const detailsFields: FinanceDetailsField[] = accountFields.map(({ name, label, type }) => {
+    let detailsType: FinanceDetailsField["type"];
+
+    switch (type) {
+      case "number":
+      case "currency":
+        detailsType = "currency";
+        break;
+      case "date":
+        detailsType = "date";
+        break;
+      case "select":
+        detailsType = name === "status" ? "status" : "text";
+        break;
+      case "textarea":
+      case "text":
+      default:
+        detailsType = "text";
+        break;
+    }
+
+    return {
+      key: name,
+      label,
+      type: detailsType,
+    };
+  });
+
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold">Accounts List</h1>
-        <Button onClick={handleAddAccount} className="bg-green-600 hover:bg-green-700">
-          <Plus className="h-4 w-4 mr-2" /> Add New Account
+      <header className="flex justify-between items-center">
+        <h1 className="text-2xl font-bold">Accounts</h1>
+        <Button onClick={() => openForm()} className="bg-green-600 hover:bg-green-700">
+          <Plus className="h-4 w-4 mr-2" /> New
         </Button>
-      </div>
+      </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <FinanceCard title="Total Balance" value={totalBalance} isCurrency currencySymbol="₦" icon={<Wallet />} description="Combined balance across all accounts" />
-        <FinanceCard title="Active Accounts" value={activeAccounts} icon={<CreditCard />} description={`${activeAccounts} of ${totalAccounts} accounts`} />
-        <FinanceCard title="Banks" value={new Set(accounts.map((a) => a.bankName)).size} icon={<Building />} description="Number of banks used" />
+      <div className="grid md:grid-cols-3 gap-4">
+        <FinanceCard title="Total Balance" value={totalBalance} isCurrency currencySymbol="₦" icon={<Wallet />} />
+        <FinanceCard title="Active Accounts" value={activeCount} icon={<CreditCard />} description={`${activeCount} active`} />
+        <FinanceCard title="Banks" value={uniqueBanks} icon={<Building />} />
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="mb-4">
-          <TabsTrigger value="all">All Accounts</TabsTrigger>
-          <TabsTrigger value="checking">Checking</TabsTrigger>
-          <TabsTrigger value="savings">Savings</TabsTrigger>
-          <TabsTrigger value="investment">Investment</TabsTrigger>
+          <TabsTrigger value="all">All</TabsTrigger>
+          {accountTypes.map((t) => (
+            <TabsTrigger key={t.value} value={t.value}>{t.label}</TabsTrigger>
+          ))}
         </TabsList>
         <TabsContent value="all">
           <FinanceDataTable
             title="Accounts"
-            data={filteredAccounts}
+            data={filtered}
             filterOptions={[]}
             columns={[]}
-            onAdd={handleAddAccount}
-            onEdit={handleEditAccount}
-            onDelete={handleDeleteAccount}
-            onView={handleViewAccount}
+            onAdd={() => openForm()}
+            onEdit={(id) => openForm(accounts.find((a) => a.id === id))}
+            onView={(id) => {
+              setSelectedAccount(accounts.find((a) => a.id === id));
+              setIsDetailsOpen(true);
+            }}
+            onDelete={(id) => console.log("delete", id)}
             currencySymbol="₦"
           />
         </TabsContent>
       </Tabs>
 
       <FinanceFormDialog
-        title={isEditMode ? "Edit Account" : "Add New Account"}
+        title={isEditMode ? "Edit Account" : "New Account"}
         fields={accountFields}
+        initialValues={isEditMode ? selectedAccount : {}}
         isOpen={isFormOpen}
         onOpenChange={setIsFormOpen}
-        initialValues={isEditMode ? selectedAccount : {}}
-        onSubmit={handleSubmitAccount}
+        onSubmit={handleSubmit}
         currencySymbol="₦"
       />
 
-
       <FinanceDetailsDialog
-  title="Account Details"
-  data={selectedAccount || {}}
-  fields={detailsFields}
-  isOpen={isDetailsOpen}
-  onOpenChange={setIsDetailsOpen}
-  onEdit={() => {
-    setIsDetailsOpen(false);
-    setIsEditMode(true);
-    setIsFormOpen(true);
-  }}
-  onDelete={() => {
-    setIsDetailsOpen(false);
-    if (selectedAccount) handleDeleteAccount(selectedAccount.id);
-  }}
-  onPrint={() => window.print()}
-  onCopy={() => selectedAccount && navigator.clipboard.writeText(selectedAccount.accountNumber)}
-  actions={{ edit: true, delete: true, print: true, copy: true }}
-  currencySymbol="₦"
-/>
-
+        title="Account Details"
+        data={selectedAccount || {}}
+        fields={detailsFields}
+        isOpen={isDetailsOpen}
+        onOpenChange={setIsDetailsOpen}
+        onEdit={() => {
+          setIsDetailsOpen(false);
+          openForm(selectedAccount);
+        }}
+        onDelete={() => console.log("delete", selectedAccount?.id)}
+        onPrint={() => window.print()}
+        onCopy={() => selectedAccount && navigator.clipboard.writeText(selectedAccount.accountNumber)}
+        actions={{ edit: true, delete: true, print: true, copy: true }}
+        currencySymbol="₦"
+      />
     </div>
   );
 }
