@@ -285,7 +285,7 @@ export default function ReportsContent() {
                   colors={["blue", "cyan", "indigo", "violet", "purple"]}
                   showLabel={true}
                   showAnimation={true}
-                  valueFormatter={(value) => `${value}%`}
+                  valueFormatter={(value: number) => `${value}%`}
                 />
               </CardContent>
             </Card>
