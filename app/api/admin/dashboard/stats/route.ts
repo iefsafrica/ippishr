@@ -44,9 +44,9 @@ export async function GET() {
         FROM information_schema.tables 
         WHERE table_schema = 'public'
       `)
-      if (tablesResult && Array.isArray(tablesResult.rows)) {
-        tables = tablesResult.rows.map((row) => row.table_name)
-      }
+      if (tablesResult && Array.isArray(tablesResult)) {
+  tables = tablesResult.map((row) => (row as { table_name: string }).table_name);
+}
     } catch (tableErr) {
       console.error("Error fetching table list:", tableErr)
     }
@@ -93,8 +93,9 @@ export async function GET() {
 
     for (const query of queries) {
       try {
-        const result = await sql.query(query)
-        const row = result?.rows?.[0]
+        const rows = await sql`SELECT * FROM employees`; 
+const row = rows?.[0];
+
 
         if (!row) continue
 
