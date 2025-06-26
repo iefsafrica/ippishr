@@ -37,9 +37,9 @@ const verifyWithRetries = async (
   for (let i = 0; i < retries; i++) {
     try {
       const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        // method: "POST",
+        // headers: { "Content-Type": "application/json" },
+        // body: JSON.stringify(data),
       });
       const result = await res.json();
 
@@ -86,7 +86,6 @@ const VerificationStep: React.FC<VerificationStepProps> = ({
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setButtonLoading(true);
@@ -97,21 +96,23 @@ const VerificationStep: React.FC<VerificationStepProps> = ({
       return;
     }
 
-    const { success, error } = await verifyNIN(nin);
+    // Skip actual NIN verification
+    // const { success, error } = await verifyNIN(nin);
+    //
+    // if (!success) {
+    //   setErrors((prev) => ({ ...prev, nin: error }));
+    //   setButtonLoading(false);
+    //   return;
+    // }
 
-    if (!success) {
-      setErrors((prev) => ({ ...prev, nin: error }));
-      setButtonLoading(false);
-      return;
-    }
-
+    // Simulate successful verification
     setNinVerified(true);
     setBvnVerified(true);
     setShowModal(true);
     onSubmit({ bvn, nin });
     setButtonLoading(false);
   };
-
+  
   return (
     <div className="space-y-8">
       <h2 className="text-2xl font-bold text-green-700 mb-2">

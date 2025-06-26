@@ -56,6 +56,7 @@ const LoadingIcon = () => {
 };
 
 const formSchema = z.object({
+  title: z.enum(["mr", "mrs", "miss", "dr", "prof", "chief"], { message: "Please select a title" }),
   surname: z.string().min(2, { message: "Surname too short" }),
   firstname: z.string().min(2, { message: "First name too short" }),
   othername: z.string().min(2, { message: "Other names too short" }),
@@ -66,10 +67,42 @@ const formSchema = z.object({
   email: z.string().min(6, { message: "Invalid email address" }),
   dob: z.string().min(10, { message: "Date of birth is required" }),
   sex: z.enum(["male", "female"], { message: "Please select a gender" }),
+  maritalStatus: z.enum(["single", "married", "divorced", "widowed"], { message: "Please select a marital status" }),
+  stateorigin: z.string().min(1, { message: "Please select a state of origin" }),
+  lga: z.string().min(1, { message: "Please select an LGA" }),
+  stateres: z.string().min(1, { message: "Please select a state of residence" }),
   address: z
     .string()
     .max(300, { message: "Address must not be 300 characters or more" }),
 });
+
+interface PersonalInfoStepProps {
+  formData: {
+    title?: string;
+    surname?: string;
+    firstName?: string;
+    otherNames?: string;
+    phoneNumber?: string;
+    email?: string;
+    dateOfBirth?: string;
+    sex?: string;
+    maritalStatus?: string;
+    stateOfOrigin?: string;
+    lga?: string;
+    stateOfResidence?: string;
+    addressStateOfResidence?: string;
+    nextOfKinName?: string;
+    nextOfKinRelationship?: string;
+    nextOfKinPhoneNumber?: string;
+    nextOfKinAddress?: string;
+    [key: string]: any;
+  };
+  updateFormData: (data: any) => void;
+  validateStep: () => boolean;
+  handlePersonalInfoSubmit: (data: any) => void;
+  loading: boolean;
+  stepThreeHandle: () => void;
+}
 
 export default function ProfileForm({
   formData,
@@ -78,7 +111,7 @@ export default function ProfileForm({
   handlePersonalInfoSubmit,
   loading,
   stepThreeHandle,
-}: `PersonalInfoStepProps`) {
+}: PersonalInfoStepProps) {
   const [formState, setFormState] = useState({
     title: formData.title || "Mr",
     surname: formData.surname || "Doe",
@@ -104,6 +137,7 @@ export default function ProfileForm({
     register,
     handleSubmit,
     control,
+    setValue,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(formSchema),
@@ -171,7 +205,7 @@ export default function ProfileForm({
           <div className="w-full ">
             <Label htmlFor="title">Title*</Label>
             <Select
-              onValueChange={(value) => setValue("title", value)}
+              onValueChange={(value: "mr" | "mrs" | "miss" | "dr" | "prof" | "chief") => setValue("title", value)}
               defaultValue=""
             >
               <SelectTrigger>
@@ -280,7 +314,7 @@ export default function ProfileForm({
           <div className="w-full ">
             <Label htmlFor="maritalStatus">Marital Status*</Label>
             <Select
-              onValueChange={(value) => setValue("maritalStatus", value)}
+              onValueChange={(value: "single" | "married" | "divorced" | "widowed") => setValue("maritalStatus", value)}
               defaultValue=""
             >
               <SelectTrigger>

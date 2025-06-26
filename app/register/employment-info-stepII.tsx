@@ -18,18 +18,19 @@ interface EmploymentInfoStepProps {
   formData: any;
   updateFormData: (data: any) => void;
   validateStep: (step: number, isValid: boolean) => void;
-  handleEmploymentInfoSubmit: () => void; // or with params if needed
+  handleEmploymentInfoSubmit: (data: any) => void;
+  loading: boolean;
+  stepFourHandle: () => void;
 }
 
-export default function EmploymentInfoStep(
-  {
-    formData,
-    updateFormData,
-    validateStep,
-    handleEmploymentInfoSubmit,
-  }: `EmploymentInfoStepProps`,
-  
-) {
+export default function EmploymentInfoStep({
+  formData,
+  updateFormData,
+  validateStep,
+  handleEmploymentInfoSubmit,
+  loading,
+  stepFourHandle,
+}: EmploymentInfoStepProps) {
   const [formState, setFormState] = useState({
     employmentIdNo: formData.employmentIdNo || "",
     serviceNo: formData.serviceNo || "",
@@ -53,7 +54,7 @@ export default function EmploymentInfoStep(
     certifications: formData.certifications || "",
   });
 
-  const [errors, setErrors] = useState({});
+  const [errors, setErrors] = useState<{ [key: string]: string }>({});
 
   const handleChange = (field: string, value: string) => {
     const updatedForm = { ...formState, [field]: value };
@@ -88,16 +89,25 @@ export default function EmploymentInfoStep(
       if (!formState[field]) {
         newErrors[field] = "This field is required.";
       }
-      
-      
     });
 
     setErrors(newErrors);
-    // 3, Object.keys(newErrors).length === 0;
-  }, [formState]);
+    // validateStep(3, Object.keys(newErrors).length === 0);
+  }, [formState, validateStep]);
+
+  const handleLocalSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    // if (Object.keys(errors).length === 0) {
+      // handleEmploymentInfoSubmit(formState);
+    // } else {
+    //   window.scrollTo(0, 0);
+    // }
+    stepFourHandle();
+
+  };
 
   return (
-    <div className="space-y-8">
+    <form className="space-y-8" onSubmit={handleLocalSubmit}>
       <div>
         <h2 className="text-2xl font-bold text-green-700 mb-6">
           Step 3: Employment Information
@@ -579,10 +589,7 @@ export default function EmploymentInfoStep(
           </div>
         </CardContent>
       </Card>
-
-      <Button type="submit">
-        Submit
-      </Button>
-    </div>
-  )
+      <Button type="submit">Submit</Button>
+    </form>
+  );
 }

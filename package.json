@@ -58,7 +58,7 @@
     "@vercel/postgres": "latest",
     "@xata.io/client": "latest",
     "autoprefixer": "^10.4.20",
-    "axios": "^1.9.0",
+    "axios": "^1.10.0",
     "bcrypt-ts": "latest",
     "bcryptjs": "latest",
     "better-sqlite3": "latest",
