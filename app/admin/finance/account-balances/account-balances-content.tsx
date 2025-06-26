@@ -1,12 +1,16 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import axios from "axios"
+import { toast } from "sonner"
+
 import { FinanceCard } from "../components/finance-card"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+
 import {
   Wallet,
   TrendingUp,
@@ -20,145 +24,53 @@ import {
   PieChart,
   LineChart,
 } from "lucide-react"
+
 import { format, subDays } from "date-fns"
 
-// Mock data for account balances
-const mockAccountBalances = [
-  {
-    id: "1",
-    accountName: "Main Operating Account",
-    accountNumber: "1234567890",
-    bankName: "First National Bank",
-    currentBalance: 125000.75,
-    previousBalance: 120000.5,
-    change: 5000.25,
-    changePercentage: 4.17,
-    currency: "NGN",
-    lastUpdated: "2023-05-10T14:30:00",
-  },
-  {
-    id: "2",
-    accountName: "Payroll Account",
-    accountNumber: "9876543210",
-    bankName: "Zenith Bank",
-    currentBalance: 85000.25,
-    previousBalance: 95000.0,
-    change: -9999.75,
-    changePercentage: -10.53,
-    currency: "NGN",
-    lastUpdated: "2023-05-12T10:15:00",
-  },
-  {
-    id: "3",
-    accountName: "Tax Reserve",
-    accountNumber: "5678901234",
-    bankName: "Guaranty Trust Bank",
-    currentBalance: 45000.0,
-    previousBalance: 45000.0,
-    change: 0,
-    changePercentage: 0,
-    currency: "NGN",
-    lastUpdated: "2023-05-11T16:45:00",
-  },
-  {
-    id: "4",
-    accountName: "Capital Expenditure",
-    accountNumber: "2468013579",
-    bankName: "Access Bank",
-    currentBalance: 250000.5,
-    previousBalance: 200000.0,
-    change: 50000.5,
-    changePercentage: 25.0,
-    currency: "NGN",
-    lastUpdated: "2023-05-09T11:20:00",
-  },
-  {
-    id: "5",
-    accountName: "Emergency Fund",
-    accountNumber: "1357924680",
-    bankName: "United Bank for Africa",
-    currentBalance: 100000.0,
-    previousBalance: 100000.0,
-    change: 0,
-    changePercentage: 0,
-    currency: "NGN",
-    lastUpdated: "2023-05-08T09:30:00",
-  },
-  {
-    id: "6",
-    accountName: "Foreign Currency Account",
-    accountNumber: "8642097531",
-    bankName: "Standard Chartered",
-    currentBalance: 50000.0,
-    previousBalance: 45000.0,
-    change: 5000.0,
-    changePercentage: 11.11,
-    currency: "USD",
-    lastUpdated: "2023-05-07T15:10:00",
-  },
-]
-
-// Mock data for balance history
-const generateBalanceHistory = (days: number) => {
-  const history = []
-  const today = new Date()
-
-  for (let i = days; i >= 0; i--) {
-    const date = subDays(today, i)
-    const totalBalance = 600000 + Math.sin(i / 5) * 50000 + (Math.random() * 10000 - 5000)
-
-    history.push({
-      date: format(date, "yyyy-MM-dd"),
-      formattedDate: format(date, "MMM d"),
-      totalBalance: totalBalance,
-    })
-  }
-
-  return history
-}
-
-const balanceHistory30Days = generateBalanceHistory(30)
-
 export function AccountBalancesContent() {
+  const [balances, setBalances] = useState<any[]>([])
   const [timeRange, setTimeRange] = useState("30days")
   const [chartType, setChartType] = useState("line")
 
-  // Calculate summary statistics
-  const totalCurrentBalance = mockAccountBalances.reduce((sum, account) => {
-    if (account.currency === "NGN") {
-      return sum + account.currentBalance
+  useEffect(() => {
+    const fetchBalances = async () => {
+      try {
+        const response = await axios.get("/api/accounts/balance")
+        setBalances(response.data)
+      } catch (error) {
+        console.error("Error fetching balances", error)
+        toast.error("Failed to load account balances")
+      }
     }
-    // Convert USD to NGN (example exchange rate)
-    return sum + account.currentBalance * 1500
+
+    fetchBalances()
+  }, [])
+
+  const totalCurrentBalance = balances.reduce((sum, account) => {
+    return sum + (account.currency === "NGN" ? account.currentBalance : account.currentBalance * 1500)
   }, 0)
 
-  const totalPreviousBalance = mockAccountBalances.reduce((sum, account) => {
-    if (account.currency === "NGN") {
-      return sum + account.previousBalance
-    }
-    // Convert USD to NGN (example exchange rate)
-    return sum + account.previousBalance * 1500
+  const totalPreviousBalance = balances.reduce((sum, account) => {
+    return sum + (account.currency === "NGN" ? account.previousBalance : account.previousBalance * 1500)
   }, 0)
 
   const totalChange = totalCurrentBalance - totalPreviousBalance
   const totalChangePercentage = (totalChange / totalPreviousBalance) * 100
 
-  const positiveChangeAccounts = mockAccountBalances.filter((account) => account.change > 0).length
-  const negativeChangeAccounts = mockAccountBalances.filter((account) => account.change < 0).length
-  const noChangeAccounts = mockAccountBalances.filter((account) => account.change === 0).length
+  const positiveChangeAccounts = balances.filter((account) => account.change > 0).length
+  const negativeChangeAccounts = balances.filter((account) => account.change < 0).length
 
   const handleExportPDF = () => {
     console.log("Exporting to PDF")
-    // Implement PDF export logic
+    // Implement export logic
   }
 
   const handleExportCSV = () => {
     console.log("Exporting to CSV")
-    // Implement CSV export logic
+    // Implement export logic
   }
 
   const handlePrint = () => {
-    console.log("Printing")
     window.print()
   }
 
@@ -236,14 +148,14 @@ export function AccountBalancesContent() {
           title="Accounts with Increase"
           value={positiveChangeAccounts}
           icon={<TrendingUp className="h-4 w-4 text-green-500" />}
-          description={`${positiveChangeAccounts} of ${mockAccountBalances.length} accounts`}
+          description={`${positiveChangeAccounts} of ${balances.length} accounts`}
           className="bg-white"
         />
         <FinanceCard
           title="Accounts with Decrease"
           value={negativeChangeAccounts}
           icon={<TrendingDown className="h-4 w-4 text-red-500" />}
-          description={`${negativeChangeAccounts} of ${mockAccountBalances.length} accounts`}
+          description={`${negativeChangeAccounts} of ${balances.length} accounts`}
           className="bg-white"
         />
       </div>
@@ -283,11 +195,10 @@ export function AccountBalancesContent() {
         </CardHeader>
         <CardContent>
           <div className="h-[300px] w-full">
-            {/* Chart would be rendered here */}
             <div className="flex items-center justify-center h-full border border-dashed border-gray-200 rounded-lg">
               <div className="text-center">
                 <p className="text-sm text-gray-500">
-                  {chartType === "line" ? "Line" : chartType === "bar" ? "Bar" : "Pie"} chart showing balance trend over{" "}
+                  {chartType.charAt(0).toUpperCase() + chartType.slice(1)} chart showing balance trend over{" "}
                   {getTimeRangeLabel().toLowerCase()}
                 </p>
                 <p className="text-xs text-gray-400 mt-1">Chart visualization would be rendered here</p>
@@ -315,26 +226,28 @@ export function AccountBalancesContent() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {mockAccountBalances.map((account) => (
+              {balances.map((account) => (
                 <TableRow key={account.id}>
                   <TableCell className="font-medium">{account.accountName}</TableCell>
                   <TableCell>{account.bankName}</TableCell>
                   <TableCell className="text-right">
-                    {new Intl.NumberFormat("en-US", {
-                      style: "currency",
-                      currency: account.currency,
-                    }).format(account.currentBalance)}
+                    {new Intl.NumberFormat("en-US", { style: "currency", currency: account.currency }).format(
+                      account.currentBalance
+                    )}
                   </TableCell>
                   <TableCell className="text-right">
-                    {new Intl.NumberFormat("en-US", {
-                      style: "currency",
-                      currency: account.currency,
-                    }).format(account.previousBalance)}
+                    {new Intl.NumberFormat("en-US", { style: "currency", currency: account.currency }).format(
+                      account.previousBalance
+                    )}
                   </TableCell>
                   <TableCell className="text-right">
                     <span
                       className={
-                        account.change > 0 ? "text-green-600" : account.change < 0 ? "text-red-600" : "text-gray-600"
+                        account.change > 0
+                          ? "text-green-600"
+                          : account.change < 0
+                          ? "text-red-600"
+                          : "text-gray-600"
                       }
                     >
                       {new Intl.NumberFormat("en-US", {
@@ -350,58 +263,18 @@ export function AccountBalancesContent() {
                         account.changePercentage > 0
                           ? "text-green-600"
                           : account.changePercentage < 0
-                            ? "text-red-600"
-                            : "text-gray-600"
+                          ? "text-red-600"
+                          : "text-gray-600"
                       }
                     >
-                      {account.changePercentage > 0 ? "+" : ""}
                       {account.changePercentage.toFixed(2)}%
                     </span>
                   </TableCell>
-                  <TableCell className="text-right">{format(new Date(account.lastUpdated), "MMM d, yyyy")}</TableCell>
+                  <TableCell className="text-right">
+                    {format(new Date(account.lastUpdated), "MMM d, yyyy")}
+                  </TableCell>
                 </TableRow>
               ))}
-              <TableRow className="font-medium bg-gray-50">
-                <TableCell colSpan={2}>Total</TableCell>
-                <TableCell className="text-right">
-                  {new Intl.NumberFormat("en-US", {
-                    style: "currency",
-                    currency: "NGN",
-                  }).format(totalCurrentBalance)}
-                </TableCell>
-                <TableCell className="text-right">
-                  {new Intl.NumberFormat("en-US", {
-                    style: "currency",
-                    currency: "NGN",
-                  }).format(totalPreviousBalance)}
-                </TableCell>
-                <TableCell className="text-right">
-                  <span
-                    className={totalChange > 0 ? "text-green-600" : totalChange < 0 ? "text-red-600" : "text-gray-600"}
-                  >
-                    {new Intl.NumberFormat("en-US", {
-                      style: "currency",
-                      currency: "NGN",
-                      signDisplay: "always",
-                    }).format(totalChange)}
-                  </span>
-                </TableCell>
-                <TableCell className="text-right">
-                  <span
-                    className={
-                      totalChangePercentage > 0
-                        ? "text-green-600"
-                        : totalChangePercentage < 0
-                          ? "text-red-600"
-                          : "text-gray-600"
-                    }
-                  >
-                    {totalChangePercentage > 0 ? "+" : ""}
-                    {totalChangePercentage.toFixed(2)}%
-                  </span>
-                </TableCell>
-                <TableCell></TableCell>
-              </TableRow>
             </TableBody>
           </Table>
         </CardContent>

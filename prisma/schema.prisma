@@ -8,18 +8,6 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model accounts {
-  id             Int       @id @default(autoincrement())
-  account_name   String    @db.VarChar(255)
-  account_number String    @unique @db.VarChar(50)
-  bank           String    @db.VarChar(100)
-  type           String    @db.VarChar(50)
-  balance        Decimal?  @default(0.00) @db.Decimal(15, 2)
-  status         String?   @default("active") @db.VarChar(50)
-  updated_at     DateTime? @default(now()) @db.Timestamp(6)
-  created_at     DateTime? @default(now()) @db.Timestamp(6)
-}
-
 model admin_permissions {
   id         Int      @id @default(autoincrement())
   role       String   @db.VarChar(20)
@@ -238,12 +226,18 @@ model verification_data {
 }
 model Account {
   id             String   @id @default(uuid())
-  account_name   String
-  account_number String   @unique
-  bank           String
-  type           String
+  accountName    String
+  accountNumber  String
+  bankName       String
+  accountType    String
+  currency       String
   balance        Float
+  previousBalance Float?
+  openingDate    DateTime
   status         String
+  branchCode     String?
+  swiftCode      String?
+  description    String?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 }
