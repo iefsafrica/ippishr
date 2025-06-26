@@ -27,7 +27,7 @@ export async function verifyNIN(nin: string): Promise<{
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "x-api-key": apiKey,
+        "x-secret-key": apiKey,
       },
       body: JSON.stringify({ nin }),
     });
