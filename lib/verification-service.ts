@@ -22,7 +22,7 @@ export async function verifyNIN(nin: string): Promise<{
         data: null,
       };
     }
-
+    
     const response = await fetch(url, {
       method: "POST",
       headers: {
