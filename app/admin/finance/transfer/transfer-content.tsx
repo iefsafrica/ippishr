@@ -98,6 +98,51 @@ export function TransferContent() {
       paymentMode: "Bank Transfer",
       reference: "EXP-2023-008",
     },
+    {
+      id: 9,
+      date: "2023-05-17",
+      fromAccount: "Corporate Account",
+      toAccount: "Insurance Premiums",
+      amount: "₦210,000.00",
+      paymentMode: "Bank Transfer",
+      reference: "EXP-2023-008",
+    },
+    {
+      id: 10,
+      date: "2023-05-17",
+      fromAccount: "Corporate Account",
+      toAccount: "Insurance Premiums",
+      amount: "₦210,000.00",
+      paymentMode: "Bank Transfer",
+      reference: "EXP-2023-008",
+    },
+    {
+      id: 11,
+      date: "2023-05-17",
+      fromAccount: "Corporate Account",
+      toAccount: "Insurance Premiums",
+      amount: "₦210,000.00",
+      paymentMode: "Bank Transfer",
+      reference: "EXP-2023-008",
+    },
+    {
+      id: 12,
+      date: "2023-05-17",
+      fromAccount: "Corporate Account",
+      toAccount: "Insurance Premiums",
+      amount: "₦210,000.00",
+      paymentMode: "Bank Transfer",
+      reference: "EXP-2023-008",
+    },
+    {
+      id: 13,
+      date: "2023-05-17",
+      fromAccount: "Corporate Account",
+      toAccount: "Insurance Premiums",
+      amount: "₦210,000.00",
+      paymentMode: "Bank Transfer",
+      reference: "EXP-2023-008",
+    },
   ];
   
 
@@ -224,7 +269,7 @@ export function TransferContent() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {transactions.map((expense) => (
+                {currentRows.map((expense) => (
                   <TableRow
                     key={expense.id}
                     className="hover:bg-green-50 cursor-pointer"
@@ -233,7 +278,7 @@ export function TransferContent() {
                     <TableCell>{expense.fromAccount}</TableCell>
                     <TableCell>{expense.toAccount}</TableCell>
                     <TableCell>{expense.amount}</TableCell>
-                    <TableCell>{expense.paymentMode}</TableCell>                    
+                    <TableCell>{expense.paymentMode}</TableCell>
                     <TableCell className="font-medium">
                       {expense.reference}
                     </TableCell>
@@ -244,75 +289,73 @@ export function TransferContent() {
           </div>
 
           <div className="flex items-center justify-between mt-4">
-                     <div className="text-sm text-gray-500">
-                       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-4">
-                         {/* Item range + per-page selector */}
-                         <div className="flex items-center gap-2">
-                           <p className="text-sm text-gray-500">
-                             Showing {indexOfFirstItem + 1}-
-                             {Math.min(indexOfLastItem, currentRows.length)} of{" "}
-                             {currentRows.length} transafers
-                           </p>
-         
-                           <Select
-                             value={itemsPerPage.toString()}
-                             onValueChange={(value) => {
-                               setItemsPerPage(Number(value));
-                               setCurrentPage(1); // Reset to page 1 when itemsPerPage changes
-                             }}
-                           >
-                             <SelectTrigger className="h-8 w-[110px]">
-                               <SelectValue placeholder="Items per page" />
-                             </SelectTrigger>
-                             <SelectContent>
-                               <SelectItem value="10">10 per page</SelectItem>
-                               <SelectItem value="20">20 per page</SelectItem>
-                               <SelectItem value="50">50 per page</SelectItem>
-                               <SelectItem value="100">100 per page</SelectItem>
-                             </SelectContent>
-                           </Select>
-                         </div>
-         
-                         
-                       </div>
-                     </div>
-         
-                     <div className="flex items-center space-x-2">
-                       <Button
-                         variant="outline"
-                         size="sm"
-                         onClick={handlePrev}
-                         disabled={currentPage === 1}
-                       >
-                         Previous
-                       </Button>
-         
-                       {/* Dynamically render page numbers */}
-                       {Array.from({ length: totalPages }, (_, index) => {
-                         const page = index + 1;
-                         return (
-                           <Button
-                             key={page}
-                             variant="outline"
-                             size="sm"
-                             className={page === currentPage ? "bg-green-300" : ""}
-                             onClick={() => setCurrentPage(page)}
-                           >
-                             {page}
-                           </Button>
-                         );
-                       })}
-         
-                       <Button
-                         variant="outline"
-                         size="sm"
-                         onClick={handleNext}
-                         disabled={currentPage === totalPages}
-                       >
-                         Next
-                       </Button>
-                     </div>
-                   </div>
+            <div className="text-sm text-gray-500">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-4">
+                {/* Item range + per-page selector */}
+                <div className="flex items-center gap-2">
+                  <p className="text-sm text-gray-500">
+                    Showing {indexOfFirstItem + 1}-
+                    {Math.min(indexOfLastItem, currentRows.length)} of{" "}
+                    {currentRows.length} transafers
+                  </p>
+
+                  <Select
+                    value={itemsPerPage.toString()}
+                    onValueChange={(value) => {
+                      setItemsPerPage(Number(value));
+                      setCurrentPage(1); // Reset to page 1 when itemsPerPage changes
+                    }}
+                  >
+                    <SelectTrigger className="h-8 w-[110px]">
+                      <SelectValue placeholder="Items per page" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="10">10 per page</SelectItem>
+                      <SelectItem value="20">20 per page</SelectItem>
+                      <SelectItem value="50">50 per page</SelectItem>
+                      <SelectItem value="100">100 per page</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center space-x-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handlePrev}
+                disabled={currentPage === 1}
+              >
+                Previous
+              </Button>
+
+              {/* Dynamically render page numbers */}
+              {Array.from({ length: totalPages }, (_, index) => {
+                const page = index + 1;
+                return (
+                  <Button
+                    key={page}
+                    variant="outline"
+                    size="sm"
+                    className={page === currentPage ? "bg-green-300" : ""}
+                    onClick={() => setCurrentPage(page)}
+                  >
+                    {page}
+                  </Button>
+                );
+              })}
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleNext}
+                disabled={currentPage === totalPages}
+              >
+                Next
+              </Button>
+            </div>
+          </div>
         </CardContent>
       </Card>
 
