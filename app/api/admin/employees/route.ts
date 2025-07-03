@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server"
 import { neon } from "@neondatabase/serverless"
 
-// Helper function to check if a table exists
 async function tableExists(tableName: string) {
   try {
     const sql = neon(process.env.DATABASE_URL!)
@@ -19,7 +18,6 @@ async function tableExists(tableName: string) {
   }
 }
 
-// Helper function to create the employees table if it doesn't exist
 async function ensureEmployeesTable() {
   try {
     const sql = neon(process.env.DATABASE_URL!)
@@ -47,9 +45,7 @@ async function ensureEmployeesTable() {
     return false
   }
 }
-//
 
- // PATCH /api/employees/[id]/status
 export async function PATCH(request: Request, { params }: { params: { id: string } }) {
   try {
     const id = params.id;
@@ -69,7 +65,6 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   }
 }
 
-// DELETE /api/employees/[id]
 export async function DELETE(request: Request, { params }: { params: { id: string } }) {
   try {
     const id = params.id;
@@ -112,13 +107,14 @@ export async function DELETE(request: Request, { params }: { params: { id: strin
 //   }
 // }
 //-----------------
+
 export async function GET(request: Request) {
   try {
     const sql = neon(process.env.DATABASE_URL!)
     const { searchParams } = new URL(request.url)
 
     const search = searchParams.get("search") || ""
-    const status = searchParams.get("status") || "all"
+    const status = searchParams.get("status") || "active"
     const department = searchParams.get("department") || "all"
     const page = parseInt(searchParams.get("page") || "1")
     const limit = parseInt(searchParams.get("limit") || "10")
@@ -126,14 +122,13 @@ export async function GET(request: Request) {
 
     const conditions: string[] = []
     const params: any[] = []
-  
+
     conditions.push(`status != 'deleted'`)
 
     if (search) {
       conditions.push(`(name ILIKE $${params.length + 1} OR email ILIKE $${params.length + 1} OR id ILIKE $${params.length + 1})`)
       params.push(`%${search}%`)
     }
-
 
     if (status !== "all") {
       conditions.push(`status = $${params.length + 1}`)
@@ -164,7 +159,7 @@ export async function GET(request: Request) {
       FROM employees
       ${whereClause}
     `
-    const countParams = params.slice(0, -2) // exclude LIMIT & OFFSET
+    const countParams = params.slice(0, -2)
 const countResult = await sql.query(countQuery, countParams)
 const total = countResult[0]?.total || 0
 
@@ -195,7 +190,7 @@ const total = countResult[0]?.total || 0
 
 export async function POST(request: Request) {
   try {
-    // Ensure the employees table exists
+    
     const tableReady = await ensureEmployeesTable()
     if (!tableReady) {
       return NextResponse.json(
@@ -262,7 +257,6 @@ export async function POST(request: Request) {
       `
     }
   
-
     // Add to history
     await sql`
       INSERT INTO registration_history (

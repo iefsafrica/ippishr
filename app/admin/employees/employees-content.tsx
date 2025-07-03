@@ -76,18 +76,12 @@ export default function EmployeesContent() {
   const [itemsPerPage, setItemsPerPage] = useState(50); // default to 50
 
   const [showAddDialog, setShowAddDialog] = useState(false);
-  const [newEmployee, setNewEmployee] = useState<{
-    name: string;
-    email: string;
-    department: string;
-    position: string;
-    status: "active" | "inactive" | "pending";
-  }>({
+  const [newEmployee, setNewEmployee] = useState({
     name: "",
     email: "",
     department: "Finance",
     position: "",
-    status: "active",
+    status: "active" as const,
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [advancedSearchParams, setAdvancedSearchParams] = useState<
@@ -126,7 +120,7 @@ export default function EmployeesContent() {
       toast({
         title: "Error",
         description: "Failed to load employees. Please try again.",
-        variant: "destructive",
+        variant: "destructive", 
       });
     } finally {
       setLoading(false);
