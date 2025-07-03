@@ -58,6 +58,15 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
   const { toast } = useToast()
   const router = useRouter()
 
+  const [newEmployee, setNewEmployee] = useState({
+    firstname: "",
+    surname: "",
+    email: "",
+    department: "",
+    position: "",
+    status: "pending_approval",
+  })
+
   // Function to get status badge
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -157,14 +166,12 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
 
   // Handle view details
   const handleViewDetails = (employee: PendingEmployee) => {
-    // For now, just show a toast with employee details
+    
     toast({
       title: "Employee Details",
       description: `Viewing details for ${employee.firstname} ${employee.surname}`,
     })
 
-    // In a real app, you would navigate to a details page
-    // router.push(`/admin/pending/${employee.id}`)
   }
 
   // Handle process button click
@@ -303,67 +310,43 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
               </CardContent>
             </Card>
           ) : (
-            <div className="grid gap-4">
-              {pendingEmployees.map((employee) => (
-                <Card key={employee.id}>
-                  <CardHeader className="pb-2">
-                    <div className="flex justify-between">
-                      <div>
-                        <CardTitle>
-                          {employee.surname || "Unknown"}, {employee.firstname || "Unknown"}
-                        </CardTitle>
-                        <CardDescription>{employee.email || "No email"}</CardDescription>
-                      </div>
-                      <div className="flex flex-col items-end gap-1">
-                        {getStatusBadge(employee.status || "unknown")}
-                        {employee.source && getSourceBadge(employee.source)}
-                      </div>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="pb-2">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                      <div>
-                        <span className="font-medium">Registration ID:</span>{" "}
-                        {employee.registrationId || employee.id || "Unknown"}
-                      </div>
-                      {employee.department && (
-                        <div>
-                          <span className="font-medium">Department:</span> {employee.department}
-                        </div>
-                      )}
-                      {employee.position && (
-                        <div>
-                          <span className="font-medium">Position:</span> {employee.position}
-                        </div>
-                      )}
-                      <div>
-                        <span className="font-medium">Submission Date:</span> {formatDate(employee.submissionDate)}
-                      </div>
-                      {employee.createdAt && (
-                        <div>
-                          <span className="font-medium">Created At:</span> {formatDate(employee.createdAt)}
-                        </div>
-                      )}
-                    </div>
-                    {employee.missingFields && employee.missingFields.length > 0 && (
-                      <div className="mt-2 text-sm">
-                        <span className="font-medium">Missing Fields:</span> {employee.missingFields.join(", ")}
-                      </div>
-                    )}
-                  </CardContent>
-                  <CardFooter>
-                    <div className="flex justify-end gap-2 w-full">
-                      <Button variant="outline" size="sm" onClick={() => handleViewDetails(employee)}>
-                        <Eye className="mr-2 h-4 w-4" />
-                        View Details
-                      </Button>
-                      <Button variant="default" size="sm" onClick={() => handleProcess(employee)}>
-                        Process
-                      </Button>
-                    </div>
-                  </CardFooter>
-                </Card>
-              ))}
+            <div className="overflow-x-auto">
+              <table className="min-w-full border rounded">
+                <thead>
+                  <tr className="bg-gray-100">
+                    <th className="py-2 px-4 text-left">Name</th>
+                    <th className="py-2 px-4 text-left">Email</th>
+                    <th className="py-2 px-4 text-left">Department</th>
+                    <th className="py-2 px-4 text-left">Position</th>
+                    <th className="py-2 px-4 text-left">Status</th>
+                    <th className="py-2 px-4 text-left">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pendingEmployees
+  .filter(emp =>
+    emp.status !== "active" && emp.status !== "approved"
+  )
+  .map((emp) => (
+    <tr key={emp.id} className="border-b">
+      <td className="py-2 px-4">{emp.firstname} {emp.surname}</td>
+      <td className="py-2 px-4">{emp.email}</td>
+      <td className="py-2 px-4">{emp.department || "-"}</td>
+      <td className="py-2 px-4">{emp.position || "-"}</td>
+      <td className="py-2 px-4">{getStatusBadge(emp.status)}</td>
+      <td className="py-2 px-4">
+        <Button
+          className="bg-green-700 hover:bg-green-800 text-white"
+          size="sm"
+          onClick={() => handleProcess(emp)}
+        >
+          Approve
+        </Button>
+      </td>
+    </tr>
+  ))}
+                </tbody>
+              </table>
             </div>
           )}
 
