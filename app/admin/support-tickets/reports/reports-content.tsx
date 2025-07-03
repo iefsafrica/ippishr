@@ -8,7 +8,7 @@ import { ExportButtons } from "../components/export-buttons"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { BarChart, LineChart, PieChart, DonutChart } from "@tremor/react"
+import { BarChart, LineChart, DonutChart } from "@tremor/react"
 import { Clock, BarChart2, Activity, ThumbsUp } from "lucide-react"
 
 // Mock data for reports
@@ -278,13 +278,12 @@ export default function ReportsContent() {
                 <CardDescription>Breakdown of tickets by department</CardDescription>
               </CardHeader>
               <CardContent>
-                <PieChart
+                <LineChart
                   data={categoryDistributionData}
-                  category="value"
+                  categories={["value"]}
                   index="name"
                   colors={["blue", "cyan", "indigo", "violet", "purple"]}
-                  showLabel={true}
-                  showAnimation={true}
+                  showLegend={false}
                   valueFormatter={(value) => `${value}%`}
                 />
               </CardContent>

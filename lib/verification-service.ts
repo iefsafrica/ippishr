@@ -58,3 +58,17 @@ export async function verifyNIN(nin: string): Promise<{
     };
   }
 }
+
+
+export async function verifyBVN(bvn: string): Promise<{
+  verified: boolean;
+  message: string;
+  data: any | null;
+}> {
+  // Implement BVN verification logic here
+  return {
+    verified: false,
+    message: "BVN verification not implemented.",
+    data: null,
+  };
+}

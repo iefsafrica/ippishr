@@ -311,7 +311,9 @@ export function NewPaymentContent() {
                 },
               ]}
             />
+          <span>Process now</span>
           </div>
+
         </DialogContent>
       </Dialog>
     </div>

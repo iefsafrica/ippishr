@@ -5,8 +5,9 @@ import { useRouter } from "next/navigation";
 import { StepIndicator } from "./step-indicator";
 import VerificationStep from "./verification-step";
 import PersonalInfoStepII from "./personal-info-step";
-import { EmploymentInfoStep } from "./employment-info-stepII";
-import { DocumentUploadStep } from "./document-upload-step";
+import EmploymentInfoStep from "@/app/register/employment-info-stepII";
+// import { FileUploader } from "./file-uploader";
+import  DocumentUploadStep  from "./document-upload-step";
 import { PreviewStep } from "./preview-step";
 
 export default function RegisterForm() {
@@ -230,6 +231,8 @@ export default function RegisterForm() {
     }
   };
 
+  // console.log("Uploader:", FileUploader);
+
   const handleDocumentUploadSubmit = async (documentData: any) => {
     try {
       setLoading(true);
@@ -341,9 +344,54 @@ export default function RegisterForm() {
     setCurrentStep(3); // Instead of assigning the component
   };
 
+  const fileToBase64 = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  };
+
+  // Update formData and localStorage when a file is selected
+  const handleDocumentFileSelect = async (fieldName: string, file: File) => {
+    const base64 = await fileToBase64(file);
+    setFormData((prev) => ({
+      ...prev,
+      [fieldName]: base64,
+    }));
+    localStorage.setItem(`registration_${fieldName}`, base64);
+  };
+
+  // Load files from localStorage on mount (optional)
+  useEffect(() => {
+    const fields = [
+      "appointmentLetter",
+      "educationalCertificates",
+      "promotionLetter",
+      "otherDocuments",
+      "profileImage",
+      "signature",
+    ];
+    fields.forEach((field) => {
+      const base64 = localStorage.getItem(`registration_${field}`);
+      if (base64) {
+        setFormData((prev) => ({
+          ...prev,
+          [field]: base64,
+        }));
+      }
+    });
+  }, []);
+
+  // Document upload step: just show a success and move to next step
+  const handleDocsUploadSubmit = async (documentData: any) => {
+    setSuccess("Files saved to local storage only. No upload to server.");
+    setCurrentStep(5);
+  };
+
   const stepFourHandle = () => {
     setCurrentStep(4); // Instead of assigning the component
-    alert(currentStep)
   };
 
   const renderStep = () => {
@@ -377,11 +425,30 @@ export default function RegisterForm() {
           />
         );
       case 4:
+        function updateFormData(arg0: { profileImage: File }): void {
+          // throw new Error("Function not implemented.");
+          alert("image not added")
+        }
+
         return (
+          // <DocumentUploadStep
+          //   formData={formData}
+          //   onSubmit={handleDocumentUploadSubmit}
+          //   loading={loading}
+          // />
           <DocumentUploadStep
             formData={formData}
-            onSubmit={handleDocumentUploadSubmit}
-            loading={loading}
+            updateFormData={(data: any) => {
+              // This function will be called with { fieldName: base64 }
+              const fieldName = Object.keys(data)[0];
+              const value = data[fieldName];
+              setFormData((prev) => ({
+                ...prev,
+                [fieldName]: value,
+              }));
+              localStorage.setItem(`registration_${fieldName}`, value);
+            }}
+            validateStep={() => true}
           />
         );
       case 5:
