@@ -67,20 +67,12 @@ export default function EmployeesContent({ employees: initialEmployees }: { empl
   const [itemsPerPage, setItemsPerPage] = useState(50);
 
   const [showAddDialog, setShowAddDialog] = useState(false);
-  type NewEmployee = {
-    name: string;
-    email: string;
-    department: string;
-    position: string;
-    status: "active" | "inactive" | "pending";
-  };
-
-  const [newEmployee, setNewEmployee] = useState<NewEmployee>({
+  const [newEmployee, setNewEmployee] = useState({
     name: "",
     email: "",
     department: "Finance",
     position: "",
-    status: "active",
+    status: "active" as const,
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [advancedSearchParams, setAdvancedSearchParams] = useState<
