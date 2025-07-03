@@ -1,6 +1,5 @@
 "use client"
 
-import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Trash2 } from "lucide-react"
 import { useToast } from "@/components/ui/use-toast"
@@ -15,8 +14,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { useRouter } from "next/navigation"
+import { useState } from "react"
 
-export function ClearPendingEmployeesButton() {
+export function ClearPendingEmployeesButton({ onSuccess }: { onSuccess?: () => void }) {
   const [isOpen, setIsOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const { toast } = useToast()
@@ -46,6 +46,8 @@ export function ClearPendingEmployeesButton() {
 
         // Refresh the page to show the cleared data
         router.refresh()
+
+        if (onSuccess) onSuccess()
       } else {
         throw new Error(data.error || "Failed to clear data")
       }

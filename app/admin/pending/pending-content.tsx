@@ -254,10 +254,10 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <h1 className="text-2xl font-bold tracking-tight">Pending Employees</h1>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={onRefresh}>
-            <RefreshCw className="mr-2 h-4 w-4" />
-            Refresh
-          </Button>
+          <Button onClick={onRefresh} variant="outline" size="sm">
+  <RefreshCw className="mr-2 h-4 w-4" />
+  Refresh
+</Button>
           <ClearPendingEmployeesButton onSuccess={onRefresh} />
         </div>
       </div>
