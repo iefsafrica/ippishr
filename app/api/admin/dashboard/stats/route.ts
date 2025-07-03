@@ -32,7 +32,7 @@ export async function GET() {
         message: "Error fetching table list",
       }, { status: 500 })
     }
-
+    
     // Initialize stats
     const stats = {
       totalEmployees: 0,
