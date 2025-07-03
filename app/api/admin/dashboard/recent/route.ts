@@ -10,7 +10,7 @@ export async function GET(request: Request) {
 
     const sql = neon(process.env.DATABASE_URL!)
 
-    let data = []
+    let data: any[] = []
 
     // Check if tables exist before querying
     const tablesExist = await checkTablesExist(sql)
@@ -32,10 +32,10 @@ export async function GET(request: Request) {
           LIMIT $1
         `
         const result = await sql.query(query, [limit])
-        data = result.rows.map((row) => ({
-          ...row,
-          date: format(new Date(row.date), "MMM d, yyyy"),
-        }))
+data = result.map((row: any) => ({
+  ...row,
+  date: format(new Date(row.date), "MMM d, yyyy"),
+}))
       } else if (type === "pending") {
         // Get pending employees from pending_employees table
         const query = `
@@ -51,11 +51,11 @@ export async function GET(request: Request) {
           ORDER BY created_at DESC
           LIMIT $1
         `
-        const result = await sql.query(query, [limit])
-        data = result.rows.map((row) => ({
-          ...row,
-          date: format(new Date(row.date), "MMM d, yyyy"),
-        }))
+       const result = await sql.query(query, [limit])
+data = result.map((row: any) => ({
+  ...row,
+  date: format(new Date(row.date), "MMM d, yyyy"),
+}))
       }
     }
 
@@ -92,7 +92,6 @@ async function checkTablesExist(sql: any) {
 
     const result = await sql.query(query)
 
-    // Check if result and result.rows exist before accessing length
     if (!result || !result.rows) {
       console.warn("Unexpected query result format:", result)
       return false

@@ -179,23 +179,28 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
 
     setIsProcessing(true)
     try {
-      // In a real app, you would call your API
-      // const response = await fetch(`/api/admin/pending/${selectedEmployee.id}/approve`, {
-      //   method: "POST",
-      //   headers: { "Content-Type": "application/json" },
-      //   body: JSON.stringify({ comment }),
-      // })
-
-      // For demo purposes, simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1000))
-
-      toast({
-        title: "Employee Approved",
-        description: `${selectedEmployee.firstname} ${selectedEmployee.surname} has been approved successfully.`,
+      // Call your real API to approve the employee
+      const response = await fetch(`/api/admin/pending/${selectedEmployee.id}/approve`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ comment }),
       })
 
-      // Refresh the list
-      onRefresh()
+      const data = await response.json()
+
+      if (data.success) {
+        toast({
+          title: "Employee Approved",
+          description: `${selectedEmployee.firstname} ${selectedEmployee.surname} has been approved successfully.`,
+        })
+        onRefresh()
+      } else {
+        toast({
+          title: "Error",
+          description: data.error || "Failed to approve employee. Please try again.",
+          variant: "destructive",
+        })
+      }
     } catch (error) {
       console.error("Error approving employee:", error)
       toast({
@@ -208,7 +213,6 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
       setIsApproveDialogOpen(false)
     }
   }
-
   // Handle reject submission
   const handleReject = async (comment: string) => {
     if (!selectedEmployee) return
@@ -250,10 +254,10 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <h1 className="text-2xl font-bold tracking-tight">Pending Employees</h1>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={onRefresh}>
-            <RefreshCw className="mr-2 h-4 w-4" />
-            Refresh
-          </Button>
+          <Button onClick={onRefresh} variant="outline" size="sm">
+  <RefreshCw className="mr-2 h-4 w-4" />
+  Refresh
+</Button>
           <ClearPendingEmployeesButton onSuccess={onRefresh} />
         </div>
       </div>
