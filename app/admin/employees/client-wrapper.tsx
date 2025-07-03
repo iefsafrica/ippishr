@@ -1,10 +1,10 @@
 "use client"
 
 import dynamic from "next/dynamic"
-import { Suspense } from "react"
+import { useEffect, useState } from "react"
 import { Loader2 } from "lucide-react"
+import { Employee } from "@/types/employee"
 
-// Use dynamic import with ssr: false to prevent server-side rendering
 const EmployeesContent = dynamic(() => import("./employees-content"), {
   ssr: false,
   loading: () => (
@@ -15,15 +15,16 @@ const EmployeesContent = dynamic(() => import("./employees-content"), {
 })
 
 export default function EmployeesClientWrapper() {
-  return (
-    <Suspense
-      fallback={
-        <div className="flex h-[50vh] w-full items-center justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-        </div>
-      }
-    >
-      <EmployeesContent />
-    </Suspense>
-  )
+  const [employees, setEmployees] = useState<Employee[]>([])
+
+  useEffect(() => {
+    const fetchEmployees = async () => {
+      const res = await fetch("/api/admin/employees")
+      const data = await res.json()
+      setEmployees(data.filter((emp: Employee) => emp.status === "active"))
+    }
+    fetchEmployees()
+  }, [])
+
+  return <EmployeesContent employees={employees} />
 }
