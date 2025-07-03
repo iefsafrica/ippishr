@@ -45,15 +45,14 @@ export async function GET() {
         WHERE table_schema = 'public'
       `)
       if (tablesResult && Array.isArray(tablesResult)) {
-  tables = tablesResult.map((row) => (row as { table_name: string }).table_name);
-}
+        tables = tablesResult.map((row) => (row as { table_name: string }).table_name);
+      }
     } catch (tableErr) {
       console.error("Error fetching table list:", tableErr)
     }
 
     const queries: string[] = []
 
-    // Employees table
     if (tables.includes("employees")) {
       queries.push(`
         SELECT 
@@ -63,7 +62,6 @@ export async function GET() {
       `)
     }
 
-    // Pending employees table
     if (tables.includes("pending_employees")) {
       queries.push(`
         SELECT COUNT(*) as pending_employees
@@ -72,7 +70,6 @@ export async function GET() {
       `)
     }
 
-    // Documents table
     if (tables.includes("documents")) {
       queries.push(`
         SELECT
@@ -93,32 +90,26 @@ export async function GET() {
 
     for (const query of queries) {
       try {
-        const rows = await sql`SELECT * FROM employees`; 
-const row = rows?.[0];
+        const rows = await sql.query(query);
+        const row = rows?.[0];
 
-
-        if (!row) continue
+        if (!row) continue;
 
         if (row.total_employees !== undefined) {
           stats.totalEmployees = Number(row.total_employees)
         }
-
         if (row.active_employees !== undefined) {
           stats.activeEmployees = Number(row.active_employees)
         }
-
         if (row.pending_employees !== undefined) {
           stats.pendingEmployees = Number(row.pending_employees)
         }
-
         if (row.pending_documents !== undefined) {
           stats.pendingDocuments = Number(row.pending_documents)
         }
-
         if (row.verified_documents !== undefined) {
           stats.verifiedDocuments = Number(row.verified_documents)
         }
-
         if (row.rejected_documents !== undefined) {
           stats.rejectedDocuments = Number(row.rejected_documents)
         }
