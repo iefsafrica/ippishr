@@ -32,7 +32,7 @@ export async function GET() {
         message: "Error fetching table list",
       }, { status: 500 })
     }
-    
+
     // Initialize stats
     const stats = {
       totalEmployees: 0,
@@ -43,6 +43,7 @@ export async function GET() {
       rejectedDocuments: 0,
     }
 
+    // Employees table
     if (tables.includes("employees")) {
       try {
         const rows = await sql.query(`
@@ -61,6 +62,7 @@ export async function GET() {
       }
     }
 
+    // Pending employees table
     if (tables.includes("pending_employees")) {
       try {
         const rows = await sql.query(`
@@ -77,6 +79,7 @@ export async function GET() {
       }
     }
 
+    // Documents table
     if (tables.includes("documents")) {
       try {
         const rows = await sql.query(`
