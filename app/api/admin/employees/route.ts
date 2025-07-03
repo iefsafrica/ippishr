@@ -258,20 +258,25 @@ export async function POST(request: Request) {
     }
   
     // Add to history
-    await sql`
-      INSERT INTO registration_history (
-        registration_id, 
-        action, 
-        details, 
-        performed_by
-      )
-      VALUES (
-        ${id}, 
-        'added', 
-        'Employee added manually', 
-        'Admin'
-      )
-    `
+    const registrationExists = await sql`
+      SELECT 1 FROM registrations WHERE id = ${id}
+    `;
+    if (registrationExists.length > 0) {
+      await sql`
+        INSERT INTO registration_history (
+          registration_id, 
+          action, 
+          details, 
+          performed_by
+        )
+        VALUES (
+          ${id}, 
+          'added', 
+          'Employee added manually', 
+          'Admin'
+        )
+      `;
+    }
 
     return NextResponse.json({
       success: true,
