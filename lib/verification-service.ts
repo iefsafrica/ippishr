@@ -22,12 +22,12 @@ export async function verifyNIN(nin: string): Promise<{
         data: null,
       };
     }
-
+    
     const response = await fetch(url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "x-api-key": apiKey,
+        "x-secret-key": apiKey,
       },
       body: JSON.stringify({ nin }),
     });

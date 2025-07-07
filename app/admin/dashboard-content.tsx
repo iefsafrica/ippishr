@@ -4,14 +4,11 @@ import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { DashboardChart } from "./components/dashboard-chart"
-import { RecentEmployeesTable } from "./components/recent-employees-table"
-import { ActivityFeed } from "./components/activity-feed"
 import { FallbackChart } from "./components/fallback-chart"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Users,
   UserCheck,
-  FileCheck,
   Clock,
   XCircle,
   CheckCircle2,
@@ -22,6 +19,7 @@ import { Button } from "@/components/ui/button"
 
 export default function DashboardContent() {
   const [loading, setLoading] = useState(true)
+  const [employeeLoading, setEmployeeLoading] = useState(false)
   const [chartData, setChartData] = useState(null)
   const [stats, setStats] = useState({
     totalEmployees: 0,
@@ -32,81 +30,112 @@ export default function DashboardContent() {
     rejectedDocuments: 0,
   })
   const [recentEmployees, setRecentEmployees] = useState([])
-  const [activities, setActivities] = useState([])
+  const [pendingEmployees, setPendingEmployees] = useState([])
   const [refreshing, setRefreshing] = useState(false)
+  const [employeeTab, setEmployeeTab] = useState<"recent" | "pending">("recent")
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     fetchDashboardData()
+    // eslint-disable-next-line
   }, [])
+
+  useEffect(() => {
+    fetchEmployees(employeeTab)
+    // eslint-disable-next-line
+  }, [employeeTab])
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true)
-
-      const [chartRes, statsRes, recentRes, activitiesRes] = await Promise.all([
+      setError(null)
+      const [chartRes, statsRes] = await Promise.all([
         fetch("/api/admin/dashboard/chart"),
         fetch("/api/admin/dashboard/stats"),
-        fetch("/api/admin/dashboard/recent"),
-        fetch("/api/admin/activities"),
       ])
 
       const chartJson = await chartRes.json()
       const statsJson = await statsRes.json()
-      const recentJson = await recentRes.json()
-      const activitiesJson = await activitiesRes.json()
 
       if (chartJson.success) setChartData(chartJson.data)
+      else setChartData(null)
+
       if (statsJson.success) {
         const d = statsJson.data
         setStats({
           totalEmployees: d.totalEmployees || 0,
           activeEmployees: d.activeEmployees || 0,
           pendingEmployees: d.pendingEmployees || 0,
-          documentsVerified: d.documentsVerified || 0,
+          documentsVerified: d.verifiedDocuments || 0,
           pendingDocuments: d.pendingDocuments || 0,
           rejectedDocuments: d.rejectedDocuments || 0,
         })
+      } else {
+        setStats({
+          totalEmployees: 0,
+          activeEmployees: 0,
+          pendingEmployees: 0,
+          documentsVerified: 0,
+          pendingDocuments: 0,
+          rejectedDocuments: 0,
+        })
       }
-      if (recentJson.success) setRecentEmployees(recentJson.data || [])
-      if (activitiesJson.success) setActivities(activitiesJson.data || [])
     } catch (error) {
-      console.error("Dashboard fetch error:", error)
-      setMockData()
+      setError("Failed to load dashboard data.")
+      setChartData(null)
+      setStats({
+        totalEmployees: 0,
+        activeEmployees: 0,
+        pendingEmployees: 0,
+        documentsVerified: 0,
+        pendingDocuments: 0,
+        rejectedDocuments: 0,
+      })
     } finally {
       setLoading(false)
       setRefreshing(false)
     }
   }
 
-  const setMockData = () => {
-    setChartData({
-      labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun"],
-      datasets: [
-        { label: "New Employees", data: [12, 19, 15, 22, 18, 25] },
-        { label: "Documents Processed", data: [8, 15, 12, 18, 22, 30] },
-      ],
-    })
-    setStats({
-      totalEmployees: 1245,
-      activeEmployees: 1180,
-      pendingEmployees: 65,
-      documentsVerified: 3250,
-      pendingDocuments: 120,
-      rejectedDocuments: 45,
-    })
+  const fetchEmployees = async (type: "recent" | "pending") => {
+    setEmployeeLoading(true)
+    setError(null)
+    try {
+      const res = await fetch(`/api/admin/dashboard/recent?type=${type}`)
+      const json = await res.json()
+      if (json.success) {
+        if (type === "recent") setRecentEmployees(json.data || [])
+        else setPendingEmployees(json.data || [])
+      } else {
+        setError(json.message || "Failed to load employees.")
+        if (type === "recent") setRecentEmployees([])
+        else setPendingEmployees([])
+      }
+    } catch (error) {
+      setError("Failed to load employees.")
+      if (type === "recent") setRecentEmployees([])
+      else setPendingEmployees([])
+    } finally {
+      setEmployeeLoading(false)
+    }
   }
 
-  const renderStatCard = (Icon, label, value, color = "text-primary") => (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium">{label}</CardTitle>
-        <Icon className={`h-5 w-5 ${color}`} />
-      </CardHeader>
-      <CardContent>
-        {loading ? <Skeleton className="h-6 w-16" /> : <div className="text-2xl font-bold">{value}</div>}
-      </CardContent>
-    </Card>
-  )
+  const renderStatCard = (
+  Icon: React.ElementType,
+  label: string,
+  value: number,
+  color = "text-primary"
+) => (
+  <Card>
+    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+      <CardTitle className="text-sm font-medium">{label}</CardTitle>
+      <Icon className={`h-5 w-5 ${color}`} />
+    </CardHeader>
+    <CardContent>
+      {loading ? <Skeleton className="h-6 w-16" /> : <div className="text-2xl font-bold">{value}</div>}
+    </CardContent>
+  </Card>
+)
 
   return (
     <Tabs defaultValue="overview" className="space-y-4">
@@ -121,6 +150,7 @@ export default function DashboardContent() {
           onClick={() => {
             setRefreshing(true)
             fetchDashboardData()
+            fetchEmployees(employeeTab)
           }}
         >
           <RefreshCw className={`mr-2 h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
@@ -129,6 +159,7 @@ export default function DashboardContent() {
       </div>
 
       <TabsContent value="overview" className="space-y-4">
+        {error && <div className="text-red-500">{error}</div>}
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {renderStatCard(Users, "Total Employees", stats.totalEmployees)}
           {renderStatCard(UserCheck, "Active Employees", stats.activeEmployees)}
@@ -148,13 +179,81 @@ export default function DashboardContent() {
             </CardContent>
           </Card>
 
-          <RecentEmployeesTable data={recentEmployees} loading={loading} />
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                <TabsList>
+                  <TabsTrigger
+                    value="recent"
+                    onClick={() => setEmployeeTab("recent")}
+                    className={employeeTab === "recent" ? "font-bold" : ""}
+                  >
+                    Recent Employees
+                  </TabsTrigger>
+                  <TabsTrigger
+                    value="pending"
+                    onClick={() => setEmployeeTab("pending")}
+                    className={employeeTab === "pending" ? "font-bold" : ""}
+                  >
+                    Pending Employees
+                  </TabsTrigger>
+                </TabsList>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <RecentEmployeesTable
+                data={employeeTab === "recent" ? recentEmployees : pendingEmployees}
+                loading={employeeLoading}
+              />
+            </CardContent>
+          </Card>
         </div>
       </TabsContent>
-
       <TabsContent value="activity" className="space-y-4">
-        <ActivityFeed data={activities} loading={loading} />
+        {/* <ActivityFeed activities={activities} loading={loading} /> */}
       </TabsContent>
     </Tabs>
+  )
+}
+
+type ActivityFeedProps = {
+  activities?: any[]
+  loading?: boolean
+}
+
+export function ActivityFeed({ activities = [], loading = false }: ActivityFeedProps) {
+  if (loading) {
+    return <div>Loading activities...</div>
+  }
+  if (!activities.length) {
+    return <div>No activities found.</div>
+  }
+  return (
+    <ul>
+      {activities.map((activity, idx) => (
+        <li key={idx}>{JSON.stringify(activity)}</li>
+      ))}
+    </ul>
+  )
+}
+
+type RecentEmployeesTableProps = {
+  data?: any[]
+  loading?: boolean
+}
+
+export function RecentEmployeesTable({ data = [], loading = false }: RecentEmployeesTableProps) {
+  if (loading) {
+    return <div>Loading employees...</div>
+  }
+  if (!data.length) {
+    return <div>No employees found.</div>
+  }
+  return (
+    <ul>
+      {data.map((emp, idx) => (
+        <li key={idx}>{JSON.stringify(emp)}</li>
+      ))}
+    </ul>
   )
 }

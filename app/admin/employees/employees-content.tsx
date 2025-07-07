@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -75,12 +76,18 @@ export default function EmployeesContent() {
   const [itemsPerPage, setItemsPerPage] = useState(50); // default to 50
 
   const [showAddDialog, setShowAddDialog] = useState(false);
-  const [newEmployee, setNewEmployee] = useState({
+  const [newEmployee, setNewEmployee] = useState<{
+    name: string;
+    email: string;
+    department: string;
+    position: string;
+    status: "active" | "inactive" | "pending";
+  }>({
     name: "",
     email: "",
     department: "Finance",
     position: "",
-    status: "active" as const,
+    status: "active",
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [advancedSearchParams, setAdvancedSearchParams] = useState<
@@ -88,57 +95,49 @@ export default function EmployeesContent() {
   >({});
 
   const { toast } = useToast();
+  const router = useRouter();
+
+  const fetchEmployees = async () => {
+    setLoading(true);
+    try {
+      const params = new URLSearchParams();
+      if (searchTerm) params.append("search", searchTerm);
+      if (statusFilter !== "all") params.append("status", statusFilter);
+      if (departmentFilter !== "all") params.append("department", departmentFilter);
+      params.append("page", currentPage.toString());
+      params.append("limit", itemsPerPage.toString());
+
+      Object.entries(advancedSearchParams).forEach(([key, value]) => {
+        if (value) params.append(key, value);
+      });
+
+      const response = await fetch(`/api/admin/employees?${params.toString()}`);
+      if (!response.ok) throw new Error(`Failed to fetch employees: ${response.status}`);
+
+      const data = await response.json();
+      if (data.success) {
+        setEmployees(data.data.employees);
+        setPaginationInfo(data.data.pagination);
+      } else {
+        throw new Error(data.error || "Failed to fetch employees");
+      }
+    } catch (error) {
+      console.error("Failed to load employees:", error);
+      toast({
+        title: "Error",
+        description: "Failed to load employees. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // Load employees with filters
   useEffect(() => {
-    const loadEmployees = async () => {
-      setLoading(true);
-      try {
-        // Build query parameters
-        const params = new URLSearchParams();
-        if (searchTerm) params.append("search", searchTerm);
-        if (statusFilter !== "all") params.append("status", statusFilter);
-        if (departmentFilter !== "all")
-          params.append("department", departmentFilter);
-        params.append("page", currentPage.toString());
-        params.append("limit", itemsPerPage.toString());
-
-        // Add advanced search params
-        Object.entries(advancedSearchParams).forEach(([key, value]) => {
-          if (value) params.append(key, value);
-        });
-
-        const response = await fetch(
-          `/api/admin/employees?${params.toString()}`
-        );
-
-        if (!response.ok) {
-          throw new Error(`Failed to fetch employees: ${response.status}`);
-        }
-
-        const data = await response.json();
-
-        if (data.success) {
-          setEmployees(data.data.employees);
-          setPaginationInfo(data.data.pagination);
-        } else {
-          throw new Error(data.error || "Failed to fetch employees");
-        }
-      } catch (error) {
-        console.error("Failed to load employees:", error);
-        toast({
-          title: "Error",
-          description: "Failed to load employees. Please try again.",
-          variant: "destructive",
-        });
-      } finally {
-        setLoading(false);
-      }
-    };
-
     // Add a small delay to prevent too many API calls while typing
     const handler = setTimeout(() => {
-      loadEmployees();
+      fetchEmployees();
     }, 300);
 
     return () => clearTimeout(handler);
@@ -535,6 +534,21 @@ export default function EmployeesContent() {
     setCurrentPage(pageNumber);
   };
 
+  // Handler for viewing employee details
+  const handleView = (employee: Employee) => {
+    router.push(`/admin/employees/${employee.id}`);
+  };
+
+  // Handler for editing employee
+  const handleEdit = (employee: Employee) => {
+    router.push(`/admin/employees/${employee.id}/edit`);
+  };
+
+  // Handler for deleting employee
+  const handleDelete = (employee: Employee) => {
+    handleDeleteEmployee(employee.id, employee.name);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -683,55 +697,16 @@ export default function EmployeesContent() {
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8"
+                              variant="outline"
+                              size="sm"
                             >
-                              <MoreHorizontal className="h-4 w-4" />
-                              <span className="sr-only">Open menu</span>
+                              Actions
                             </Button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuItem>View details</DropdownMenuItem>
-                            <DropdownMenuItem>Edit employee</DropdownMenuItem>
-                            <DropdownMenuItem>View documents</DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            {employee.status === "active" ? (
-                              <DropdownMenuItem
-                                className="text-red-600"
-                                onClick={() =>
-                                  handleStatusChange(
-                                    employee.id,
-                                    "inactive",
-                                    employee.name
-                                  )
-                                }
-                              >
-                                Deactivate
-                              </DropdownMenuItem>
-                            ) : (
-                              <DropdownMenuItem
-                                className="text-green-600"
-                                onClick={() =>
-                                  handleStatusChange(
-                                    employee.id,
-                                    "active",
-                                    employee.name
-                                  )
-                                }
-                              >
-                                Activate
-                              </DropdownMenuItem>
-                            )}
-                            <DropdownMenuItem
-                              className="text-red-600"
-                              onClick={() =>
-                                handleDeleteEmployee(employee.id, employee.name)
-                              }
-                            >
-                              Delete
-                            </DropdownMenuItem>
+                          <DropdownMenuContent>
+                            <DropdownMenuItem onClick={() => handleView(employee)}>View</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleEdit(employee)}>Edit</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleDelete(employee)}>Delete</DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </TableCell>
