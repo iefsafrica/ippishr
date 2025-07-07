@@ -425,21 +425,10 @@ export default function RegisterForm() {
           />
         );
       case 4:
-        function updateFormData(arg0: { profileImage: File }): void {
-          // throw new Error("Function not implemented.");
-          alert("image not added")
-        }
-
         return (
-          // <DocumentUploadStep
-          //   formData={formData}
-          //   onSubmit={handleDocumentUploadSubmit}
-          //   loading={loading}
-          // />
           <DocumentUploadStep
             formData={formData}
             updateFormData={(data: any) => {
-              // This function will be called with { fieldName: base64 }
               const fieldName = Object.keys(data)[0];
               const value = data[fieldName];
               setFormData((prev) => ({
@@ -449,6 +438,8 @@ export default function RegisterForm() {
               localStorage.setItem(`registration_${fieldName}`, value);
             }}
             validateStep={() => true}
+            onSubmit={handleDocsUploadSubmit}
+            loading={loading}
           />
         );
       case 5:
