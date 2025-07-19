@@ -154,16 +154,48 @@ export function NewPaymentContent() {
   }
 
  const handleSubmitIndividualPayment = async (formData: Record<string, any>) => {
-  if (!selectedEmployee) return alert("No employee selected.")
+  if (!selectedEmployee) {
+    alert("No employee selected.")
+    return
+  }
 
   const payload = {
-    employeeId: selectedEmployee.id,
     amount: parseFloat(formData.basicSalary || "0"),
-    paymentType: formData.paymentType,
-    paymentMethod: formData.paymentMethod,
-    paymentDate: formData.paymentDate,
-    narration: formData.comments || "",
+    clientReference: `PAY-${Date.now()}`,
+    transactionReference: `TX-${Date.now()}`,
+    initiatorAccountNumber: "1234567890",
+    initiatorInstitutionCode: "001",
+    initiatorAccountName: "IPPIS Payroll",
+    initiatorBVN: "12345678901",
+    beneficiaryAccountNumber: selectedEmployee.accountNumber,
+    beneficiaryIssuerCode: selectedEmployee.bankCode,
   }
+
+  try {
+    const res = await fetch("/api/payments/etranzact", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    })
+
+    const result = await res.json()
+
+    if (res.ok && result.success) {
+      alert("Payment processed successfully!")
+      setShowPaymentForm(false)
+      setSelectedEmployee(null)
+    } else {
+      console.error("Payment failed:", result)
+      alert(`Failed to process payment: ${result.error || "Unknown error"}`)
+    }
+  } catch (error: any) {
+    console.error("Unexpected error:", error)
+    alert("An unexpected error occurred while processing the payment.")
+  }
+}
+
 
   const handleSubmitBulkPayment = (data: Record<string, any>) => {
     console.log("Bulk payment submitted:", data)
