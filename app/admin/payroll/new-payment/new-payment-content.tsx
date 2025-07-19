@@ -152,8 +152,6 @@ export function NewPaymentContent() {
     setShowEmployeeSelector(false)
     setShowPaymentForm(true)
   }
-const [showEtranzactModal, setShowEtranzactModal] = useState(false);
-const [etranzactData, setEtranzactData] = useState<any>(null);
 
  const handleSubmitIndividualPayment = async (formData: Record<string, any>) => {
   if (!selectedEmployee) return alert("No employee selected.")
@@ -166,32 +164,6 @@ const [etranzactData, setEtranzactData] = useState<any>(null);
     paymentDate: formData.paymentDate,
     narration: formData.comments || "",
   }
-
-  try {
-    const res = await fetch("/api/payments/etranzact", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(payload),
-    })
-
-    const result = await res.json()
-
-   if (res.ok && result.success) {
-  setEtranzactData(result.data); // contains redirectUrl, transactionReference, etc.
-  setShowEtranzactModal(true);
-}
- else {
-      console.error(result)
-      alert(`Failed to process payment: ${result.error || "Unknown error"}`)
-    }
-  } catch (error) {
-    console.error("Error processing payment:", error)
-    alert("An unexpected error occurred while processing payment.")
-  }
-}
-
 
   const handleSubmitBulkPayment = (data: Record<string, any>) => {
     console.log("Bulk payment submitted:", data)
