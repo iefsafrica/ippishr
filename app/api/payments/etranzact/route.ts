@@ -48,23 +48,37 @@ export async function POST(req: NextRequest) {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify(encryptedBody),
     })
 
-    const responseData = await response.json()
+    let responseData: any = {}
+    try {
+      responseData = await response.json()
+    } catch (jsonError) {
+      return NextResponse.json(
+        { success: false, error: "Invalid JSON response from Etranzact" },
+        { status: 502 }
+      )
+    }
 
     if (!response.ok) {
       return NextResponse.json(
-        { success: false, error: responseData.message || "Failed to process payment" },
+        {
+          success: false,
+          error: responseData?.message || "Failed to process payment",
+          status: response.status,
+        },
         { status: response.status }
       )
     }
 
     return NextResponse.json({ success: true, data: responseData })
   } catch (error: any) {
+    console.error("ETRANZACT error:", error)
     return NextResponse.json(
-      { success: false, error: error.message || "Internal Server Error" },
+      { success: false, error: error?.message || "Internal Server Error" },
       { status: 500 }
     )
   }
