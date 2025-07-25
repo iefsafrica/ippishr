@@ -42,16 +42,7 @@ import { Label } from "@/components/ui/label"
 import { DataExportMenu } from "../components/data-export-menu"
 import { AdvancedSearch } from "../components/advanced-search"
 import ExportService from "../services/export-service"
-
-interface Employee {
-  id: string
-  name: string
-  email: string
-  department: string
-  position: string
-  status: "active" | "inactive" | "pending"
-  join_date: string
-}
+import { Employee3 } from "@/types/employee";
 
 interface PaginationInfo {
   page: number
@@ -60,11 +51,11 @@ interface PaginationInfo {
   totalPages: number
 }
 
-export default function EmployeesContent() {
+export default function EmployeesContent({ employees: initialEmployees }: { employees: Employee3[] }) {
+  const [employees, setEmployees] = useState<Employee3[]>(initialEmployees);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [departmentFilter, setDepartmentFilter] = useState("all");
-  const [employees, setEmployees] = useState<Employee[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [paginationInfo, setPaginationInfo] = useState<PaginationInfo>({
@@ -73,16 +64,18 @@ export default function EmployeesContent() {
     total: 0,
     totalPages: 0,
   });
-  const [itemsPerPage, setItemsPerPage] = useState(50); // default to 50
+  const [itemsPerPage, setItemsPerPage] = useState(50);
 
   const [showAddDialog, setShowAddDialog] = useState(false);
-  const [newEmployee, setNewEmployee] = useState<{
+  type NewEmployee = {
     name: string;
     email: string;
     department: string;
     position: string;
     status: "active" | "inactive" | "pending";
-  }>({
+  };
+
+  const [newEmployee, setNewEmployee] = useState<NewEmployee>({
     name: "",
     email: "",
     department: "Finance",
@@ -126,7 +119,7 @@ export default function EmployeesContent() {
       toast({
         title: "Error",
         description: "Failed to load employees. Please try again.",
-        variant: "destructive",
+        variant: "destructive", 
       });
     } finally {
       setLoading(false);
@@ -535,17 +528,17 @@ export default function EmployeesContent() {
   };
 
   // Handler for viewing employee details
-  const handleView = (employee: Employee) => {
+  const handleView = (employee: Employee3) => {
     router.push(`/admin/employees/${employee.id}`);
   };
 
   // Handler for editing employee
-  const handleEdit = (employee: Employee) => {
+  const handleEdit = (employee: Employee3) => {
     router.push(`/admin/employees/${employee.id}/edit`);
   };
 
   // Handler for deleting employee
-  const handleDelete = (employee: Employee) => {
+  const handleDelete = (employee: Employee3) => {
     handleDeleteEmployee(employee.id, employee.name);
   };
 
@@ -691,7 +684,7 @@ export default function EmployeesContent() {
                       <TableCell>{employee.position}</TableCell>
                       <TableCell>{getStatusBadge(employee.status)}</TableCell>
                       <TableCell>
-                        {new Date(employee.join_date).toLocaleDateString()}
+                        {employee.join_date ? new Date(employee.join_date).toLocaleDateString() : "N/A"}
                       </TableCell>
                       <TableCell className="text-right">
                         <DropdownMenu>
