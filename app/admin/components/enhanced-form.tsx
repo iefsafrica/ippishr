@@ -166,7 +166,7 @@ export function EnhancedForm({
       id: name,
       name,
       disabled: disabled || isSubmitting,
-      "aria-invalid": error ? "true" : "false",
+       "aria-invalid": !!error,
       "aria-describedby": error ? `${name}-error` : description ? `${name}-description` : undefined,
     }
 

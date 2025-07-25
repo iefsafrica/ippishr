@@ -337,18 +337,26 @@ export async function DELETE(
       return NextResponse.json({ error: "Employee not found" }, { status: 404 });
     }
 
-    // Soft delete by updating status
+    // Soft delete the employee
     await sql`
       UPDATE employees
       SET status = 'deleted', updated_at = CURRENT_TIMESTAMP
       WHERE id = ${id}
     `;
 
-    await sql`
-      INSERT INTO registration_history (registration_id, action, details, performed_by)
-      VALUES (${id}, 'deleted', 'Employee deleted', 'Admin')
-    `;
+    // Only attempt to insert into registration_history if id is numeric
+    const numericId = Number(id);
+    const isNumeric = !isNaN(numericId);
 
+    if (isNumeric) {
+      const registrationExists = await sql`SELECT id FROM registrations WHERE id = ${numericId}`;
+      if (registrationExists.length > 0) {
+        await sql`
+          INSERT INTO registration_history (registration_id, action, details, performed_by)
+          VALUES (${numericId}, 'deleted', 'Employee deleted', 'Admin')
+        `;
+      }
+    }
     return NextResponse.json({
       success: true,
       message: "Employee deleted successfully",
@@ -357,4 +365,3 @@ export async function DELETE(
     return handleError("Failed to delete employee", error);
   }
 }
-  

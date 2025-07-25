@@ -182,6 +182,22 @@ const mockPayers = [
   },
 ]
 
+// const [currentPage, setCurrentPage] = useState(1);
+// const [itemsPerPage, setItemsPerPage] = useState(50); // default 50
+// const indexOfLastItem = currentPage * itemsPerPage;
+// const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+// const currentRows = mockPayers.slice(indexOfFirstItem, indexOfLastItem);
+// const totalPages = Math.ceil(mockPayers.length / itemsPerPage);
+
+// const handlePrev = () => {
+//   setCurrentPage((prev) => Math.max(prev - 1, 1));
+// };
+
+// const handleNext = () => {
+//   setCurrentPage((prev) => Math.min(prev + 1, totalPages));
+// };
+
+
 // Category options for filtering
 const categoryOptions = [
   { value: "government", label: "Government" },
@@ -485,7 +501,10 @@ export function PayerContent() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <h1 className="text-2xl font-bold tracking-tight">Payer Management</h1>
-        <Button onClick={handleAddPayer} className="gap-1 bg-green-600 hover:bg-green-700">
+        <Button
+          onClick={handleAddPayer}
+          className="gap-1 bg-green-600 hover:bg-green-700"
+        >
           <Plus className="h-4 w-4" />
           Add New Payer
         </Button>
@@ -501,6 +520,9 @@ export function PayerContent() {
         onDelete={handleDeletePayer}
         onView={handleViewPayer}
         currencySymbol="₦"
+        // currentRows={currentRows}
+        // handleNext={handleNext}
+        // handlePrev={handlePrev}
       />
 
       <FinanceFormDialog
@@ -525,21 +547,21 @@ export function PayerContent() {
           print: true,
         }}
         onEdit={() => {
-          setIsDetailsOpen(false)
-          setIsEditMode(true)
-          setIsFormOpen(true)
+          setIsDetailsOpen(false);
+          setIsEditMode(true);
+          setIsFormOpen(true);
         }}
         onDelete={() => {
-          setIsDetailsOpen(false)
+          setIsDetailsOpen(false);
           if (selectedPayer) {
-            handleDeletePayer(selectedPayer.id)
+            handleDeletePayer(selectedPayer.id);
           }
         }}
         onPrint={() => {
-          window.print()
+          window.print();
         }}
         currencySymbol="₦"
       />
     </div>
-  )
+  );
 }

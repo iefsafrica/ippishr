@@ -1,0 +1,243 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model admin_permissions {
+  id         Int      @id @default(autoincrement())
+  role       String   @db.VarChar(20)
+  resource   String   @db.VarChar(50)
+  action     String   @db.VarChar(20)
+  is_allowed Boolean  @default(false)
+  created_at DateTime @default(now()) @db.Timestamp(6)
+  updated_at DateTime @default(now()) @db.Timestamp(6)
+
+  @@unique([role, resource, action])
+}
+
+model admin_sessions {
+  id            Int         @id @default(autoincrement())
+  admin_id      Int
+  session_token String      @unique @db.VarChar(255)
+  expires_at    DateTime    @db.Timestamp(6)
+  created_at    DateTime    @default(now()) @db.Timestamp(6)
+  ip_address    String?     @db.VarChar(50)
+  user_agent    String?
+  admin_users   admin_users @relation(fields: [admin_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model admin_users {
+  id                      Int                       @id @default(autoincrement())
+  username                String                    @unique @db.VarChar(50)
+  email                   String                    @unique @db.VarChar(100)
+  password_hash           String                    @db.VarChar(255)
+  full_name               String                    @db.VarChar(100)
+  role                    String                    @default("admin") @db.VarChar(20)
+  is_active               Boolean                   @default(true)
+  last_login              DateTime?                 @db.Timestamp(6)
+  created_at              DateTime                  @default(now()) @db.Timestamp(6)
+  updated_at              DateTime                  @default(now()) @db.Timestamp(6)
+  admin_sessions          admin_sessions[]
+  dashboard_notifications dashboard_notifications[]
+  dashboard_widgets       dashboard_widgets[]
+  password_reset_tokens   password_reset_tokens?
+}
+
+model dashboard_notifications {
+  id           Int          @id @default(autoincrement())
+  title        String       @db.VarChar(100)
+  message      String
+  type         String       @db.VarChar(20)
+  is_read      Boolean      @default(false)
+  recipient_id Int?
+  created_at   DateTime     @default(now()) @db.Timestamp(6)
+  expires_at   DateTime?    @db.Timestamp(6)
+  action_url   String?
+  admin_users  admin_users? @relation(fields: [recipient_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model dashboard_widgets {
+  id              Int         @id @default(autoincrement())
+  admin_id        Int
+  widget_type     String      @db.VarChar(50)
+  widget_position Int
+  widget_size     String      @default("medium") @db.VarChar(20)
+  widget_config   Json        @default("{}")
+  is_visible      Boolean     @default(true)
+  created_at      DateTime    @default(now()) @db.Timestamp(6)
+  updated_at      DateTime    @default(now()) @db.Timestamp(6)
+  admin_users     admin_users @relation(fields: [admin_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model document_uploads {
+  id                            Int           @id @default(autoincrement())
+  registration_id               String        @unique @db.VarChar(50)
+  appointment_letter_path       String        @db.VarChar(255)
+  educational_certificates_path String        @db.VarChar(255)
+  promotion_letter_path         String?       @db.VarChar(255)
+  other_documents_path          String?       @db.VarChar(255)
+  profile_image_path            String        @db.VarChar(255)
+  signature_path                String        @db.VarChar(255)
+  upload_date                   DateTime      @default(now()) @db.Timestamp(6)
+  registrations                 registrations @relation(fields: [registration_id], references: [registration_id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model employees {
+  id         String   @id @db.VarChar(20)
+  name       String   @db.VarChar(255)
+  email      String   @unique @db.VarChar(255)
+  department String   @db.VarChar(100)
+  position   String   @db.VarChar(100)
+  status     String   @default("active") @db.VarChar(20)
+  join_date  DateTime @default(dbgenerated("CURRENT_DATE")) @db.Date
+  created_at DateTime @default(now()) @db.Timestamp(6)
+  updated_at DateTime @default(now()) @db.Timestamp(6)
+}
+
+model employment_info {
+  id                        Int           @id @default(autoincrement())
+  registration_id           String        @unique @db.VarChar(50)
+  employment_id_no          String        @db.VarChar(50)
+  service_no                String        @db.VarChar(50)
+  file_no                   String        @db.VarChar(50)
+  rank_position             String        @db.VarChar(100)
+  department                String        @db.VarChar(100)
+  organization              String        @db.VarChar(200)
+  employment_type           String        @db.VarChar(50)
+  probation_period          String        @db.VarChar(20)
+  work_location             String        @db.VarChar(100)
+  date_of_first_appointment DateTime      @db.Date
+  gl                        String        @db.VarChar(10)
+  step                      String        @db.VarChar(10)
+  salary_structure          String        @db.VarChar(20)
+  cadre                     String        @db.VarChar(50)
+  name_of_bank              String        @db.VarChar(100)
+  account_number            String        @db.VarChar(20)
+  pfa_name                  String        @db.VarChar(100)
+  rsapin                    String        @db.VarChar(50)
+  educational_background    String?
+  certifications            String?
+  registrations             registrations @relation(fields: [registration_id], references: [registration_id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model password_reset_tokens {
+  id          Int         @id @default(autoincrement())
+  user_id     Int         @unique
+  token       String      @db.VarChar(255)
+  expires_at  DateTime    @db.Timestamp(6)
+  created_at  DateTime    @default(now()) @db.Timestamp(6)
+  admin_users admin_users @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([token], map: "idx_password_reset_tokens_token")
+}
+
+model pending_employees {
+  id              Int       @id @default(autoincrement())
+  registration_id String?   @unique @default(dbgenerated("(gen_random_uuid())::text"))
+  surname         String
+  firstname       String
+  email           String
+  department      String?
+  position        String?
+  status          String    @default("pending_approval")
+  source          String    @default("form")
+  submission_date DateTime? @default(now()) @db.Timestamptz(6)
+  created_at      DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime? @default(now()) @db.Timestamptz(6)
+  missing_fields  Json?
+  metadata        Json?
+}
+
+model personal_info {
+  id                         Int           @id @default(autoincrement())
+  registration_id            String        @unique @db.VarChar(50)
+  title                      String        @db.VarChar(10)
+  surname                    String        @db.VarChar(100)
+  first_name                 String        @db.VarChar(100)
+  other_names                String?       @db.VarChar(100)
+  phone_number               String        @db.VarChar(20)
+  email                      String        @db.VarChar(100)
+  date_of_birth              DateTime      @db.Date
+  sex                        String        @db.VarChar(10)
+  marital_status             String        @db.VarChar(20)
+  state_of_origin            String        @db.VarChar(50)
+  lga                        String        @db.VarChar(100)
+  state_of_residence         String        @db.VarChar(50)
+  address_state_of_residence String
+  next_of_kin_name           String        @db.VarChar(200)
+  next_of_kin_relationship   String        @db.VarChar(50)
+  next_of_kin_phone_number   String        @db.VarChar(20)
+  next_of_kin_address        String
+  registrations              registrations @relation(fields: [registration_id], references: [registration_id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model registration_comments {
+  id              Int           @id @default(autoincrement())
+  registration_id String        @db.VarChar(50)
+  comment_text    String
+  author          String?       @db.VarChar(100)
+  created_at      DateTime      @default(now()) @db.Timestamp(6)
+  registrations   registrations @relation(fields: [registration_id], references: [registration_id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model registration_history {
+  id              Int           @id @default(autoincrement())
+  registration_id String        @db.VarChar(50)
+  action          String        @db.VarChar(50)
+  details         String?
+  performed_by    String?       @db.VarChar(100)
+  performed_at    DateTime      @default(now()) @db.Timestamp(6)
+  registrations   registrations @relation(fields: [registration_id], references: [registration_id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model registrations {
+  id                    Int                     @id @default(autoincrement())
+  registration_id       String                  @unique @db.VarChar(50)
+  status                String                  @default("draft") @db.VarChar(20)
+  current_step          String                  @default("verification") @db.VarChar(20)
+  declaration           Boolean?                @default(false)
+  created_at            DateTime                @default(now()) @db.Timestamp(6)
+  updated_at            DateTime                @default(now()) @db.Timestamp(6)
+  submitted_at          DateTime?               @db.Timestamp(6)
+  approved_at           DateTime?               @db.Timestamp(6)
+  rejected_at           DateTime?               @db.Timestamp(6)
+  document_uploads      document_uploads?
+  employment_info       employment_info?
+  personal_info         personal_info?
+  registration_comments registration_comments[]
+  registration_history  registration_history[]
+  verification_data     verification_data?
+}
+
+model verification_data {
+  id                Int           @id @default(autoincrement())
+  registration_id   String        @unique @db.VarChar(50)
+  bvn               String        @db.VarChar(11)
+  bvn_verified      Boolean       @default(false)
+  nin               String        @db.VarChar(11)
+  nin_verified      Boolean       @default(false)
+  verification_date DateTime?     @db.Timestamp(6)
+  registrations     registrations @relation(fields: [registration_id], references: [registration_id], onDelete: Cascade, onUpdate: NoAction)
+}
+model Account {
+  id             String   @id @default(uuid())
+  accountName    String
+  accountNumber  String
+  bankName       String
+  accountType    String
+  currency       String
+  balance        Float
+  previousBalance Float?
+  openingDate    DateTime
+  status         String
+  branchCode     String?
+  swiftCode      String?
+  description    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}

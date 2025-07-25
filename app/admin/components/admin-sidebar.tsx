@@ -1,10 +1,10 @@
-"use client"
+"use client";
 
-import { useState, useEffect } from "react"
-import Link from "next/link"
-import { usePathname } from "next/navigation"
-import Image from "next/image"
-import { cn } from "@/lib/utils"
+import { useState, useEffect } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import Image from "next/image";
+import { cn } from "@/lib/utils";
 import {
   LayoutDashboard,
   Users,
@@ -35,77 +35,89 @@ import {
   Wallet,
   Package,
   FolderOpen,
-} from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
-import { useMobile } from "@/hooks/use-mobile"
-import { Badge } from "@/components/ui/badge"
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { useMobile } from "@/hooks/use-mobile";
+import { Badge } from "@/components/ui/badge";
 
 export function AdminSidebar() {
-  const pathname = usePathname()
-  const [collapsed, setCollapsed] = useState(false)
-  const { isMobile } = useMobile()
-  const [coreHROpen, setCoreHROpen] = useState(false)
-  const [performanceOpen, setPerformanceOpen] = useState(false)
-  const [timesheetsOpen, setTimesheetsOpen] = useState(false)
-  const [hrReportsOpen, setHrReportsOpen] = useState(false)
-  const [recruitmentOpen, setRecruitmentOpen] = useState(false)
-  const [trainingOpen, setTrainingOpen] = useState(false)
-  const [eventsMeetingsOpen, setEventsMeetingsOpen] = useState(false)
-  const [projectManagementOpen, setProjectManagementOpen] = useState(false)
-  const [payrollOpen, setPayrollOpen] = useState(false)
-  const [financeOpen, setFinanceOpen] = useState(false)
-  const [assetsOpen, setAssetsOpen] = useState(false)
-  const [activeSection, setActiveSection] = useState("")
-  const [fileManagerOpen, setFileManagerOpen] = useState(false)
-  const [supportTicketsOpen, setSupportTicketsOpen] = useState(false)
+  // ...existing code...
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+  // Remove all: employeeList, coreHROpen, performanceOpen, etc.
+  const pathname = usePathname();
+  const [collapsed, setCollapsed] = useState(false);
+  const { isMobile } = useMobile();
+  const [employeeList, setEmployeeList] = useState(false);
+  const [coreHROpen, setCoreHROpen] = useState(false);
+  const [performanceOpen, setPerformanceOpen] = useState(false);
+  const [timesheetsOpen, setTimesheetsOpen] = useState(false);
+  const [hrReportsOpen, setHrReportsOpen] = useState(false);
+  const [recruitmentOpen, setRecruitmentOpen] = useState(false);
+  const [trainingOpen, setTrainingOpen] = useState(false);
+  const [eventsMeetingsOpen, setEventsMeetingsOpen] = useState(false);
+  const [projectManagementOpen, setProjectManagementOpen] = useState(false);
+  const [payrollOpen, setPayrollOpen] = useState(false);
+  const [financeOpen, setFinanceOpen] = useState(false);
+  const [assetsOpen, setAssetsOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState("");
+  const [fileManagerOpen, setFileManagerOpen] = useState(false);
+  const [supportTicketsOpen, setSupportTicketsOpen] = useState(false);
 
   // Update active section based on pathname
   useEffect(() => {
-    if (pathname?.startsWith("/admin/core-hr")) {
-      setCoreHROpen(true)
-      setActiveSection("core-hr")
+    if (pathname?.startsWith("/admin/employees")) {
+      setEmployeeList(true);
+      setActiveSection("employee-list");
+    } else if (pathname?.startsWith("/admin/core-hr")) {
+      setCoreHROpen(true);
+      setActiveSection("core-hr");
     } else if (pathname?.startsWith("/admin/performance")) {
-      setPerformanceOpen(true)
-      setActiveSection("performance")
+      setPerformanceOpen(true);
+      setActiveSection("performance");
     } else if (pathname?.startsWith("/admin/timesheets")) {
-      setTimesheetsOpen(true)
-      setActiveSection("timesheets")
+      setTimesheetsOpen(true);
+      setActiveSection("timesheets");
     } else if (pathname?.startsWith("/admin/hr-reports")) {
-      setHrReportsOpen(true)
-      setActiveSection("hr-reports")
+      setHrReportsOpen(true);
+      setActiveSection("hr-reports");
     } else if (pathname?.startsWith("/admin/recruitment")) {
-      setRecruitmentOpen(true)
-      setActiveSection("recruitment")
+      setRecruitmentOpen(true);
+      setActiveSection("recruitment");
     } else if (pathname?.startsWith("/admin/training")) {
-      setTrainingOpen(true)
-      setActiveSection("training")
+      setTrainingOpen(true);
+      setActiveSection("training");
     } else if (pathname?.startsWith("/admin/events-meetings")) {
-      setEventsMeetingsOpen(true)
-      setActiveSection("events-meetings")
+      setEventsMeetingsOpen(true);
+      setActiveSection("events-meetings");
     } else if (pathname?.startsWith("/admin/project-management")) {
-      setProjectManagementOpen(true)
-      setActiveSection("project-management")
+      setProjectManagementOpen(true);
+      setActiveSection("project-management");
     } else if (pathname?.startsWith("/admin/payroll")) {
-      setPayrollOpen(true)
-      setActiveSection("payroll")
+      setPayrollOpen(true);
+      setActiveSection("payroll");
     } else if (pathname?.startsWith("/admin/finance")) {
-      setFinanceOpen(true)
-      setActiveSection("finance")
+      setFinanceOpen(true);
+      setActiveSection("finance");
     } else if (pathname?.startsWith("/admin/assets")) {
-      setAssetsOpen(true)
-      setActiveSection("assets")
+      setAssetsOpen(true);
+      setActiveSection("assets");
     } else if (pathname?.startsWith("/admin/file-manager")) {
-      setFileManagerOpen(true)
-      setActiveSection("file-manager")
+      setFileManagerOpen(true);
+      setActiveSection("file-manager");
     } else if (pathname?.startsWith("/admin/support-tickets")) {
-      setSupportTicketsOpen(true)
-      setActiveSection("support-tickets")
+      setSupportTicketsOpen(true);
+      setActiveSection("support-tickets");
     } else {
-      setActiveSection("")
+      setActiveSection("");
     }
-  }, [pathname])
+  }, [pathname]);
 
   // Define which features are implemented and which are coming soon
   const comingSoonFeatures = [
@@ -117,9 +129,9 @@ export function AdminSidebar() {
     "/admin/finance",
     "/admin/assets",
     "/admin/file-manager",
-  ]
+  ];
 
-  const isComingSoon = (path: string) => comingSoonFeatures.includes(path)
+  const isComingSoon = (path: string) => comingSoonFeatures.includes(path);
 
   const navItems = [
     {
@@ -131,24 +143,40 @@ export function AdminSidebar() {
       title: "Employees List",
       href: "/admin/employees",
       icon: Users,
-    },
-    {
-      title: "Pending Employees",
-      href: "/admin/pending",
-      icon: UserCog,
-    },
-    {
-      title: "Import Employees",
-      href: "/admin/import",
-      icon: Upload,
+      isDropdown: true,
+      isOpen: openDropdown === "employee-list", // for Employees List
+      section: "employee-list",
+      toggle: () =>
+        setOpenDropdown(
+          openDropdown === "employee-list" ? null : "employee-list"
+        ),
+      subItems: [
+        {
+          title: "Pending Employees",
+          href: "/admin/pending",
+        },
+        {
+          title: "Import Employees",
+          href: "/admin/import",
+        },
+        {
+          title: "Documents",
+          href: "/admin/documents",
+        },
+        {
+          title: "Reports",
+          href: "/admin/reports",
+        },
+      ],
     },
     {
       title: "Core HR",
       icon: Users,
       isDropdown: true,
-      isOpen: coreHROpen,
+      isOpen: openDropdown === "core-hr",
       section: "core-hr",
-      toggle: () => setCoreHROpen(!coreHROpen),
+      toggle: () =>
+        setOpenDropdown(openDropdown === "core-hr" ? null : "core-hr"),
       subItems: [
         {
           title: "Promotion",
@@ -188,10 +216,11 @@ export function AdminSidebar() {
       title: "Performance",
       icon: TrendingUp,
       isDropdown: true,
-      isOpen: performanceOpen,
-      section: "performance",
       href: "/admin/performance",
-      toggle: () => setPerformanceOpen(!performanceOpen),
+      isOpen: openDropdown === "performance", // for performance
+      section: "performance",
+      toggle: () =>
+        setOpenDropdown(openDropdown === "performance" ? null : "performance"),
       subItems: [
         {
           title: "Goal Type",
@@ -215,10 +244,11 @@ export function AdminSidebar() {
       title: "Timesheets",
       icon: Clock,
       isDropdown: true,
-      isOpen: timesheetsOpen,
-      section: "timesheets",
       href: "/admin/timesheets",
-      toggle: () => setTimesheetsOpen(!timesheetsOpen),
+      isOpen: openDropdown === "timesheets", // for performance
+      section: "timesheets",
+      toggle: () =>
+        setOpenDropdown(openDropdown === "timesheets" ? null : "timesheets"),
       subItems: [
         {
           title: "Attendances",
@@ -263,10 +293,11 @@ export function AdminSidebar() {
       title: "HR Reports",
       icon: FileBarChart,
       isDropdown: true,
-      isOpen: hrReportsOpen,
-      section: "hr-reports",
       href: "/admin/hr-reports",
-      toggle: () => setHrReportsOpen(!hrReportsOpen),
+      isOpen: openDropdown === "hr-reports", // for performance
+      section: "hr-reports",
+      toggle: () =>
+        setOpenDropdown(openDropdown === "hr-reports" ? null : "hr-reports"),
       subItems: [
         {
           title: "Attendance Report",
@@ -314,10 +345,10 @@ export function AdminSidebar() {
       title: "Recruitment",
       icon: UserPlus,
       isDropdown: true,
-      isOpen: recruitmentOpen,
+      isOpen: openDropdown === "recruitment", // for performance
       section: "recruitment",
-      href: "/admin/recruitment",
-      toggle: () => setRecruitmentOpen(!recruitmentOpen),
+      toggle: () =>
+        setOpenDropdown(openDropdown === "recruitment" ? null : "recruitment"),
       subItems: [
         {
           title: "Job Post",
@@ -342,10 +373,11 @@ export function AdminSidebar() {
       title: "Training",
       icon: GraduationCap,
       isDropdown: true,
-      isOpen: trainingOpen,
-      section: "training",
       href: "training",
-      toggle: () => setTrainingOpen(!trainingOpen),
+      isOpen: openDropdown === "training", // for performance
+      section: "training",
+      toggle: () =>
+        setOpenDropdown(openDropdown === "training" ? null : "training"),
       subItems: [
         {
           title: "Training List",
@@ -366,10 +398,13 @@ export function AdminSidebar() {
       title: "Events & Meetings",
       icon: CalendarClock,
       isDropdown: true,
-      isOpen: eventsMeetingsOpen,
-      section: "events-meetings",
       href: "/admin/events-meetings",
-      toggle: () => setEventsMeetingsOpen(!eventsMeetingsOpen),
+      isOpen: openDropdown === "event-meetings", // for performance
+      section: "event-meetings",
+      toggle: () =>
+        setOpenDropdown(
+          openDropdown === "event-meetings" ? null : "event-meetings"
+        ),
       subItems: [
         {
           title: "Events",
@@ -386,10 +421,11 @@ export function AdminSidebar() {
       title: "Payroll",
       icon: DollarSign,
       isDropdown: true,
-      isOpen: payrollOpen,
-      section: "payroll",
       href: "/admin/payroll",
-      toggle: () => setPayrollOpen(!payrollOpen),
+      isOpen: openDropdown === "payroll",
+      section: "payroll",
+      toggle: () =>
+        setOpenDropdown(openDropdown === "payroll" ? null : "payroll"),
       subItems: [
         {
           title: "New Payment",
@@ -406,10 +442,13 @@ export function AdminSidebar() {
       title: "Project Management",
       icon: FolderKanban,
       isDropdown: true,
-      isOpen: projectManagementOpen,
-      section: "project-management",
       href: "/admin/project-management",
-      toggle: () => setProjectManagementOpen(!projectManagementOpen),
+      isOpen: openDropdown === "project-managment", // for performance
+      section: "project-managment",
+      toggle: () =>
+        setOpenDropdown(
+          openDropdown === "project-managment" ? null : "project-managment"
+        ),
       subItems: [
         {
           title: "Projects",
@@ -438,10 +477,13 @@ export function AdminSidebar() {
       title: "Support Tickets",
       icon: LifeBuoy,
       isDropdown: true,
-      isOpen: supportTicketsOpen,
-      section: "support-tickets",
       href: "/admin/support-tickets",
-      toggle: () => setSupportTicketsOpen(!supportTicketsOpen),
+      isOpen: openDropdown === "support-tickets", // for performance
+      section: "support-tickets",
+      toggle: () =>
+        setOpenDropdown(
+          openDropdown === "support-tickets" ? null : "support-tickets"
+        ),
       subItems: [
         {
           title: "All Tickets",
@@ -466,10 +508,10 @@ export function AdminSidebar() {
       title: "Finance",
       icon: Wallet,
       isDropdown: true,
-      isOpen: financeOpen,
+      isOpen: openDropdown === "finance", // for performance
       section: "finance",
-      href: "/admin/finance",
-      toggle: () => setFinanceOpen(!financeOpen),
+      toggle: () =>
+        setOpenDropdown(openDropdown === "finance" ? null : "finance"),
       subItems: [
         {
           title: "Accounts List",
@@ -510,10 +552,11 @@ export function AdminSidebar() {
       title: "Assets",
       icon: Package,
       isDropdown: true,
-      isOpen: assetsOpen,
-      section: "assets",
       href: "/admin/assets",
-      toggle: () => setAssetsOpen(!assetsOpen),
+      isOpen: openDropdown === "assets", // for performance
+      section: "assets",
+      toggle: () =>
+        setOpenDropdown(openDropdown === "assets" ? null : "assets"),
       subItems: [
         {
           title: "Category",
@@ -530,10 +573,11 @@ export function AdminSidebar() {
       title: "File Manager",
       icon: FolderOpen,
       isDropdown: true,
-      isOpen: fileManagerOpen,
-      section: "file-manager",
       href: "/admin/file-manager",
-      toggle: () => setFileManagerOpen(!fileManagerOpen),
+      isOpen: openDropdown === "file-manager", // for performance
+      section: "file-manager",
+      toggle: () =>
+        setOpenDropdown(openDropdown === "file-manager" ? null : "file-manager"),
       subItems: [
         {
           title: "File Manager",
@@ -555,16 +599,7 @@ export function AdminSidebar() {
       href: "/admin/diagnostics",
       icon: Database,
     },
-    {
-      title: "Documents",
-      href: "/admin/documents",
-      icon: FileText,
-    },
-    {
-      title: "Reports",
-      href: "/admin/reports",
-      icon: BarChart3,
-    },
+
     {
       title: "Settings",
       href: "/admin/settings",
@@ -575,7 +610,7 @@ export function AdminSidebar() {
       href: "/admin/backup",
       icon: Database,
     },
-  ]
+  ];
 
   const setupItems = [
     {
@@ -598,7 +633,7 @@ export function AdminSidebar() {
       href: "/admin/setup?tab=system",
       icon: Server,
     },
-  ]
+  ];
 
   const sidebarContent = (
     <div className="flex-1 py-5 flex flex-col justify-between bg-white  ">
@@ -606,36 +641,57 @@ export function AdminSidebar() {
         <TooltipProvider delayDuration={0}>
           {navItems.map((item) => {
             const isActive = item.isDropdown
-              ? item.subItems?.some((subItem) => pathname === subItem.href) || activeSection === item.section
-              : pathname === item.href
+              ? item.subItems?.some((subItem) => pathname === subItem.href) ||
+                activeSection === item.section
+              : pathname === item.href;
 
             return (
               <div key={item.title}>
                 <Tooltip delayDuration={collapsed ? 100 : 1000000}>
                   <TooltipTrigger asChild>
-                    {item.isDropdown ? (
+                    {item.isDropdown ? (  
                       <button
                         onClick={item.toggle}
                         className={cn(
                           "flex items-center justify-between w-full px-3 py-2 rounded-lg text-sm font-medium transition-al",
                           isActive
                             ? "bg-[#008751]/10 text-[#008751] font-semibold"
-                            : "text-gray-700 hover:bg-[#008751]/5 hover:text-[#008751]",
+                            : "text-gray-700 hover:bg-[#008751]/5 hover:text-[#008751]"
                         )}
                       >
-                        <Link href={item.href ?? ""} className="w-full flex items-center justify-between">
-                        <div className="flex items-center w-full">
-                          <item.icon className={cn("h-5 w-5", isActive ? "text-[#008751]" : "text-gray-500")} />
-                          {!collapsed && <span className="ml-3">{item.title}</span>}
-                        </div>
+                        <Link
+                          href={item.href ?? ""}
+                          className="w-full flex items-center justify-between"
+                        >
+                          <div className="flex items-center w-full">
+                            <item.icon
+                              className={cn(
+                                "h-5 w-5",
+                                isActive ? "text-[#008751]" : "text-gray-500"
+                              )}
+                            />
+                            {!collapsed && (
+                              <span className="ml-3">{item.title}</span>
+                            )}
+                          </div>
 
-                        {!collapsed &&
-                          (item.isOpen ? (
-                            <ChevronUp className={cn("h-4 w-4", isActive ? "text-[#008751]" : "text-gray-500")} />
-                          ) : (
-                            <ChevronDown className={cn("h-4 w-4", isActive ? "text-[#008751]" : "text-gray-500")} />
-                          ))}
-                          </Link>
+                          {!collapsed &&
+                            (item.isOpen ? (
+                              <ChevronUp
+                                className={cn(
+                                  "h-4 w-4",
+                                  isActive ? "text-[#008751]" : "text-gray-500"
+                                )}
+                              />
+                            ) : (
+                              <ChevronDown
+                                className={cn(
+                                  "h-4 w-4",
+                                  isActive ? "text-[#008751]" : "text-gray-500"
+                                )}
+                              />
+                            ))}
+                        </Link>
                       </button>
                     ) : (
                       <Link
@@ -644,10 +700,15 @@ export function AdminSidebar() {
                           "flex items-center px-3 py-2 rounded-lg text-sm font-medium transition-all",
                           isActive
                             ? "bg-[#008751]/10 text-[#008751] font-semibold"
-                            : "text-gray-700 hover:bg-gray-100 hover:text-[#008751]",
+                            : "text-gray-700 hover:bg-gray-100 hover:text-[#008751]"
                         )}
                       >
-                        <item.icon className={cn("h-5 w-5", isActive ? "text-[#008751]" : "text-gray-500")} />
+                        <item.icon
+                          className={cn(
+                            "h-5 w-5",
+                            isActive ? "text-[#008751]" : "text-gray-500"
+                          )}
+                        />
                         {!collapsed && (
                           <div className="ml-3 flex items-center justify-between w-full">
                             <span>{item.title}</span>
@@ -669,7 +730,10 @@ export function AdminSidebar() {
                       <div className="flex items-center">
                         {item.title}
                         {item.comingSoon && (
-                          <Badge variant="outline" className="ml-2 text-xs bg-amber-50 text-amber-700 border-amber-200">
+                          <Badge
+                            variant="outline"
+                            className="ml-2 text-xs bg-amber-50 text-amber-700 border-amber-200"
+                          >
                             Soon
                           </Badge>
                         )}
@@ -682,8 +746,8 @@ export function AdminSidebar() {
                 {item.isDropdown && item.isOpen && !collapsed && (
                   <div className="ml-9 mt-1 space-y-1 border-l-2 border-gray-100 pl-2">
                     {item.subItems?.map((subItem) => {
-                      const isSubItemActive = pathname === subItem.href
-                      const isSubItemComingSoon = isComingSoon(subItem.href)
+                      const isSubItemActive = pathname === subItem.href;
+                      const isSubItemComingSoon = isComingSoon(subItem.href);
 
                       return (
                         <Link
@@ -693,7 +757,7 @@ export function AdminSidebar() {
                             "flex items-center px-3 py-1.5 rounded-md text-sm font-medium transition-all",
                             isSubItemActive
                               ? "bg-[#008751]/5 text-[#008751] font-semibold"
-                              : "text-gray-600 hover:bg-[#008751]/5 hover:text-[#008751]",
+                              : "text-gray-600 hover:bg-[#008751]/5 hover:text-[#008751]"
                           )}
                         >
                           <div className="flex items-center justify-between w-full">
@@ -708,12 +772,12 @@ export function AdminSidebar() {
                             )}
                           </div>
                         </Link>
-                      )
+                      );
                     })}
                   </div>
                 )}
               </div>
-            )
+            );
           })}
 
           {/* Setup Section */}
@@ -721,7 +785,7 @@ export function AdminSidebar() {
             <h3
               className={cn(
                 "px-3 text-xs font-bold text-[#008751]/70 uppercase tracking-wider",
-                collapsed ? "text-center" : "",
+                collapsed ? "text-center" : ""
               )}
             >
               {!collapsed && "System Setup"}
@@ -730,9 +794,16 @@ export function AdminSidebar() {
               {setupItems.map((item) => {
                 const isActive =
                   pathname === "/admin/setup" &&
-                  item.href.includes(new URL(item.href, "http://localhost").searchParams.get("tab") || "")
+                  item.href.includes(
+                    new URL(item.href, "http://localhost").searchParams.get(
+                      "tab"
+                    ) || ""
+                  );
                 return (
-                  <Tooltip key={item.href} delayDuration={collapsed ? 100 : 1000000}>
+                  <Tooltip
+                    key={item.href}
+                    delayDuration={collapsed ? 100 : 1000000}
+                  >
                     <TooltipTrigger asChild>
                       <Link
                         href={item.href}
@@ -740,16 +811,25 @@ export function AdminSidebar() {
                           "flex items-center px-3 py-2 rounded-lg text-sm font-medium transition-all",
                           isActive
                             ? "bg-[#008751]/10 text-[#008751] font-semibold"
-                            : "text-gray-700 hover:bg-[#008751]/10 hover:text-[#008751]",
+                            : "text-gray-700 hover:bg-[#008751]/10 hover:text-[#008751]"
                         )}
                       >
-                        <item.icon className={cn("h-5 w-5", isActive ? "text-[#008751]" : "text-gray-500")} />
-                        {!collapsed && <span className="ml-3">{item.title}</span>}
+                        <item.icon
+                          className={cn(
+                            "h-5 w-5",
+                            isActive ? "text-[#008751]" : "text-gray-500"
+                          )}
+                        />
+                        {!collapsed && (
+                          <span className="ml-3">{item.title}</span>
+                        )}
                       </Link>
                     </TooltipTrigger>
-                    {collapsed && <TooltipContent side="right">{item.title}</TooltipContent>}
+                    {collapsed && (
+                      <TooltipContent side="right">{item.title}</TooltipContent>
+                    )}
                   </Tooltip>
-                )
+                );
               })}
             </div>
           </div>
@@ -773,7 +853,7 @@ export function AdminSidebar() {
         </TooltipProvider>
       </div>
     </div>
-  )
+  );
 
   return (
     <>
@@ -788,9 +868,16 @@ export function AdminSidebar() {
             <div className="flex flex-col h-full bg-white">
               <div className="p-4 border-b border-gray-100 flex items-center justify-start">
                 <div className="relative h-8 w-8 overflow-hidden rounded-full bg-[#008751] flex items-center justify-center">
-                  <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" fill className="object-contain" />
+                  <Image
+                    src="/images/ippis-logo.jpeg"
+                    alt="IPPIS Logo"
+                    fill
+                    className="object-contain"
+                  />
                 </div>
-                <span className="ml-2 font-bold text-lg text-gray-900">IPPIS Admin</span>
+                <span className="ml-2 font-bold text-lg text-gray-900">
+                  IPPIS Admin
+                </span>
               </div>
               {sidebarContent}
             </div>
@@ -800,15 +887,29 @@ export function AdminSidebar() {
         <div
           className={cn(
             "bg-white border-r border-gray-100 flex flex-col transition-all duration-300 ease-in-out hidden md:flex",
-            collapsed ? "w-[70px]" : "w-[260px]",
+            collapsed ? "w-[70px]" : "w-[260px]"
           )}
         >
           <div className="p-4 border-b border-gray-100 flex items-center justify-between">
-            <div className={cn("flex items-center", collapsed ? "justify-center w-full" : "justify-start")}>
+            <div
+              className={cn(
+                "flex items-center",
+                collapsed ? "justify-center w-full" : "justify-start"
+              )}
+            >
               <div className="relative h-8 w-8 overflow-hidden rounded-full bg-[#008751] flex items-center justify-center">
-                <Image src="/images/ippis-logo.jpeg" alt="IPPIS Logo" fill className="object-contain" />
+                <Image
+                  src="/images/ippis-logo.jpeg"
+                  alt="IPPIS Logo"
+                  fill
+                  className="object-contain"
+                />
               </div>
-              {!collapsed && <span className="ml-2 font-bold text-lg text-gray-900">IPPIS Admin</span>}
+              {!collapsed && (
+                <span className="ml-2 font-bold text-lg text-gray-900">
+                  IPPIS Admin
+                </span>
+              )}
             </div>
             {!collapsed && (
               <Button
@@ -837,5 +938,5 @@ export function AdminSidebar() {
         </div>
       )}
     </>
-  )
+  );
 }

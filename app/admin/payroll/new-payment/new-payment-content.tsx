@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -10,17 +10,7 @@ import { Download, FileText } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 
-// Mock data for employees
-const employees = [
-  { id: "1", name: "John Doe", position: "Software Engineer", department: "Engineering" },
-  { id: "2", name: "Jane Smith", position: "HR Manager", department: "Human Resources" },
-  { id: "3", name: "Michael Johnson", position: "Financial Analyst", department: "Finance" },
-  { id: "4", name: "Emily Davis", position: "Marketing Specialist", department: "Marketing" },
-  { id: "5", name: "Robert Wilson", position: "Product Manager", department: "Product" },
-]
-
-// Mock data for payment types
-const paymentTypes = [
+const PAYMENT_TYPES = [
   { id: "1", name: "Salary" },
   { id: "2", name: "Bonus" },
   { id: "3", name: "Commission" },
@@ -28,8 +18,7 @@ const paymentTypes = [
   { id: "5", name: "Reimbursement" },
 ]
 
-// Mock data for payment methods
-const paymentMethods = [
+const PAYMENT_METHODS = [
   { id: "1", name: "Bank Transfer" },
   { id: "2", name: "Check" },
   { id: "3", name: "Cash" },
@@ -37,14 +26,35 @@ const paymentMethods = [
 ]
 
 export function NewPaymentContent() {
+  const [employees, setEmployees] = useState<any[]>([])
+  const [loading, setLoading] = useState(false)
   const [selectedTab, setSelectedTab] = useState("individual")
-  const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date())
-  const [showEmployeeSelector, setShowEmployeeSelector] = useState(false)
   const [selectedEmployee, setSelectedEmployee] = useState<any>(null)
+  const [showEmployeeSelector, setShowEmployeeSelector] = useState(false)
   const [showPaymentForm, setShowPaymentForm] = useState(false)
 
-  // Form fields for individual payment
-  const individualPaymentFields: FormField[] = [
+  useEffect(() => {
+    fetchEmployees()
+  }, [])
+
+  const fetchEmployees = async () => {
+    setLoading(true)
+    try {
+      const res = await fetch("/api/admin/employees")
+      const data = await res.json()
+      if (data.success) {
+        setEmployees(data.data.employees)
+      } else {
+        console.error("Failed to fetch employees:", data.error)
+      }
+    } catch (error) {
+      console.error("Error fetching employees:", error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const getIndividualPaymentFields = (): FormField[] => [
     {
       name: "employee",
       label: "Employee",
@@ -58,7 +68,7 @@ export function NewPaymentContent() {
       label: "Payment Type",
       type: "select",
       required: true,
-      options: paymentTypes.map((type) => ({ value: type.id, label: type.name })),
+      options: PAYMENT_TYPES.map((t) => ({ value: t.id, label: t.name })),
     },
     {
       name: "paymentDate",
@@ -72,7 +82,7 @@ export function NewPaymentContent() {
       label: "Payment Method",
       type: "select",
       required: true,
-      options: paymentMethods.map((method) => ({ value: method.id, label: method.name })),
+      options: PAYMENT_METHODS.map((m) => ({ value: m.id, label: m.name })),
     },
     {
       name: "basicSalary",
@@ -81,84 +91,32 @@ export function NewPaymentContent() {
       required: true,
       defaultValue: "0.00",
     },
-    {
-      name: "houseRentAllowance",
-      label: "House Rent Allowance",
-      type: "number",
-      defaultValue: "0.00",
-    },
-    {
-      name: "medicalAllowance",
-      label: "Medical Allowance",
-      type: "number",
-      defaultValue: "0.00",
-    },
-    {
-      name: "travelAllowance",
-      label: "Travel Allowance",
-      type: "number",
-      defaultValue: "0.00",
-    },
-    {
-      name: "dearnessAllowance",
-      label: "Dearness Allowance",
-      type: "number",
-      defaultValue: "0.00",
-    },
-    {
-      name: "providentFund",
-      label: "Provident Fund",
-      type: "number",
-      defaultValue: "0.00",
-    },
-    {
-      name: "incomeTax",
-      label: "Income Tax",
-      type: "number",
-      defaultValue: "0.00",
-    },
-    {
-      name: "healthInsurance",
-      label: "Health Insurance",
-      type: "number",
-      defaultValue: "0.00",
-    },
-    {
-      name: "loanDeduction",
-      label: "Loan Deduction",
-      type: "number",
-      defaultValue: "0.00",
-    },
-    {
-      name: "comments",
-      label: "Comments",
-      type: "textarea",
-      placeholder: "Add any additional notes or comments",
-    },
+    { name: "houseRentAllowance", label: "House Rent Allowance", type: "number", defaultValue: "0.00" },
+    { name: "medicalAllowance", label: "Medical Allowance", type: "number", defaultValue: "0.00" },
+    { name: "travelAllowance", label: "Travel Allowance", type: "number", defaultValue: "0.00" },
+    { name: "dearnessAllowance", label: "Dearness Allowance", type: "number", defaultValue: "0.00" },
+    { name: "providentFund", label: "Provident Fund", type: "number", defaultValue: "0.00" },
+    { name: "incomeTax", label: "Income Tax", type: "number", defaultValue: "0.00" },
+    { name: "healthInsurance", label: "Health Insurance", type: "number", defaultValue: "0.00" },
+    { name: "loanDeduction", label: "Loan Deduction", type: "number", defaultValue: "0.00" },
+    { name: "comments", label: "Comments", type: "textarea", placeholder: "Add any notes" },
   ]
 
-  // Form fields for bulk payment
   const bulkPaymentFields: FormField[] = [
-    {
-      name: "paymentMonth",
-      label: "Payment Month",
-      type: "date",
-      required: true,
-      defaultValue: new Date(),
-    },
+    { name: "paymentMonth", label: "Payment Month", type: "date", required: true, defaultValue: new Date() },
     {
       name: "paymentType",
       label: "Payment Type",
       type: "select",
       required: true,
-      options: paymentTypes.map((type) => ({ value: type.id, label: type.name })),
+      options: PAYMENT_TYPES.map((t) => ({ value: t.id, label: t.name })),
     },
     {
       name: "paymentMethod",
       label: "Payment Method",
       type: "select",
       required: true,
-      options: paymentMethods.map((method) => ({ value: method.id, label: method.name })),
+      options: PAYMENT_METHODS.map((m) => ({ value: m.id, label: m.name })),
     },
     {
       name: "department",
@@ -174,15 +132,9 @@ export function NewPaymentContent() {
       ],
       defaultValue: "all",
     },
-    {
-      name: "comments",
-      label: "Comments",
-      type: "textarea",
-      placeholder: "Add any additional notes or comments",
-    },
+    { name: "comments", label: "Comments", type: "textarea", placeholder: "Add any notes" },
   ]
 
-  // Columns for employee selection table
   const employeeColumns = [
     { key: "name", label: "Employee Name", sortable: true },
     { key: "position", label: "Position", sortable: true },
@@ -195,23 +147,58 @@ export function NewPaymentContent() {
   ]
 
   const handleSelectEmployee = (id: string) => {
-    const employee = employees.find((emp) => emp.id === id)
-    setSelectedEmployee(employee)
+    const employee = employees.find((e) => e.id === id)
+    setSelectedEmployee(employee || null)
     setShowEmployeeSelector(false)
     setShowPaymentForm(true)
   }
 
-  const handleSubmitIndividualPayment = (data: Record<string, any>) => {
-    console.log("Individual payment submitted:", data)
-    // Here you would typically send this data to your API
-    alert("Payment processed successfully!")
-    setShowPaymentForm(false)
-    setSelectedEmployee(null)
+ const handleSubmitIndividualPayment = async (formData: Record<string, any>) => {
+  if (!selectedEmployee) {
+    alert("No employee selected.")
+    return
   }
+
+  const payload = {
+    amount: parseFloat(formData.basicSalary || "0"),
+    clientReference: `PAY-${Date.now()}`,
+    transactionReference: `TX-${Date.now()}`,
+    initiatorAccountNumber: "1234567890",
+    initiatorInstitutionCode: "001",
+    initiatorAccountName: "IPPIS Payroll",
+    initiatorBVN: "12345678901",
+    beneficiaryAccountNumber: selectedEmployee.accountNumber,
+    beneficiaryIssuerCode: selectedEmployee.bankCode,
+  }
+
+  try {
+    const res = await fetch("/api/payments/etranzact", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    })
+
+    const result = await res.json()
+
+    if (res.ok && result.success) {
+      alert("Payment processed successfully!")
+      setShowPaymentForm(false)
+      setSelectedEmployee(null)
+    } else {
+      console.error("Payment failed:", result)
+      alert(`Failed to process payment: ${result.error || "Unknown error"}`)
+    }
+  } catch (error: any) {
+    console.error("Unexpected error:", error)
+    alert("An unexpected error occurred while processing the payment.")
+  }
+}
+
 
   const handleSubmitBulkPayment = (data: Record<string, any>) => {
     console.log("Bulk payment submitted:", data)
-    // Here you would typically send this data to your API
     alert("Bulk payment processed successfully!")
   }
 
@@ -239,36 +226,38 @@ export function NewPaymentContent() {
           <TabsTrigger value="individual">Individual Payment</TabsTrigger>
           <TabsTrigger value="bulk">Bulk Payment</TabsTrigger>
         </TabsList>
+
         <TabsContent value="individual" className="space-y-4">
           <Card>
             <CardHeader>
               <CardTitle>Individual Employee Payment</CardTitle>
-              <CardDescription>Process payment for a single employee. Select an employee to begin.</CardDescription>
+              <CardDescription>Select an employee to process their payment.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               {!selectedEmployee && !showPaymentForm ? (
                 <Button onClick={() => setShowEmployeeSelector(true)}>Select Employee</Button>
-              ) : showPaymentForm ? (
-                <EnhancedForm
-                  fields={individualPaymentFields}
-                  onSubmit={handleSubmitIndividualPayment}
-                  onCancel={() => {
-                    setShowPaymentForm(false)
-                    setSelectedEmployee(null)
-                  }}
-                  submitLabel="Process Payment"
-                />
-              ) : null}
+              ) : (
+                showPaymentForm && (
+                  <EnhancedForm
+                    fields={getIndividualPaymentFields()}
+                    onSubmit={handleSubmitIndividualPayment}
+                    onCancel={() => {
+                      setSelectedEmployee(null)
+                      setShowPaymentForm(false)
+                    }}
+                    submitLabel="Process Payment"
+                  />
+                )
+              )}
             </CardContent>
           </Card>
         </TabsContent>
+
         <TabsContent value="bulk" className="space-y-4">
           <Card>
             <CardHeader>
               <CardTitle>Bulk Payment Processing</CardTitle>
-              <CardDescription>
-                Process payments for multiple employees at once. Select a payment period and type.
-              </CardDescription>
+              <CardDescription>Process salary payments for multiple employees.</CardDescription>
             </CardHeader>
             <CardContent>
               <EnhancedForm
@@ -281,7 +270,7 @@ export function NewPaymentContent() {
         </TabsContent>
       </Tabs>
 
-      {/* Employee Selection Dialog */}
+      {/* Employee Selector Modal */}
       <Dialog open={showEmployeeSelector} onOpenChange={setShowEmployeeSelector}>
         <DialogContent className="max-w-4xl">
           <DialogHeader>
@@ -292,6 +281,7 @@ export function NewPaymentContent() {
               title="Employees"
               columns={employeeColumns}
               data={employees}
+              isLoading={loading}
               onAdd={() => {}}
               onEdit={() => {}}
               onDelete={() => {}}

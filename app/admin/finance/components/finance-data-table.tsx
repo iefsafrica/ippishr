@@ -84,196 +84,223 @@ export function FinanceDataTable({
   currencySymbol = "$",
   showTotals = false,
   totalFields = [],
+  // currentRows,
+  // handlePrev,
+  // handleNext,
 }: FinanceDataTableProps) {
-  const [searchTerm, setSearchTerm] = useState("")
-  const [currentPage, setCurrentPage] = useState(1)
-  const [itemsPerPage, setItemsPerPage] = useState(10)
-  const [sortColumn, setSortColumn] = useState<string | null>(null)
-  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc")
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
-  const [itemToDelete, setItemToDelete] = useState<string | null>(null)
-  const [selectedRows, setSelectedRows] = useState<string[]>([])
-  const [activeFilters, setActiveFilters] = useState<Record<string, any>>({})
-  const [isFilterOpen, setIsFilterOpen] = useState(false)
+  const [searchTerm, setSearchTerm] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [sortColumn, setSortColumn] = useState<string | null>(null);
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [itemToDelete, setItemToDelete] = useState<string | null>(null);
+  const [selectedRows, setSelectedRows] = useState<string[]>([]);
+  const [activeFilters, setActiveFilters] = useState<Record<string, any>>({});
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   // Filter data based on search term and active filters
   const filteredData = data.filter((item) => {
     // Search term filter
     const matchesSearch =
       !searchTerm ||
-      Object.values(item).some((value) => value && value.toString().toLowerCase().includes(searchTerm.toLowerCase()))
+      Object.values(item).some(
+        (value) =>
+          value &&
+          value.toString().toLowerCase().includes(searchTerm.toLowerCase())
+      );
 
     // Active filters
-    const matchesFilters = Object.entries(activeFilters).every(([key, value]) => {
-      if (!value || (Array.isArray(value) && value.length === 0)) return true
+    const matchesFilters = Object.entries(activeFilters).every(
+      ([key, value]) => {
+        if (!value || (Array.isArray(value) && value.length === 0)) return true;
 
-      const filterOption = filterOptions.find((option) => option.id === key)
-      if (!filterOption) return true
+        const filterOption = filterOptions.find((option) => option.id === key);
+        if (!filterOption) return true;
 
-      if (filterOption.type === "select") {
-        return item[key] === value
-      } else if (filterOption.type === "date") {
-        const itemDate = new Date(item[key])
-        const filterDate = new Date(value)
-        return itemDate.toDateString() === filterDate.toDateString()
-      } else if (filterOption.type === "checkbox" && Array.isArray(value)) {
-        return value.includes(item[key])
-      } else if (filterOption.type === "number-range" && typeof value === "object") {
-        const itemValue = Number(item[key])
-        const { min, max } = value
-        if (min !== undefined && max !== undefined) {
-          return itemValue >= min && itemValue <= max
-        } else if (min !== undefined) {
-          return itemValue >= min
-        } else if (max !== undefined) {
-          return itemValue <= max
+        if (filterOption.type === "select") {
+          return item[key] === value;
+        } else if (filterOption.type === "date") {
+          const itemDate = new Date(item[key]);
+          const filterDate = new Date(value);
+          return itemDate.toDateString() === filterDate.toDateString();
+        } else if (filterOption.type === "checkbox" && Array.isArray(value)) {
+          return value.includes(item[key]);
+        } else if (
+          filterOption.type === "number-range" &&
+          typeof value === "object"
+        ) {
+          const itemValue = Number(item[key]);
+          const { min, max } = value;
+          if (min !== undefined && max !== undefined) {
+            return itemValue >= min && itemValue <= max;
+          } else if (min !== undefined) {
+            return itemValue >= min;
+          } else if (max !== undefined) {
+            return itemValue <= max;
+          }
         }
+
+        return true;
       }
+    );
 
-      return true
-    })
-
-    return matchesSearch && matchesFilters
-  })
+    return matchesSearch && matchesFilters;
+  });
 
   // Sort data
   const sortedData = sortColumn
     ? [...filteredData].sort((a, b) => {
-        const aValue = a[sortColumn]
-        const bValue = b[sortColumn]
+        const aValue = a[sortColumn];
+        const bValue = b[sortColumn];
 
-        if (aValue < bValue) return sortDirection === "asc" ? -1 : 1
-        if (aValue > bValue) return sortDirection === "asc" ? 1 : -1
-        return 0
+        if (aValue < bValue) return sortDirection === "asc" ? -1 : 1;
+        if (aValue > bValue) return sortDirection === "asc" ? 1 : -1;
+        return 0;
       })
-    : filteredData
+    : filteredData;
 
   // Paginate data
-  const indexOfLastItem = currentPage * itemsPerPage
-  const indexOfFirstItem = indexOfLastItem - itemsPerPage
-  const currentItems = sortedData.slice(indexOfFirstItem, indexOfLastItem)
-  const totalPages = Math.ceil(sortedData.length / itemsPerPage)
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentItems = sortedData.slice(indexOfFirstItem, indexOfLastItem);
+  const totalPages = Math.ceil(sortedData.length / itemsPerPage);
 
   // Calculate totals for specified fields
   const totals = showTotals
-    ? totalFields.reduce(
-        (acc, field) => {
-          acc[field] = filteredData.reduce((sum, item) => sum + (Number(item[field]) || 0), 0)
-          return acc
-        },
-        {} as Record<string, number>,
-      )
-    : {}
+    ? totalFields.reduce((acc, field) => {
+        acc[field] = filteredData.reduce(
+          (sum, item) => sum + (Number(item[field]) || 0),
+          0
+        );
+        return acc;
+      }, {} as Record<string, number>)
+    : {};
 
   // Reset to first page when filters change
   useEffect(() => {
-    setCurrentPage(1)
-  }, [searchTerm, activeFilters])
+    setCurrentPage(1);
+  }, [searchTerm, activeFilters]);
 
   const handleSort = (column: string) => {
     if (sortColumn === column) {
-      setSortDirection(sortDirection === "asc" ? "desc" : "asc")
+      setSortDirection(sortDirection === "asc" ? "desc" : "asc");
     } else {
-      setSortColumn(column)
-      setSortDirection("asc")
+      setSortColumn(column);
+      setSortDirection("asc");
     }
-  }
+  };
 
   const handlePageChange = (page: number) => {
-    setCurrentPage(page)
-  }
+    setCurrentPage(page);
+  };
 
   const handleExportPDF = () => {
-    console.log("Exporting to PDF:", selectedRows.length ? selectedRows : "all data")
+    console.log(
+      "Exporting to PDF:",
+      selectedRows.length ? selectedRows : "all data"
+    );
     // Implement PDF export logic
-  }
+  };
 
   const handleExportCSV = () => {
-    console.log("Exporting to CSV:", selectedRows.length ? selectedRows : "all data")
+    console.log(
+      "Exporting to CSV:",
+      selectedRows.length ? selectedRows : "all data"
+    );
     // Implement CSV export logic
-  }
+  };
 
   const handlePrint = () => {
-    console.log("Printing:", selectedRows.length ? selectedRows : "all data")
-    window.print()
-  }
+    console.log("Printing:", selectedRows.length ? selectedRows : "all data");
+    window.print();
+  };
 
   const confirmDelete = (id: string) => {
-    setItemToDelete(id)
-    setDeleteDialogOpen(true)
-  }
+    setItemToDelete(id);
+    setDeleteDialogOpen(true);
+  };
 
   const executeDelete = () => {
     if (itemToDelete) {
-      onDelete(itemToDelete)
-      setDeleteDialogOpen(false)
-      setItemToDelete(null)
+      onDelete(itemToDelete);
+      setDeleteDialogOpen(false);
+      setItemToDelete(null);
     }
-  }
+  };
 
   const handleSelectRow = (id: string) => {
-    setSelectedRows((prev) => (prev.includes(id) ? prev.filter((rowId) => rowId !== id) : [...prev, id]))
-  }
+    setSelectedRows((prev) =>
+      prev.includes(id) ? prev.filter((rowId) => rowId !== id) : [...prev, id]
+    );
+  };
 
   const handleSelectAllRows = () => {
     if (selectedRows.length === currentItems.length) {
-      setSelectedRows([])
+      setSelectedRows([]);
     } else {
-      setSelectedRows(currentItems.map((item) => item.id))
+      setSelectedRows(currentItems.map((item) => item.id));
     }
-  }
+  };
 
   const handleFilterChange = (filterId: string, value: any) => {
     setActiveFilters((prev) => ({
       ...prev,
       [filterId]: value,
-    }))
-  }
+    }));
+  };
 
   const clearFilter = (filterId: string) => {
     setActiveFilters((prev) => {
-      const newFilters = { ...prev }
-      delete newFilters[filterId]
-      return newFilters
-    })
-  }
+      const newFilters = { ...prev };
+      delete newFilters[filterId];
+      return newFilters;
+    });
+  };
 
   const clearAllFilters = () => {
-    setActiveFilters({})
-  }
+    setActiveFilters({});
+  };
 
   const renderFilterBadges = () => {
     return Object.entries(activeFilters).map(([key, value]) => {
-      const filterOption = filterOptions.find((option) => option.id === key)
-      if (!filterOption) return null
+      const filterOption = filterOptions.find((option) => option.id === key);
+      if (!filterOption) return null;
 
-      let displayValue = value
+      let displayValue = value;
 
       if (filterOption.type === "select") {
-        const option = filterOption.options.find((opt) => opt.value === value)
-        displayValue = option?.label || value
+        const option = filterOption.options.find((opt) => opt.value === value);
+        displayValue = option?.label || value;
       } else if (filterOption.type === "date") {
-        displayValue = format(new Date(value), "PPP")
+        displayValue = format(new Date(value), "PPP");
       } else if (filterOption.type === "checkbox" && Array.isArray(value)) {
         displayValue = value
           .map((v) => {
-            const option = filterOption.options.find((opt) => opt.value === v)
-            return option?.label || v
+            const option = filterOption.options.find((opt) => opt.value === v);
+            return option?.label || v;
           })
-          .join(", ")
-      } else if (filterOption.type === "number-range" && typeof value === "object") {
-        const { min, max } = value
+          .join(", ");
+      } else if (
+        filterOption.type === "number-range" &&
+        typeof value === "object"
+      ) {
+        const { min, max } = value;
         if (min !== undefined && max !== undefined) {
-          displayValue = `${min} - ${max}`
+          displayValue = `${min} - ${max}`;
         } else if (min !== undefined) {
-          displayValue = `≥ ${min}`
+          displayValue = `≥ ${min}`;
         } else if (max !== undefined) {
-          displayValue = `≤ ${max}`
+          displayValue = `≤ ${max}`;
         }
       }
 
       return (
-        <Badge key={key} variant="outline" className="flex items-center gap-1 bg-blue-50">
+        <Badge
+          key={key}
+          variant="outline"
+          className="flex items-center gap-1 bg-blue-50"
+        >
           <span>
             {filterOption.label}: {displayValue}
           </span>
@@ -286,9 +313,9 @@ export function FinanceDataTable({
             <X className="h-3 w-3" />
           </Button>
         </Badge>
-      )
-    })
-  }
+      );
+    });
+  };
 
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat("en-US", {
@@ -297,8 +324,8 @@ export function FinanceDataTable({
       currencyDisplay: "symbol",
     })
       .format(value)
-      .replace("$", currencySymbol)
-  }
+      .replace("$", currencySymbol);
+  };
 
   return (
     <div className="space-y-4">
@@ -335,7 +362,9 @@ export function FinanceDataTable({
                           {filter.type === "select" && (
                             <Select
                               value={activeFilters[filter.id] || ""}
-                              onValueChange={(value) => handleFilterChange(filter.id, value)}
+                              onValueChange={(value) =>
+                                handleFilterChange(filter.id, value)
+                              }
                             >
                               <SelectTrigger id={filter.id}>
                                 <SelectValue placeholder="Select..." />
@@ -343,7 +372,10 @@ export function FinanceDataTable({
                               <SelectContent>
                                 <SelectItem value="all">All</SelectItem>
                                 {filter.options.map((option) => (
-                                  <SelectItem key={option.value} value={option.value}>
+                                  <SelectItem
+                                    key={option.value}
+                                    value={option.value}
+                                  >
                                     {option.label}
                                   </SelectItem>
                                 ))}
@@ -355,8 +387,14 @@ export function FinanceDataTable({
                             <div className="border rounded-md p-1">
                               <Calendar
                                 mode="single"
-                                selected={activeFilters[filter.id] ? new Date(activeFilters[filter.id]) : undefined}
-                                onSelect={(date) => handleFilterChange(filter.id, date)}
+                                selected={
+                                  activeFilters[filter.id]
+                                    ? new Date(activeFilters[filter.id])
+                                    : undefined
+                                }
+                                onSelect={(date) =>
+                                  handleFilterChange(filter.id, date)
+                                }
                                 className="rounded-md border"
                               />
                             </div>
@@ -365,29 +403,45 @@ export function FinanceDataTable({
                           {filter.type === "checkbox" && (
                             <div className="space-y-2">
                               {filter.options.map((option) => (
-                                <div key={option.value} className="flex items-center space-x-2">
+                                <div
+                                  key={option.value}
+                                  className="flex items-center space-x-2"
+                                >
                                   <Checkbox
                                     id={`${filter.id}-${option.value}`}
                                     checked={
                                       Array.isArray(activeFilters[filter.id]) &&
-                                      activeFilters[filter.id]?.includes(option.value)
+                                      activeFilters[filter.id]?.includes(
+                                        option.value
+                                      )
                                     }
                                     onCheckedChange={(checked) => {
-                                      const currentValues = Array.isArray(activeFilters[filter.id])
+                                      const currentValues = Array.isArray(
+                                        activeFilters[filter.id]
+                                      )
                                         ? activeFilters[filter.id]
-                                        : []
+                                        : [];
 
                                       if (checked) {
-                                        handleFilterChange(filter.id, [...currentValues, option.value])
+                                        handleFilterChange(filter.id, [
+                                          ...currentValues,
+                                          option.value,
+                                        ]);
                                       } else {
                                         handleFilterChange(
                                           filter.id,
-                                          currentValues.filter((v) => v !== option.value),
-                                        )
+                                          currentValues.filter(
+                                            (v) => v !== option.value
+                                          )
+                                        );
                                       }
                                     }}
                                   />
-                                  <Label htmlFor={`${filter.id}-${option.value}`}>{option.label}</Label>
+                                  <Label
+                                    htmlFor={`${filter.id}-${option.value}`}
+                                  >
+                                    {option.label}
+                                  </Label>
                                 </div>
                               ))}
                             </div>
@@ -399,14 +453,22 @@ export function FinanceDataTable({
                                 type="number"
                                 placeholder="Min"
                                 value={
-                                  activeFilters[filter.id] && activeFilters[filter.id].min !== undefined
+                                  activeFilters[filter.id] &&
+                                  activeFilters[filter.id].min !== undefined
                                     ? activeFilters[filter.id].min
                                     : ""
                                 }
                                 onChange={(e) => {
-                                  const min = e.target.value === "" ? undefined : Number(e.target.value)
-                                  const current = activeFilters[filter.id] || {}
-                                  handleFilterChange(filter.id, { ...current, min })
+                                  const min =
+                                    e.target.value === ""
+                                      ? undefined
+                                      : Number(e.target.value);
+                                  const current =
+                                    activeFilters[filter.id] || {};
+                                  handleFilterChange(filter.id, {
+                                    ...current,
+                                    min,
+                                  });
                                 }}
                                 className="w-1/2"
                               />
@@ -415,14 +477,22 @@ export function FinanceDataTable({
                                 type="number"
                                 placeholder="Max"
                                 value={
-                                  activeFilters[filter.id] && activeFilters[filter.id].max !== undefined
+                                  activeFilters[filter.id] &&
+                                  activeFilters[filter.id].max !== undefined
                                     ? activeFilters[filter.id].max
                                     : ""
                                 }
                                 onChange={(e) => {
-                                  const max = e.target.value === "" ? undefined : Number(e.target.value)
-                                  const current = activeFilters[filter.id] || {}
-                                  handleFilterChange(filter.id, { ...current, max })
+                                  const max =
+                                    e.target.value === ""
+                                      ? undefined
+                                      : Number(e.target.value);
+                                  const current =
+                                    activeFilters[filter.id] || {};
+                                  handleFilterChange(filter.id, {
+                                    ...current,
+                                    max,
+                                  });
                                 }}
                                 className="w-1/2"
                               />
@@ -432,7 +502,11 @@ export function FinanceDataTable({
                       ))}
                     </div>
                     <div className="flex justify-between pt-2">
-                      <Button variant="outline" size="sm" onClick={clearAllFilters}>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={clearAllFilters}
+                      >
                         Clear All
                       </Button>
                       <Button size="sm" onClick={() => setIsFilterOpen(false)}>
@@ -453,22 +527,34 @@ export function FinanceDataTable({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={handleExportPDF} className="cursor-pointer">
+                <DropdownMenuItem
+                  onClick={handleExportPDF}
+                  className="cursor-pointer"
+                >
                   <FileText className="mr-2 h-4 w-4" />
                   Export to PDF
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleExportCSV} className="cursor-pointer">
+                <DropdownMenuItem
+                  onClick={handleExportCSV}
+                  className="cursor-pointer"
+                >
                   <FileText className="mr-2 h-4 w-4" />
                   Export to CSV
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={handlePrint} className="cursor-pointer">
+                <DropdownMenuItem
+                  onClick={handlePrint}
+                  className="cursor-pointer"
+                >
                   <Printer className="mr-2 h-4 w-4" />
                   Print
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
 
-            <Button onClick={onAdd} className="gap-1 bg-green-600 hover:bg-green-700">
+            <Button
+              onClick={onAdd}
+              className="gap-1 bg-green-600 hover:bg-green-700"
+            >
               <Plus className="h-4 w-4" />
               Add New
             </Button>
@@ -497,17 +583,30 @@ export function FinanceDataTable({
             <TableRow>
               <TableHead className="w-[40px]">
                 <Checkbox
-                  checked={selectedRows.length === currentItems.length && currentItems.length > 0}
+                  checked={
+                    selectedRows.length === currentItems.length &&
+                    currentItems.length > 0
+                  }
                   onCheckedChange={handleSelectAllRows}
                   aria-label="Select all rows"
                 />
               </TableHead>
               {columns.map((column) => (
-                <TableHead key={column.key} className={`whitespace-nowrap ${column.width ? column.width : ""}`}>
+                <TableHead
+                  key={column.key}
+                  className={`whitespace-nowrap ${
+                    column.width ? column.width : ""
+                  }`}
+                >
                   <div className="flex items-center gap-1">
                     {column.label}
                     {column.sortable && (
-                      <Button variant="ghost" size="sm" className="h-8 w-8 p-0" onClick={() => handleSort(column.key)}>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 w-8 p-0"
+                        onClick={() => handleSort(column.key)}
+                      >
                         <ArrowUpDown className="h-4 w-4" />
                         <span className="sr-only">Sort by {column.label}</span>
                       </Button>
@@ -537,7 +636,10 @@ export function FinanceDataTable({
               ))
             ) : currentItems.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={columns.length + 2} className="text-center py-8 text-gray-500">
+                <TableCell
+                  colSpan={columns.length + 2}
+                  className="text-center py-8 text-gray-500"
+                >
                   No records found
                 </TableCell>
               </TableRow>
@@ -553,7 +655,9 @@ export function FinanceDataTable({
                   </TableCell>
                   {columns.map((column) => (
                     <TableCell key={`${row.id}-${column.key}`}>
-                      {column.render ? column.render(row[column.key], row) : row[column.key]}
+                      {column.render
+                        ? column.render(row[column.key], row)
+                        : row[column.key]}
                     </TableCell>
                   ))}
                   <TableCell className="text-right">
@@ -578,17 +682,27 @@ export function FinanceDataTable({
                       </Button>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8"
+                          >
                             <MoreHorizontal className="h-4 w-4" />
                             <span className="sr-only">More options</span>
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => onView(row.id)} className="cursor-pointer">
+                          <DropdownMenuItem
+                            onClick={() => onView(row.id)}
+                            className="cursor-pointer"
+                          >
                             <Eye className="mr-2 h-4 w-4" />
                             View Details
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => onEdit(row.id)} className="cursor-pointer">
+                          <DropdownMenuItem
+                            onClick={() => onEdit(row.id)}
+                            className="cursor-pointer"
+                          >
                             <Edit className="mr-2 h-4 w-4" />
                             Edit
                           </DropdownMenuItem>
@@ -620,8 +734,8 @@ export function FinanceDataTable({
                         ? column.render(totals[column.key], { id: "total" })
                         : formatCurrency(totals[column.key])
                       : column.key === "description"
-                        ? "Total"
-                        : null}
+                      ? "Total"
+                      : null}
                   </TableCell>
                 ))}
                 <TableCell />
@@ -631,27 +745,73 @@ export function FinanceDataTable({
         </Table>
       </div>
 
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <p className="text-sm text-gray-500">
-            Showing {indexOfFirstItem + 1}-{Math.min(indexOfLastItem, sortedData.length)} of {sortedData.length} items
-          </p>
-          <Select value={itemsPerPage.toString()} onValueChange={(value) => setItemsPerPage(Number(value))}>
-            <SelectTrigger className="h-8 w-[110px]">
-              <SelectValue placeholder="10 per page" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="10">10 per page</SelectItem>
-              <SelectItem value="20">20 per page</SelectItem>
-              <SelectItem value="50">50 per page</SelectItem>
-              <SelectItem value="100">100 per page</SelectItem>
-            </SelectContent>
-          </Select>
+      <div className="flex items-center justify-between mt-4">
+        <div className="text-sm text-gray-500">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-4">
+            {/* Item range + per-page selector */}
+            <div className="flex items-center gap-2">
+              <p className="text-sm text-gray-500">
+                Showing 1 -
+                50 of
+                50 payer
+              </p>
+
+              <Select
+                value={itemsPerPage.toString()}
+                onValueChange={(value) => {
+                  setItemsPerPage(Number(value));
+                  setCurrentPage(1); // Reset to page 1 when itemsPerPage changes
+                }}
+              >
+                <SelectTrigger className="h-8 w-[110px]">
+                  <SelectValue placeholder="Items per page" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="10">10 per page</SelectItem>
+                  <SelectItem value="20">20 per page</SelectItem>
+                  <SelectItem value="50">50 per page</SelectItem>
+                  <SelectItem value="100">100 per page</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
         </div>
 
-        {totalPages > 1 && (
-          <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={handlePageChange} />
-        )}
+        <div className="flex items-center space-x-2">
+          <Button
+            variant="outline"
+            size="sm"
+            // onClick={handlePrev}
+            disabled={currentPage === 1}
+          >
+            Previous
+          </Button>
+
+          {/* Dynamically render page numbers */}
+          {Array.from({ length: totalPages }, (_, index) => {
+            const page = index + 1;
+            return (
+              <Button
+                key={page}
+                variant="outline"
+                size="sm"
+                className={page === currentPage ? "bg-green-300" : ""}
+                onClick={() => setCurrentPage(page)}
+              >
+                {page}
+              </Button>
+            );
+          })}
+
+          <Button
+            variant="outline"
+            size="sm"
+            // onClick={handleNext}
+            disabled={currentPage === totalPages}
+          >
+            Next
+          </Button>
+        </div>
       </div>
 
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
@@ -659,11 +819,15 @@ export function FinanceDataTable({
           <DialogHeader>
             <DialogTitle>Confirm Deletion</DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete this item? This action cannot be undone.
+              Are you sure you want to delete this item? This action cannot be
+              undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="flex space-x-2 justify-end">
-            <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>
+            <Button
+              variant="outline"
+              onClick={() => setDeleteDialogOpen(false)}
+            >
               Cancel
             </Button>
             <Button variant="destructive" onClick={executeDelete}>
@@ -673,5 +837,5 @@ export function FinanceDataTable({
         </DialogContent>
       </Dialog>
     </div>
-  )
+  );
 }

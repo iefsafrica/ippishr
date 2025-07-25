@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -41,16 +42,7 @@ import { Label } from "@/components/ui/label"
 import { DataExportMenu } from "../components/data-export-menu"
 import { AdvancedSearch } from "../components/advanced-search"
 import ExportService from "../services/export-service"
-
-interface Employee {
-  id: string
-  name: string
-  email: string
-  department: string
-  position: string
-  status: "active" | "inactive" | "pending"
-  join_date: string
-}
+import { Employee3 } from "@/types/employee";
 
 interface PaginationInfo {
   page: number
@@ -59,84 +51,98 @@ interface PaginationInfo {
   totalPages: number
 }
 
-export default function EmployeesContent() {
-  const [searchTerm, setSearchTerm] = useState("")
-  const [statusFilter, setStatusFilter] = useState("all")
-  const [departmentFilter, setDepartmentFilter] = useState("all")
-  const [employees, setEmployees] = useState<Employee[]>([])
-  const [loading, setLoading] = useState(true)
-  const [currentPage, setCurrentPage] = useState(1)
-  const [itemsPerPage] = useState(10)
+export default function EmployeesContent({ employees: initialEmployees }: { employees: Employee3[] }) {
+  const [employees, setEmployees] = useState<Employee3[]>(initialEmployees);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [departmentFilter, setDepartmentFilter] = useState("all");
+  const [loading, setLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
   const [paginationInfo, setPaginationInfo] = useState<PaginationInfo>({
     page: 1,
     limit: 10,
     total: 0,
     totalPages: 0,
-  })
-  const [showAddDialog, setShowAddDialog] = useState(false)
-  const [newEmployee, setNewEmployee] = useState({
+  });
+  const [itemsPerPage, setItemsPerPage] = useState(50);
+
+  const [showAddDialog, setShowAddDialog] = useState(false);
+  type NewEmployee = {
+    name: string;
+    email: string;
+    department: string;
+    position: string;
+    status: "active" | "inactive" | "pending";
+  };
+
+  const [newEmployee, setNewEmployee] = useState<NewEmployee>({
     name: "",
     email: "",
     department: "Finance",
     position: "",
-    status: "active" as const,
-  })
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [advancedSearchParams, setAdvancedSearchParams] = useState<Record<string, string>>({})
+    status: "active",
+  });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [advancedSearchParams, setAdvancedSearchParams] = useState<
+    Record<string, string>
+  >({});
 
-  const { toast } = useToast()
+  const { toast } = useToast();
+  const router = useRouter();
+
+  const fetchEmployees = async () => {
+    setLoading(true);
+    try {
+      const params = new URLSearchParams();
+      if (searchTerm) params.append("search", searchTerm);
+      if (statusFilter !== "all") params.append("status", statusFilter);
+      if (departmentFilter !== "all") params.append("department", departmentFilter);
+      params.append("page", currentPage.toString());
+      params.append("limit", itemsPerPage.toString());
+
+      Object.entries(advancedSearchParams).forEach(([key, value]) => {
+        if (value) params.append(key, value);
+      });
+
+      const response = await fetch(`/api/admin/employees?${params.toString()}`);
+      if (!response.ok) throw new Error(`Failed to fetch employees: ${response.status}`);
+
+      const data = await response.json();
+      if (data.success) {
+        setEmployees(data.data.employees);
+        setPaginationInfo(data.data.pagination);
+      } else {
+        throw new Error(data.error || "Failed to fetch employees");
+      }
+    } catch (error) {
+      console.error("Failed to load employees:", error);
+      toast({
+        title: "Error",
+        description: "Failed to load employees. Please try again.",
+        variant: "destructive", 
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // Load employees with filters
   useEffect(() => {
-    const loadEmployees = async () => {
-      setLoading(true)
-      try {
-        // Build query parameters
-        const params = new URLSearchParams()
-        if (searchTerm) params.append("search", searchTerm)
-        if (statusFilter !== "all") params.append("status", statusFilter)
-        if (departmentFilter !== "all") params.append("department", departmentFilter)
-        params.append("page", currentPage.toString())
-        params.append("limit", itemsPerPage.toString())
-
-        // Add advanced search params
-        Object.entries(advancedSearchParams).forEach(([key, value]) => {
-          if (value) params.append(key, value)
-        })
-
-        const response = await fetch(`/api/admin/employees?${params.toString()}`)
-
-        if (!response.ok) {
-          throw new Error(`Failed to fetch employees: ${response.status}`)
-        }
-
-        const data = await response.json()
-
-        if (data.success) {
-          setEmployees(data.data.employees)
-          setPaginationInfo(data.data.pagination)
-        } else {
-          throw new Error(data.error || "Failed to fetch employees")
-        }
-      } catch (error) {
-        console.error("Failed to load employees:", error)
-        toast({
-          title: "Error",
-          description: "Failed to load employees. Please try again.",
-          variant: "destructive",
-        })
-      } finally {
-        setLoading(false)
-      }
-    }
-
     // Add a small delay to prevent too many API calls while typing
     const handler = setTimeout(() => {
-      loadEmployees()
-    }, 300)
+      fetchEmployees();
+    }, 300);
 
-    return () => clearTimeout(handler)
-  }, [searchTerm, statusFilter, departmentFilter, currentPage, itemsPerPage, advancedSearchParams, toast])
+    return () => clearTimeout(handler);
+  }, [
+    searchTerm,
+    statusFilter,
+    departmentFilter,
+    currentPage,
+    itemsPerPage,
+    advancedSearchParams,
+    toast,
+  ]);
 
   // Handle adding a new employee
   const handleAddEmployee = async () => {
@@ -146,11 +152,11 @@ export default function EmployeesContent() {
         title: "Validation Error",
         description: "Please fill in all required fields.",
         variant: "destructive",
-      })
-      return
+      });
+      return;
     }
 
-    setIsSubmitting(true)
+    setIsSubmitting(true);
     try {
       const response = await fetch("/api/admin/employees", {
         method: "POST",
@@ -158,119 +164,118 @@ export default function EmployeesContent() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify(newEmployee),
-      })
+      });
 
       // if (!response.ok) {
       //   const errorData = await response.json()
       //   throw new Error(errorData.error || "Failed to add employee")
       // }
       if (!response.ok) {
-  const errorData = await response.json()
+        const errorData = await response.json();
 
-  // Handle duplicate email error specifically
-  if (
-    errorData.details &&
-    errorData.details.includes("duplicate key") &&
-    errorData.details.includes("employees_email_key")
-  ) {
-    throw new Error("An employee with this email already exists.")
-  }
+        // Handle duplicate email error specifically
+        if (
+          errorData.details &&
+          errorData.details.includes("duplicate key") &&
+          errorData.details.includes("employees_email_key")
+        ) {
+          throw new Error("An employee with this email already exists.");
+        }
 
-  throw new Error(errorData.error || "Failed to add employee")
-}
-
-
-      const data = await response.json()
-
-      // Refresh the employee list
-      const params = new URLSearchParams()
-      if (searchTerm) params.append("search", searchTerm)
-      if (statusFilter !== "all") params.append("status", statusFilter)
-      if (departmentFilter !== "all") params.append("department", departmentFilter)
-      params.append("page", currentPage.toString())
-      params.append("limit", itemsPerPage.toString())
-
-      const refreshResponse = await fetch(`/api/admin/employees?${params.toString()}`)
-      const refreshData = await refreshResponse.json()
-
-      if (refreshData.success) {
-        setEmployees(refreshData.data.employees)
-        setPaginationInfo(refreshData.data.pagination)
+        throw new Error(errorData.error || "Failed to add employee");
       }
 
-      setShowAddDialog(false)
+      const data = await response.json();
+
+      // Refresh the employee list
+      const params = new URLSearchParams();
+      if (searchTerm) params.append("search", searchTerm);
+      if (statusFilter !== "all") params.append("status", statusFilter);
+      if (departmentFilter !== "all")
+        params.append("department", departmentFilter);
+      params.append("page", currentPage.toString());
+      params.append("limit", itemsPerPage.toString());
+
+      const refreshResponse = await fetch(
+        `/api/admin/employees?${params.toString()}`
+      );
+      const refreshData = await refreshResponse.json();
+
+      if (refreshData.success) {
+        setEmployees(refreshData.data.employees);
+        setPaginationInfo(refreshData.data.pagination);
+      }
+
+      setShowAddDialog(false);
       setNewEmployee({
         name: "",
         email: "",
         department: "Finance",
         position: "",
         status: "active" as const,
-      })
+      });
 
       toast({
         title: "Success",
         description: `Employee ${data.data.name} has been added successfully.`,
-      })
+      });
     } catch (error) {
-      console.error("Failed to add employee:", error)
+      console.error("Failed to add employee:", error);
       toast({
         title: "Error",
-        description: error instanceof Error ? error.message : "Failed to add employee. Please try again.",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Failed to add employee. Please try again.",
         variant: "destructive",
-      })
+      });
     } finally {
-      setIsSubmitting(false)
+      setIsSubmitting(false);
     }
-  }
+  };
 
   // Handle employee deletion
   const handleDeleteEmployee = async (id: string, name: string) => {
     if (!confirm(`Are you sure you want to delete ${name}?`)) {
-      return
+      return;
     }
 
     try {
       const response = await fetch(`/api/admin/employees/${id}`, {
         method: "DELETE",
-      })
+      });
 
       if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || "Failed to delete employee")
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to delete employee");
       }
 
-      // Refresh the employee list
-      const params = new URLSearchParams()
-      if (searchTerm) params.append("search", searchTerm)
-      if (statusFilter !== "all") params.append("status", statusFilter)
-      if (departmentFilter !== "all") params.append("department", departmentFilter)
-      params.append("page", currentPage.toString())
-      params.append("limit", itemsPerPage.toString())
-
-      const refreshResponse = await fetch(`/api/admin/employees?${params.toString()}`)
-      const refreshData = await refreshResponse.json()
-
-      if (refreshData.success) {
-        setEmployees(refreshData.data.employees)
-        setPaginationInfo(refreshData.data.pagination)
-      }
+      // Refresh employee list
+      await fetchEmployees();
 
       toast({
         title: "Success",
         description: `Employee ${name} has been deleted successfully.`,
-      })
+      });
     } catch (error) {
-      console.error("Failed to delete employee:", error)
+      console.error("Failed to delete employee:", error);
       toast({
         title: "Error",
-        description: error instanceof Error ? error.message : "Failed to delete employee. Please try again.",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Failed to delete employee. Please try again.",
         variant: "destructive",
-      })
+      });
     }
-  }
+  };
 
   // Handle status change
-  const handleStatusChange = async (id: string, status: "active" | "inactive" | "pending", name: string) => {
+  const handleStatusChange = async (
+    id: string,
+    status: "active" | "inactive" | "pending",
+    name: string
+  ) => {
     try {
       const response = await fetch(`/api/admin/employees/${id}`, {
         method: "PUT",
@@ -278,48 +283,117 @@ export default function EmployeesContent() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ status }),
-      })
+      });
 
       if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || "Failed to update employee status")
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to update employee status");
       }
 
-      // Refresh the employee list
-      const params = new URLSearchParams()
-      if (searchTerm) params.append("search", searchTerm)
-      if (statusFilter !== "all") params.append("status", statusFilter)
-      if (departmentFilter !== "all") params.append("department", departmentFilter)
-      params.append("page", currentPage.toString())
-      params.append("limit", itemsPerPage.toString())
+      //  Refresh the table
+      const handleDeleteEmployee = async (id: string, name: string) => {
+        try {
+          const response = await fetch(`/api/admin/employees/${id}`, {
+            method: "DELETE",
+          });
 
-      const refreshResponse = await fetch(`/api/admin/employees?${params.toString()}`)
-      const refreshData = await refreshResponse.json()
+          if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || "Failed to delete employee");
+          }
+
+          // Refresh employee list after successful deletion
+          await fetchEmployees();
+
+          toast({
+            title: "Deleted",
+            description: `Employee ${name} has been deleted successfully.`,
+          });
+        } catch (error) {
+          console.error("Failed to delete employee:", error);
+          toast({
+            title: "Error",
+            description:
+              error instanceof Error
+                ? error.message
+                : "Failed to delete employee. Please try again.",
+            variant: "destructive",
+          });
+        }
+      };
+
+      const fetchEmployees = async () => {
+        try {
+          const params = new URLSearchParams();
+          if (searchTerm) params.append("search", searchTerm);
+          if (statusFilter !== "all") params.append("status", statusFilter);
+          if (departmentFilter !== "all")
+            params.append("department", departmentFilter);
+          params.append("page", currentPage.toString());
+          params.append("limit", itemsPerPage.toString());
+
+          const response = await fetch(
+            `/api/admin/employees?${params.toString()}`
+          );
+          if (!response.ok) {
+            throw new Error("Failed to fetch employees");
+          }
+          const data = await response.json();
+
+          if (data.success) {
+            setEmployees(data.data.employees);
+            setPaginationInfo(data.data.pagination);
+          } else {
+            throw new Error(data.error || "Failed to fetch employees");
+          }
+        } catch (error) {
+          console.error("Error fetching employees:", error);
+        }
+      };
+
+      //------------------
+
+      // Refresh the employee list
+      const params = new URLSearchParams();
+      if (searchTerm) params.append("search", searchTerm);
+      if (statusFilter !== "all") params.append("status", statusFilter);
+      if (departmentFilter !== "all")
+        params.append("department", departmentFilter);
+      params.append("page", currentPage.toString());
+      params.append("limit", itemsPerPage.toString());
+
+      const refreshResponse = await fetch(
+        `/api/admin/employees?${params.toString()}`
+      );
+      const refreshData = await refreshResponse.json();
 
       if (refreshData.success) {
-        setEmployees(refreshData.data.employees)
-        setPaginationInfo(refreshData.data.pagination)
+        setEmployees(refreshData.data.employees);
+        setPaginationInfo(refreshData.data.pagination);
       }
 
       toast({
         title: "Success",
         description: `Employee ${name}'s status has been updated to ${status}.`,
-      })
+      });
     } catch (error) {
-      console.error("Failed to update employee status:", error)
+      console.error("Failed to update employee status:", error);
       toast({
         title: "Error",
-        description: error instanceof Error ? error.message : "Failed to update employee status. Please try again.",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Failed to update employee status. Please try again.",
         variant: "destructive",
-      })
+      });
     }
-  }
+  };
 
   // Handle advanced search
   const handleAdvancedSearch = (params: Record<string, string>) => {
-    setAdvancedSearchParams(params)
-    setCurrentPage(1) // Reset to first page when applying new search
-  }
+    setAdvancedSearchParams(params);
+    setCurrentPage(1); // Reset to first page when applying new search
+  };
 
   // Export functions
   const handleExportPDF = () => {
@@ -330,19 +404,19 @@ export default function EmployeesContent() {
       { header: "Position", accessor: "position" },
       { header: "Status", accessor: "status" },
       { header: "Join Date", accessor: "join_date" },
-    ]
+    ];
 
     ExportService.exportToPDF(employees, {
       title: "Employees List",
       filename: "employees-list",
       columns,
-    })
+    });
 
     toast({
       title: "Export Complete",
       description: "The PDF has been generated successfully.",
-    })
-  }
+    });
+  };
 
   const handleExportCSV = () => {
     const columns = [
@@ -352,19 +426,19 @@ export default function EmployeesContent() {
       { header: "Position", accessor: "position" },
       { header: "Status", accessor: "status" },
       { header: "Join Date", accessor: "join_date" },
-    ]
+    ];
 
     ExportService.exportToCSV(employees, {
       title: "Employees List",
       filename: "employees-list",
       columns,
-    })
+    });
 
     toast({
       title: "Export Complete",
       description: "The CSV file has been generated successfully.",
-    })
-  }
+    });
+  };
 
   const handlePrint = () => {
     const columns = [
@@ -374,39 +448,48 @@ export default function EmployeesContent() {
       { header: "Position", accessor: "position" },
       { header: "Status", accessor: "status" },
       { header: "Join Date", accessor: "join_date" },
-    ]
+    ];
 
     ExportService.printData(employees, {
       title: "Employees List",
       filename: "employees-list",
       columns,
-    })
-  }
+    });
+  };
 
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "active":
         return (
-          <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+          <Badge
+            variant="outline"
+            className="bg-green-50 text-green-700 border-green-200"
+          >
             <CheckCircle className="h-3 w-3 mr-1" /> Active
           </Badge>
-        )
+        );
       case "pending":
         return (
-          <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">
+          <Badge
+            variant="outline"
+            className="bg-amber-50 text-amber-700 border-amber-200"
+          >
             <Clock className="h-3 w-3 mr-1" /> Pending
           </Badge>
-        )
+        );
       case "inactive":
         return (
-          <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200">
+          <Badge
+            variant="outline"
+            className="bg-red-50 text-red-700 border-red-200"
+          >
             <AlertTriangle className="h-3 w-3 mr-1" /> Inactive
           </Badge>
-        )
+        );
       default:
-        return null
+        return null;
     }
-  }
+  };
 
   // Advanced search fields
   const searchFields = [
@@ -437,19 +520,36 @@ export default function EmployeesContent() {
       ],
     },
     { name: "join_date", label: "Join Date", type: "date" as const },
-  ]
+  ];
 
   // Handle page change
   const handlePageChange = (pageNumber: number) => {
-    setCurrentPage(pageNumber)
-  }
+    setCurrentPage(pageNumber);
+  };
+
+  // Handler for viewing employee details
+  const handleView = (employee: Employee3) => {
+    router.push(`/admin/employees/${employee.id}`);
+  };
+
+  // Handler for editing employee
+  const handleEdit = (employee: Employee3) => {
+    router.push(`/admin/employees/${employee.id}/edit`);
+  };
+
+  // Handler for deleting employee
+  const handleDelete = (employee: Employee3) => {
+    handleDeleteEmployee(employee.id, employee.name);
+  };
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Employees</h1>
-          <p className="text-muted-foreground">Manage and view all approved employees in the system.</p>
+          <p className="text-muted-foreground">
+            Manage and view all approved employees in the system.
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <DataExportMenu
@@ -458,10 +558,10 @@ export default function EmployeesContent() {
             onPrint={handlePrint}
             title="Employees"
           />
-          <Button className="gap-1 bg-green-700 hover:bg-green-800" onClick={() => setShowAddDialog(true)}>
+          {/* <Button className="gap-1 bg-green-700 hover:bg-green-800" onClick={() => setShowAddDialog(true)}>
             <Plus className="h-4 w-4" />
             Add Employee
-          </Button>
+          </Button> */}
         </div>
       </div>
 
@@ -499,7 +599,10 @@ export default function EmployeesContent() {
                 </Select>
               </div>
               <div className="w-[180px]">
-                <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
+                <Select
+                  value={departmentFilter}
+                  onValueChange={setDepartmentFilter}
+                >
                   <SelectTrigger>
                     <div className="flex items-center gap-2">
                       <SlidersHorizontal className="h-4 w-4" />
@@ -517,7 +620,11 @@ export default function EmployeesContent() {
                   </SelectContent>
                 </Select>
               </div>
-              <AdvancedSearch onSearch={handleAdvancedSearch} fields={searchFields} title="Employees" />
+              <AdvancedSearch
+                onSearch={handleAdvancedSearch}
+                fields={searchFields}
+                title="Employees"
+              />
             </div>
           </div>
 
@@ -556,56 +663,43 @@ export default function EmployeesContent() {
                         <div className="flex items-center gap-3">
                           <Avatar className="h-9 w-9">
                             <AvatarImage
-                              src={`/abstract-geometric-shapes.png?key=n1gxi&height=36&width=36&query=${encodeURIComponent(employee.name)}`}
+                              src={`/abstract-geometric-shapes.png?key=n1gxi&height=36&width=36&query=${encodeURIComponent(
+                                employee.name
+                              )}`}
                               alt={employee.name}
                             />
-                            <AvatarFallback>{employee.name.substring(0, 2).toUpperCase()}</AvatarFallback>
+                            <AvatarFallback>
+                              {employee.name.substring(0, 2).toUpperCase()}
+                            </AvatarFallback>
                           </Avatar>
                           <div>
                             <div className="font-medium">{employee.name}</div>
-                            <div className="text-sm text-muted-foreground">{employee.email}</div>
+                            <div className="text-sm text-muted-foreground">
+                              {employee.email}
+                            </div>
                           </div>
                         </div>
                       </TableCell>
                       <TableCell>{employee.department}</TableCell>
                       <TableCell>{employee.position}</TableCell>
                       <TableCell>{getStatusBadge(employee.status)}</TableCell>
-                      <TableCell>{new Date(employee.join_date).toLocaleDateString()}</TableCell>
+                      <TableCell>
+                        {employee.join_date ? new Date(employee.join_date).toLocaleDateString() : "N/A"}
+                      </TableCell>
                       <TableCell className="text-right">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8">
-                              <MoreHorizontal className="h-4 w-4" />
-                              <span className="sr-only">Open menu</span>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                            >
+                              Actions
                             </Button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuItem>View details</DropdownMenuItem>
-                            <DropdownMenuItem>Edit employee</DropdownMenuItem>
-                            <DropdownMenuItem>View documents</DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            {employee.status === "active" ? (
-                              <DropdownMenuItem
-                                className="text-red-600"
-                                onClick={() => handleStatusChange(employee.id, "inactive", employee.name)}
-                              >
-                                Deactivate
-                              </DropdownMenuItem>
-                            ) : (
-                              <DropdownMenuItem
-                                className="text-green-600"
-                                onClick={() => handleStatusChange(employee.id, "active", employee.name)}
-                              >
-                                Activate
-                              </DropdownMenuItem>
-                            )}
-                            <DropdownMenuItem
-                              className="text-red-600"
-                              onClick={() => handleDeleteEmployee(employee.id, employee.name)}
-                            >
-                              Delete
-                            </DropdownMenuItem>
+                          <DropdownMenuContent>
+                            <DropdownMenuItem onClick={() => handleView(employee)}>View</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleEdit(employee)}>Edit</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleDelete(employee)}>Delete</DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </TableCell>
@@ -615,7 +709,33 @@ export default function EmployeesContent() {
               </TableBody>
             </Table>
           </div>
-          
+
+          <div className="flex w-full h-fit  items-center justify-between mt-5">
+
+          <div className="flex items-center justify-end mb-2">
+            <label
+              htmlFor="itemsPerPage"
+              className="mr-2 text-sm text-muted-foreground"
+            >
+              Rows per page:
+            </label>
+            <Select
+              value={itemsPerPage.toString()}
+              onValueChange={(value) => {
+                setItemsPerPage(Number(value));
+                setCurrentPage(1);
+              }}
+            >
+              <SelectTrigger className="w-[100px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="50">50</SelectItem>
+                <SelectItem value="100">100</SelectItem>
+                <SelectItem value="200">200</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
 
           {paginationInfo.totalPages > 0 && (
             <div className="mt-4 flex items-center justify-end">
@@ -626,6 +746,7 @@ export default function EmployeesContent() {
               />
             </div>
           )}
+          </div>
         </CardContent>
       </Card>
 
@@ -634,7 +755,10 @@ export default function EmployeesContent() {
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
             <DialogTitle>Add New Employee</DialogTitle>
-            <DialogDescription>Enter the details of the new employee. Click save when you're done.</DialogDescription>
+            <DialogDescription>
+              Enter the details of the new employee. Click save when you're
+              done.
+            </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid grid-cols-4 items-center gap-4">
@@ -644,7 +768,9 @@ export default function EmployeesContent() {
               <Input
                 id="name"
                 value={newEmployee.name}
-                onChange={(e) => setNewEmployee({ ...newEmployee, name: e.target.value })}
+                onChange={(e) =>
+                  setNewEmployee({ ...newEmployee, name: e.target.value })
+                }
                 className="col-span-3"
               />
             </div>
@@ -656,7 +782,9 @@ export default function EmployeesContent() {
                 id="email"
                 type="email"
                 value={newEmployee.email}
-                onChange={(e) => setNewEmployee({ ...newEmployee, email: e.target.value })}
+                onChange={(e) =>
+                  setNewEmployee({ ...newEmployee, email: e.target.value })
+                }
                 className="col-span-3"
               />
             </div>
@@ -666,7 +794,9 @@ export default function EmployeesContent() {
               </Label>
               <Select
                 value={newEmployee.department}
-                onValueChange={(value) => setNewEmployee({ ...newEmployee, department: value })}
+                onValueChange={(value) =>
+                  setNewEmployee({ ...newEmployee, department: value })
+                }
               >
                 <SelectTrigger className="col-span-3">
                   <SelectValue placeholder="Select department" />
@@ -688,7 +818,9 @@ export default function EmployeesContent() {
               <Input
                 id="position"
                 value={newEmployee.position}
-                onChange={(e) => setNewEmployee({ ...newEmployee, position: e.target.value })}
+                onChange={(e) =>
+                  setNewEmployee({ ...newEmployee, position: e.target.value })
+                }
                 className="col-span-3"
               />
             </div>
@@ -717,13 +849,19 @@ export default function EmployeesContent() {
             <Button variant="outline" onClick={() => setShowAddDialog(false)}>
               Cancel
             </Button>
-            <Button onClick={handleAddEmployee} disabled={isSubmitting} className="bg-green-700 hover:bg-green-800">
-              {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            <Button
+              onClick={handleAddEmployee}
+              disabled={isSubmitting}
+              className="bg-green-700 hover:bg-green-800"
+            >
+              {isSubmitting && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
               Save
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
-  )
+  );
 }

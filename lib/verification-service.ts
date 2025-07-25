@@ -1,94 +1,74 @@
-/**
- * Service for handling verification of identity documents
- */
-
-// Real NIN verification calling Netapps API
-export async function verifyNIN(nin: string): Promise<{ verified: boolean; message: string }> {
+export async function verifyNIN(nin: string): Promise<{
+  verified: boolean;
+  message: string;
+  data: any | null;
+}> {
   try {
-    // Validate NIN format early
     if (!/^\d{11}$/.test(nin)) {
       return {
         verified: false,
         message: "Invalid NIN format. NIN must be 11 digits.",
-      }
+        data: null,
+      };
     }
 
-    const response = await fetch("https://kyc-api.netapps.ng/api/v1/kyc/nin", {
+    const apiKey = process.env.NETAPPS_SECRET_KEY;
+    const url = "https://kyc-api.netapps.ng/api/v1/kyc/nin";
+
+    if (!apiKey) {
+      return {
+        verified: false,
+        message: "NETAPPS_SECRET_KEY is missing in environment.",
+        data: null,
+      };
+    }
+    
+    const response = await fetch(url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "x-secret-key": process.env.NETAPPS_SECRET_KEY as string,
+        "x-secret-key": apiKey,
       },
       body: JSON.stringify({ nin }),
-    })
+    });
+    
+    const data = await response.json();
 
-    const data = await response.json()
+    console.log("NIN verification response:", data);
 
-    if (!response.ok || data?.success === false) {
+    if (!response.ok || !data?.success || data?.verified === false) {
       return {
         verified: false,
-        message: data?.message || `API error: ${response.statusText}`,
-      }
+        message: data?.message || "NIN verification failed",
+        data: null,
+      };
     }
 
-    // If everything went well
     return {
       verified: true,
-      message: data?.message || "NIN verified successfully",
-    }
-  } catch (error) {
-    console.error("NIN API verification error:", error)
+      message: data.message || "NIN verified successfully",
+      data: data.data || null,
+    };
+  } catch (error: any) {
+    console.error("Error verifying NIN:", error?.message || error);
     return {
       verified: false,
       message: "Something went wrong during NIN verification.",
-    }
+      data: null,
+    };
   }
 }
 
-/**
- * Simulate BVN verification
- */
-export async function verifyBVN(bvn: string): Promise<{ verified: boolean; message: string }> {
-  // Add a delay to simulate API call
-  await new Promise((resolve) => setTimeout(resolve, 1500))
 
-  // Validate BVN format (11 digits)
-  if (!/^\d{11}$/.test(bvn)) {
-    return {
-      verified: false,
-      message: "Invalid BVN format. BVN must be 11 digits.",
-    }
-  }
-
-  // For demo purposes, always return success
+export async function verifyBVN(bvn: string): Promise<{
+  verified: boolean;
+  message: string;
+  data: any | null;
+}> {
+  // Implement BVN verification logic here
   return {
-    verified: true,
-    message: "BVN verified successfully",
-  }
-}
-
-// Function to validate bank account details
-export async function verifyBankAccount(
-  accountNumber: string,
-  bankCode: string,
-): Promise<{ verified: boolean; message: string }> {
-  // In a real application, this would call a bank verification API
-  // For demo purposes, we'll simulate a successful verification
-
-  // Add a delay to simulate API call
-  await new Promise((resolve) => setTimeout(resolve, 1000))
-
-  // Validate account number format (10 digits)
-  if (!/^\d{10}$/.test(accountNumber)) {
-    return {
-      verified: false,
-      message: "Invalid account number format. Account number must be 10 digits.",
-    }
-  }
-
-  // For demo purposes, always return success
-  return {
-    verified: true,
-    message: "Bank account verified successfully",
-  }
+    verified: false,
+    message: "BVN verification not implemented.",
+    data: null,
+  };
 }

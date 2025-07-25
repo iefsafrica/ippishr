@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server"
 import { neon } from "@neondatabase/serverless"
 
-// Helper function to check if a table exists
 async function tableExists(tableName: string) {
   try {
     const sql = neon(process.env.DATABASE_URL!)
@@ -19,7 +18,6 @@ async function tableExists(tableName: string) {
   }
 }
 
-// Helper function to create the employees table if it doesn't exist
 async function ensureEmployeesTable() {
   try {
     const sql = neon(process.env.DATABASE_URL!)
@@ -48,6 +46,67 @@ async function ensureEmployeesTable() {
   }
 }
 
+export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+  try {
+    const id = params.id;
+    const { status } = await request.json();
+
+    const sql = neon(process.env.DATABASE_URL!);
+    await sql`
+      UPDATE employees
+      SET status = ${status}, updated_at = CURRENT_TIMESTAMP
+      WHERE id = ${id}
+    `;
+
+    return NextResponse.json({ success: true, message: `Employee status updated to ${status}` });
+  } catch (error) {
+    console.error("Update status error:", error);
+    return NextResponse.json({ error: "Failed to update status" }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: Request, { params }: { params: { id: string } }) {
+  try {
+    const id = params.id;
+
+    const sql = neon(process.env.DATABASE_URL!);
+    // Soft delete: update status to 'deleted'
+    await sql`
+      UPDATE employees
+      SET status = 'deleted', updated_at = CURRENT_TIMESTAMP
+      WHERE id = ${id}
+    `;
+
+    return NextResponse.json({ success: true, message: "Employee deleted" });
+  } catch (error) {
+    console.error("Delete employee error:", error);
+    return NextResponse.json({ error: "Failed to delete employee" }, { status: 500 });
+  }
+}
+
+// GET /api/employees/[id]
+// export async function GET(request: Request, { params }: { params: { id: string } }) {
+//   try {
+//     const id = params.id;
+
+//     const sql = neon(process.env.DATABASE_URL!);
+//     const employee = await sql`
+//       SELECT id, name, email, department, position, status, join_date
+//       FROM employees
+//       WHERE id = ${id}
+//     `;
+
+//     if (!employee.length) {
+//       return NextResponse.json({ error: "Employee not found" }, { status: 404 });
+//     }
+
+//     return NextResponse.json({ success: true, data: employee[0] });
+//   } catch (error) {
+//     console.error("Get employee error:", error);
+//     return NextResponse.json({ error: "Failed to fetch employee" }, { status: 500 });
+//   }
+// }
+//-----------------
 
 export async function GET(request: Request) {
   try {
@@ -55,7 +114,7 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url)
 
     const search = searchParams.get("search") || ""
-    const status = searchParams.get("status") || "all"
+    const status = searchParams.get("status") || "active"
     const department = searchParams.get("department") || "all"
     const page = parseInt(searchParams.get("page") || "1")
     const limit = parseInt(searchParams.get("limit") || "10")
@@ -63,7 +122,6 @@ export async function GET(request: Request) {
 
     const conditions: string[] = []
     const params: any[] = []
-    
 
     conditions.push(`status != 'deleted'`)
 
@@ -71,7 +129,6 @@ export async function GET(request: Request) {
       conditions.push(`(name ILIKE $${params.length + 1} OR email ILIKE $${params.length + 1} OR id ILIKE $${params.length + 1})`)
       params.push(`%${search}%`)
     }
-
 
     if (status !== "all") {
       conditions.push(`status = $${params.length + 1}`)
@@ -102,7 +159,7 @@ export async function GET(request: Request) {
       FROM employees
       ${whereClause}
     `
-    const countParams = params.slice(0, -2) // exclude LIMIT & OFFSET
+    const countParams = params.slice(0, -2)
 const countResult = await sql.query(countQuery, countParams)
 const total = countResult[0]?.total || 0
 
@@ -133,7 +190,7 @@ const total = countResult[0]?.total || 0
 
 export async function POST(request: Request) {
   try {
-    // Ensure the employees table exists
+    
     const tableReady = await ensureEmployeesTable()
     if (!tableReady) {
       return NextResponse.json(
@@ -199,22 +256,27 @@ export async function POST(request: Request) {
         );
       `
     }
-
+  
     // Add to history
-    await sql`
-      INSERT INTO registration_history (
-        registration_id, 
-        action, 
-        details, 
-        performed_by
-      )
-      VALUES (
-        ${id}, 
-        'added', 
-        'Employee added manually', 
-        'Admin'
-      )
-    `
+    const registrationExists = await sql`
+      SELECT 1 FROM registrations WHERE id = ${id}
+    `;
+    if (registrationExists.length > 0) {
+      await sql`
+        INSERT INTO registration_history (
+          registration_id, 
+          action, 
+          details, 
+          performed_by
+        )
+        VALUES (
+          ${id}, 
+          'added', 
+          'Employee added manually', 
+          'Admin'
+        )
+      `;
+    }
 
     return NextResponse.json({
       success: true,
@@ -230,4 +292,5 @@ export async function POST(request: Request) {
       { status: 500 },
     )
   }
+  
 }
