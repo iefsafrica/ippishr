@@ -7,7 +7,7 @@ import VerificationStep from "./verification-step";
 import PersonalInfoStepII from "./personal-info-step";
 import EmploymentInfoStep from "@/app/register/employment-info-stepII";
 // import { FileUploader } from "./file-uploader";
-import  DocumentUploadStep  from "./document-upload-step";
+import DocumentUploadStep from "./document-upload-step";
 import { PreviewStep } from "./preview-step";
 
 export default function RegisterForm() {
@@ -438,7 +438,7 @@ export default function RegisterForm() {
               localStorage.setItem(`registration_${fieldName}`, value);
             }}
             validateStep={() => true}
-            onSubmit={handleDocsUploadSubmit}
+            handleDocsUploadSubmit={handleDocsUploadSubmit}
             loading={loading}
           />
         );
