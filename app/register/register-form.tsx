@@ -383,8 +383,6 @@ export default function RegisterForm() {
       }
     });
   }, []);
-
-  // Document upload step: just show a success and move to next step
   const handleDocsUploadSubmit = async (documentData: any) => {
     setSuccess("Files saved to local storage only. No upload to server.");
     setCurrentStep(5);
