@@ -22,7 +22,7 @@ export async function verifyNIN(nin: string): Promise<{
         data: null,
       };
     }
-    
+
     const response = await fetch(url, {
       method: "POST",
       headers: {
@@ -31,12 +31,12 @@ export async function verifyNIN(nin: string): Promise<{
       },
       body: JSON.stringify({ nin }),
     });
-    
-    const data = await response.json();
 
+    const data = await response.json();
     console.log("NIN verification response:", data);
 
-    if (!response.ok || !data?.success || data?.verified === false) {
+
+    if (data?.status?.toLowerCase() !== "successful" || !data?.data) {
       return {
         verified: false,
         message: data?.message || "NIN verification failed",
@@ -47,7 +47,7 @@ export async function verifyNIN(nin: string): Promise<{
     return {
       verified: true,
       message: data.message || "NIN verified successfully",
-      data: data.data || null,
+      data: data.data,
     };
   } catch (error: any) {
     console.error("Error verifying NIN:", error?.message || error);
@@ -57,18 +57,4 @@ export async function verifyNIN(nin: string): Promise<{
       data: null,
     };
   }
-}
-
-
-export async function verifyBVN(bvn: string): Promise<{
-  verified: boolean;
-  message: string;
-  data: any | null;
-}> {
-  // Implement BVN verification logic here
-  return {
-    verified: false,
-    message: "BVN verification not implemented.",
-    data: null,
-  };
 }
