@@ -90,6 +90,7 @@ export default function RegisterForm() {
           headers: {
             "Content-Type": "application/json",
           },
+           body: JSON.stringify({ action: "createRegistration" }),
         });
 
         // if (!response.ok) {
