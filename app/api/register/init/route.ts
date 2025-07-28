@@ -49,77 +49,92 @@ import {
   getRegistration,
 } from "@/lib/db"
 
+interface RequestPayload {
+  action: string
+  data?: Record<string, any>
+}
+
 export async function POST(request: Request) {
   try {
-    const body = await request.json()
-    const { action, data } = body
+    const body = await request.json() as RequestPayload
 
-    if (!action) {
-      return NextResponse.json({ error: "Missing action in request body" }, { status: 400 })
+    // Validate request structure
+    if (!body || typeof body !== "object") {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 })
     }
 
-    let result
+    const { action, data } = body
+
+    if (!action || typeof action !== "string") {
+      return NextResponse.json({ error: "Missing or invalid action" }, { status: 400 })
+    }
+
+    let result: any
 
     switch (action) {
       case "createRegistration":
         result = await createRegistration()
         return NextResponse.json({
           success: true,
-          registrationId: result.registrationId, // match DB field casing
+          registrationId: result.registrationId,
           message: "Registration initialized successfully",
         })
 
       case "saveVerification":
-        if (!data) {
-          return NextResponse.json({ error: "Missing verification data" }, { status: 400 })
-        }
+        if (!data) return missingDataError("verification")
         result = await saveVerificationData(data)
         break
 
       case "savePersonalInfo":
-        if (!data) {
-          return NextResponse.json({ error: "Missing personal info data" }, { status: 400 })
-        }
+        if (!data) return missingDataError("personal info")
         result = await savePersonalInfo(data)
         break
 
       case "saveEmploymentInfo":
-        if (!data) {
-          return NextResponse.json({ error: "Missing employment info data" }, { status: 400 })
-        }
+        if (!data) return missingDataError("employment info")
         result = await saveEmploymentInfo(data)
         break
 
-        
-
       case "saveDocuments":
-        if (!data) {
-          return NextResponse.json({ error: "Missing document upload data" }, { status: 400 })
-        }
+        if (!data) return missingDataError("document uploads")
         result = await saveDocumentUploads(data)
         break
 
       case "submit":
-        if (!data || !data.registrationId || typeof data.declaration !== "boolean") {
-          return NextResponse.json({ error: "Missing submission data" }, { status: 400 })
+        if (!data?.registrationId || typeof data.declaration !== "boolean") {
+          return NextResponse.json(
+            { error: "Missing registrationId or declaration in submission data" },
+            { status: 400 }
+          )
         }
         result = await submitRegistration(data.registrationId, data.declaration)
         break
 
       case "getRegistration":
-        if (!data || !data.registrationId) {
+        if (!data?.registrationId) {
           return NextResponse.json({ error: "Missing registrationId" }, { status: 400 })
         }
         result = await getRegistration(data.registrationId)
         break
 
       default:
-        return NextResponse.json({ error: "Invalid action" }, { status: 400 })
+        return NextResponse.json({ error: "Invalid action specified" }, { status: 400 })
     }
 
     return NextResponse.json({ success: true, data: result })
+
   } catch (error: any) {
-    console.error("API error:", error?.message || error)
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 })
+    console.error("Registration API Error:", error)
+    return NextResponse.json(
+      { error: "Internal server error", message: error?.message || "Unknown error" },
+      { status: 500 }
+    )
   }
+}
+
+function missingDataError(name: string) {
+  return NextResponse.json(
+    { error: `Missing ${name} data` },
+    { status: 400 }
+  )
 }
