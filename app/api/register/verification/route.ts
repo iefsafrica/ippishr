@@ -21,7 +21,7 @@ export async function POST(request: Request) {
     const ninVerified = nin.length === 11
 
     // Save verification data
-    await db.execute(`
+    await db.query(`
       INSERT INTO verification_data 
       (registration_id, bvn, bvn_verified, nin, nin_verified, verification_date)
       VALUES ('${registrationId}', '${bvn}', ${bvnVerified}, '${nin}', ${ninVerified}, CURRENT_TIMESTAMP)
