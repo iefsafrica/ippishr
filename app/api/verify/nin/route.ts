@@ -30,6 +30,7 @@ export async function POST(request: NextRequest) {
       orderBy: { created_at: "desc" },
       select: { id: true },
     });
+    
 
     if (!existingRegistration) {
       // Generate registration_Id in the format IPPIS-XXXXXX-YYYY
