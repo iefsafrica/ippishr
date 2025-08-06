@@ -291,55 +291,22 @@ model Account {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
   previousBalance Float?
+  openingDate    DateTime
+  status         String
+  branchCode     String?
+  swiftCode      String?
+  description    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 }
 
-model employee_payments {
-  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  employee_id          String    @db.Uuid
-  payment_type         String    @db.VarChar(50)
-  payment_method       String    @db.VarChar(50)
-  payment_date         DateTime  @db.Date
-  basic_salary         Decimal?  @default(0) @db.Decimal(12, 2)
-  house_rent_allowance Decimal?  @default(0) @db.Decimal(12, 2)
-  medical_allowance    Decimal?  @default(0) @db.Decimal(12, 2)
-  travel_allowance     Decimal?  @default(0) @db.Decimal(12, 2)
-  dearness_allowance   Decimal?  @default(0) @db.Decimal(12, 2)
-  provident_fund       Decimal?  @default(0) @db.Decimal(12, 2)
-  income_tax           Decimal?  @default(0) @db.Decimal(12, 2)
-  health_insurance     Decimal?  @default(0) @db.Decimal(12, 2)
-  loan_deduction       Decimal?  @default(0) @db.Decimal(12, 2)
-  comments             String?
-  created_at           DateTime? @default(now()) @db.Timestamp(6)
-}
-
-model salary_budget {
-  id                      Int       @id @default(autoincrement())
-  staff_id                String?   @db.VarChar(50)
-  legacy_id               String?   @db.VarChar(50)
-  full_name               String?   @db.VarChar(150)
-  job_title               String?   @db.VarChar(100)
-  command                 String?   @db.VarChar(100)
-  zone                    String?   @db.VarChar(100)
-  location                String?   @db.VarChar(100)
-  unit                    String?   @db.VarChar(100)
-  reference_id            String?   @db.VarChar(50)
-  grade                   String?   @db.VarChar(20)
-  grade_step              String?   @db.VarChar(10)
-  bank_name               String?   @db.VarChar(100)
-  account_number          String?   @db.VarChar(30)
-  pension_administrator   String?   @db.VarChar(100)
-  pension_pin             String?   @db.VarChar(50)
-  tax                     String?   @db.VarChar(50)
-  created_at              DateTime? @default(now()) @db.Timestamp(6)
-  updated_at              DateTime? @default(now()) @db.Timestamp(6)
-  tax_id                  String?   @db.VarChar(100)
-  basic_non_salary        Decimal?  @db.Decimal
-  basic_salary            Decimal?  @db.Decimal
-  conhess_shift_allowance Decimal?  @db.Decimal
-  conmess_call_duty       Decimal?  @db.Decimal
-  conmess_minimum_wage    Decimal?  @db.Decimal
-  conmess_non_clinical    Decimal?  @db.Decimal
-  conposs_minimum_wage    Decimal?  @db.Decimal
-  conpss_minimum_wage     Decimal?  @db.Decimal
-  conpss_peculiar         Decimal?  @db.Decimal
+model AdminUser {
+  id            Int     @id @default(autoincrement())
+  username      String  @unique
+  email         String  @unique
+  password_hash String
+  role          String
+  is_active     Boolean @default(true)
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
 }
