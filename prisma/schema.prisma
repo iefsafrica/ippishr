@@ -84,7 +84,8 @@ model document_uploads {
   profile_image_path            String        @db.VarChar(255)
   signature_path                String        @db.VarChar(255)
   upload_date                   DateTime      @default(now()) @db.Timestamp(6)
-  registrations                 registrations @relation(fields: [registration_id], references: [registration_id], onDelete: Cascade, onUpdate: NoAction)
+  status                        String?       @db.VarChar(32)
+  registrations                 registrations @relation(fields: [registration_id], references: [registration_Id], onDelete: Cascade, onUpdate: NoAction)
 }
 
 model employees {
@@ -122,7 +123,7 @@ model employment_info {
   rsapin                    String        @db.VarChar(50)
   educational_background    String?
   certifications            String?
-  registrations             registrations @relation(fields: [registration_id], references: [registration_id], onDelete: Cascade, onUpdate: NoAction)
+  registrations             registrations @relation(fields: [registration_id], references: [registration_Id], onDelete: Cascade, onUpdate: NoAction)
 }
 
 model password_reset_tokens {
@@ -173,7 +174,7 @@ model personal_info {
   next_of_kin_relationship   String        @db.VarChar(50)
   next_of_kin_phone_number   String        @db.VarChar(20)
   next_of_kin_address        String
-  registrations              registrations @relation(fields: [registration_id], references: [registration_id], onDelete: Cascade, onUpdate: NoAction)
+  registrations              registrations @relation(fields: [registration_id], references: [registration_Id], onDelete: Cascade, onUpdate: NoAction)
 }
 
 model registration_comments {
@@ -182,22 +183,23 @@ model registration_comments {
   comment_text    String
   author          String?       @db.VarChar(100)
   created_at      DateTime      @default(now()) @db.Timestamp(6)
-  registrations   registrations @relation(fields: [registration_id], references: [registration_id], onDelete: Cascade, onUpdate: NoAction)
+  registrations   registrations @relation(fields: [registration_id], references: [registration_Id], onDelete: Cascade, onUpdate: NoAction)
 }
 
 model registration_history {
-  id              Int           @id @default(autoincrement())
-  registration_id String        @db.VarChar(50)
-  action          String        @db.VarChar(50)
+  id              Int            @id @default(autoincrement())
+  registration_id String?        @db.VarChar(50)
+  action          String         @db.VarChar(50)
   details         String?
-  performed_by    String?       @db.VarChar(100)
-  performed_at    DateTime      @default(now()) @db.Timestamp(6)
-  registrations   registrations @relation(fields: [registration_id], references: [registration_id], onDelete: Cascade, onUpdate: NoAction)
+  performed_by    String?        @db.VarChar(100)
+  performed_at    DateTime       @default(now()) @db.Timestamp(6)
+  registrations   registrations? @relation(fields: [registration_id], references: [registration_Id], onDelete: Cascade, onUpdate: NoAction)
 }
 
 model registrations {
   id                    Int                     @id @default(autoincrement())
-  registration_id       String                  @unique @db.VarChar(50)
+  registration_Id       String                  @unique @map("registration_id") @default(dbgenerated("gen_random_uuid()")) @db.VarChar(50)
+  nin                   String?                 @unique
   status                String                  @default("draft") @db.VarChar(20)
   current_step          String                  @default("verification") @db.VarChar(20)
   declaration           Boolean?                @default(false)
@@ -206,49 +208,138 @@ model registrations {
   submitted_at          DateTime?               @db.Timestamp(6)
   approved_at           DateTime?               @db.Timestamp(6)
   rejected_at           DateTime?               @db.Timestamp(6)
+  VerificationData      VerificationData?
   document_uploads      document_uploads?
   employment_info       employment_info?
   personal_info         personal_info?
   registration_comments registration_comments[]
   registration_history  registration_history[]
-  verification_data     verification_data?
 }
 
-model verification_data {
-  id                Int           @id @default(autoincrement())
-  registration_id   String        @unique @db.VarChar(50)
-  bvn               String        @db.VarChar(11)
-  bvn_verified      Boolean       @default(false)
-  nin               String        @db.VarChar(11)
-  nin_verified      Boolean       @default(false)
-  verification_date DateTime?     @db.Timestamp(6)
-  registrations     registrations @relation(fields: [registration_id], references: [registration_id], onDelete: Cascade, onUpdate: NoAction)
+model VerificationData {
+  id                    String        @id @default(uuid())
+  nin                   String?       @unique
+  vnin                  String?
+  title                 String?
+  surname               String?
+  email                 String?
+  gender                String?
+  state_of_origin       String?
+  religion              String?
+  profession            String?
+  residence_address     String?
+  residence_lga         String?
+  residence_state       String?
+  nok_surname           String?
+  nok_lga               String?
+  nok_state             String?
+  nok_town              String?
+  maiden_name           String?
+  tracking_id           String?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime
+  birthcountry          String?
+  birthdate             String?
+  birthlga              String?
+  birthstate            String?
+  central_iD            String?
+  educationallevel      String?
+  employmentstatus      String?
+  firstname             String?
+  heigth                String?
+  lga_origin            String?
+  maritalstatus         String?
+  middlename            String?
+  nok_address1          String?
+  nok_address2          String?
+  nok_firstname         String?
+  nok_middlename        String?
+  nok_postalcode        String?
+  nspokenlang           String?
+  ospokenlang           String?
+  pfirstname            String?
+  photo                 String?
+  pmiddlename           String?
+  psurname              String?
+  residence_AdressLine1 String?
+  residence_Town        String?
+  residencestatus       String?
+  self_origin_lga       String?
+  self_origin_place     String?
+  self_origin_state     String?
+  signature             String?
+  spoken_language       String?
+  telephoneno           String?
+  userid                String?
+  registration_id       Int           @unique
+  registration          registrations @relation(fields: [registration_id], references: [id])
 }
+
 model Account {
-  id             String   @id @default(uuid())
-  accountName    String
-  accountNumber  String
-  bankName       String
-  accountType    String
-  currency       String
-  balance        Float
+  id              String   @id @default(uuid())
+  accountName     String
+  accountNumber   String
+  bankName        String
+  accountType     String
+  currency        String
+  balance         Float
+  openingDate     DateTime
+  status          String
+  branchCode      String?
+  swiftCode       String?
+  description     String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
   previousBalance Float?
-  openingDate    DateTime
-  status         String
-  branchCode     String?
-  swiftCode      String?
-  description    String?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
 }
 
-model AdminUser {
-  id            Int     @id @default(autoincrement())
-  username      String  @unique
-  email         String  @unique
-  password_hash String
-  role          String
-  is_active     Boolean @default(true)
-  created_at    DateTime @default(now())
-  updated_at    DateTime @updatedAt
+model employee_payments {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employee_id          String    @db.Uuid
+  payment_type         String    @db.VarChar(50)
+  payment_method       String    @db.VarChar(50)
+  payment_date         DateTime  @db.Date
+  basic_salary         Decimal?  @default(0) @db.Decimal(12, 2)
+  house_rent_allowance Decimal?  @default(0) @db.Decimal(12, 2)
+  medical_allowance    Decimal?  @default(0) @db.Decimal(12, 2)
+  travel_allowance     Decimal?  @default(0) @db.Decimal(12, 2)
+  dearness_allowance   Decimal?  @default(0) @db.Decimal(12, 2)
+  provident_fund       Decimal?  @default(0) @db.Decimal(12, 2)
+  income_tax           Decimal?  @default(0) @db.Decimal(12, 2)
+  health_insurance     Decimal?  @default(0) @db.Decimal(12, 2)
+  loan_deduction       Decimal?  @default(0) @db.Decimal(12, 2)
+  comments             String?
+  created_at           DateTime? @default(now()) @db.Timestamp(6)
+}
+
+model salary_budget {
+  id                      Int       @id @default(autoincrement())
+  staff_id                String?   @db.VarChar(50)
+  legacy_id               String?   @db.VarChar(50)
+  full_name               String?   @db.VarChar(150)
+  job_title               String?   @db.VarChar(100)
+  command                 String?   @db.VarChar(100)
+  zone                    String?   @db.VarChar(100)
+  location                String?   @db.VarChar(100)
+  unit                    String?   @db.VarChar(100)
+  reference_id            String?   @db.VarChar(50)
+  grade                   String?   @db.VarChar(20)
+  grade_step              String?   @db.VarChar(10)
+  bank_name               String?   @db.VarChar(100)
+  account_number          String?   @db.VarChar(30)
+  pension_administrator   String?   @db.VarChar(100)
+  pension_pin             String?   @db.VarChar(50)
+  tax                     String?   @db.VarChar(50)
+  created_at              DateTime? @default(now()) @db.Timestamp(6)
+  updated_at              DateTime? @default(now()) @db.Timestamp(6)
+  tax_id                  String?   @db.VarChar(100)
+  basic_non_salary        Decimal?  @db.Decimal
+  basic_salary            Decimal?  @db.Decimal
+  conhess_shift_allowance Decimal?  @db.Decimal
+  conmess_call_duty       Decimal?  @db.Decimal
+  conmess_minimum_wage    Decimal?  @db.Decimal
+  conmess_non_clinical    Decimal?  @db.Decimal
+  conposs_minimum_wage    Decimal?  @db.Decimal
+  conpss_minimum_wage     Decimal?  @db.Decimal
+  conpss_peculiar         Decimal?  @db.Decimal
 }
