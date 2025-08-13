@@ -775,7 +775,7 @@ export default function ProfileForm({
         </div>
 
         <Button type="submit" className="mt-3" onClick={stepThreeHandle}>
-          {loading ? "Submitting..." : "Submit"}
+          {loading ? "Verifying..." : "Next"}
         </Button>
       </form>
     </section>
