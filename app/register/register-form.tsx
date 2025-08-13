@@ -393,6 +393,9 @@ export default function RegisterForm() {
     setCurrentStep(4); // Instead of assigning the component
   };
 
+  const [verifiedNIN, setVerifiedNIN] = useState<any[]>([]);
+  
+
   const renderStep = () => {
     switch (currentStep) {
       case 1:
@@ -403,6 +406,7 @@ export default function RegisterForm() {
             setNinVerified={setNinVerified}
             formData={formData}
             onSubmit={handleVerificationSubmit}
+            setVerifiedNIN={setVerifiedNIN}
           />
         );
       case 2:
@@ -412,6 +416,7 @@ export default function RegisterForm() {
             onSubmit={handlePersonalInfoSubmit}
             loading={loading}
             stepThreeHandle={stepThreeHandle}
+            verifiedNIN={verifiedNIN}
           />
         );
       case 3:

@@ -57,22 +57,41 @@ const LoadingIcon = () => {
 
 // Define your form schema
 const formSchema = z.object({
-  title: z.enum(["mr", "mrs", "miss", "dr", "prof", "chief"], { message: "Please select a title" }),
+  title: z.enum(["mr", "mrs", "miss", "dr", "prof", "chief"], {
+    message: "Please select a title",
+  }),
   surname: z.string().min(2, { message: "Surname too short" }),
   firstname: z.string().min(2, { message: "First name too short" }),
   othername: z.string().min(2, { message: "Other names too short" }),
+  nok_name: z.string().min(2, { message: "Next of Kin names too short" }),
   contact: z
+    .string()
+    .min(11, { message: "Phone number must be at least 11 characters" })
+    .max(14, { message: "Phone number must not exceed 14 characters" }),
+  nok_phone: z
     .string()
     .min(11, { message: "Phone number must be at least 11 characters" })
     .max(14, { message: "Phone number must not exceed 14 characters" }),
   email: z.string().min(6, { message: "Invalid email address" }),
   dob: z.string().min(10, { message: "Date of birth is required" }),
   sex: z.enum(["male", "female"], { message: "Please select a gender" }),
-  maritalStatus: z.enum(["single", "married", "divorced", "widowed"], { message: "Please select a marital status" }),
-  stateorigin: z.string().min(1, { message: "Please select a state of origin" }),
+  maritalStatus: z.enum(["single", "married", "divorced", "widowed"], {
+    message: "Please select a marital status",
+  }),
+  stateorigin: z
+    .string()
+    .min(1, { message: "Please select a state of origin" }),
   lga: z.string().min(1, { message: "Please select an LGA" }),
-  stateres: z.string().min(1, { message: "Please select a state of residence" }),
+  stateres: z
+    .string()
+    .min(1, { message: "Please select a state of residence" }),
+  nok_relationship: z
+    .string()
+    .min(1, { message: "Please select a next of kin relationship" }),
   address: z
+    .string()
+    .max(300, { message: "Address must not be 300 characters or more" }),
+  nok_address: z
     .string()
     .max(300, { message: "Address must not be 300 characters or more" }),
 });
@@ -108,6 +127,30 @@ interface PersonalInfoStepProps {
   stepThreeHandle: () => void;
 }
 
+type VerifiedPerson = {
+  title: string;
+  surname: string;
+  firstname: string;
+  othername: string;
+  telephoneno: string;
+  email: string;
+  birthdate: string;
+  gender: string;
+  maritalstatus: string;
+  state_of_origin: string;
+  birthlga: string;
+  residence_state: string;
+  address: string;
+  nok_address1: string;
+
+  // Next of Kin fields
+  nok_firstname: string;
+  nok_middlename: string;
+  nok_surname: string;
+  nok_relationship: string;
+  nok_address: string;
+};
+
 export default function ProfileForm({
   formData,
   updateFormData,
@@ -115,7 +158,8 @@ export default function ProfileForm({
   handlePersonalInfoSubmit,
   loading,
   stepThreeHandle,
-}: PersonalInfoStepProps) {
+  verifiedNIN,
+}: PersonalInfoStepProps & { verifiedNIN: VerifiedPerson }) {
   const [formState, setFormState] = useState({
     title: formData.title || "Mr",
     surname: formData.surname || "Doe",
@@ -153,30 +197,30 @@ export default function ProfileForm({
 
   // Now you can safely use verificationData in useEffect and elsewhere
   useEffect(() => {
-  if (verificationData) {
-    reset({
-      title: verificationData.title || "",
-      surname: verificationData.surname || "",
-      firstname: verificationData.firstname || "",
-      othername: verificationData.othername || "",
-      contact: verificationData.phoneNumber || "",
-      email: verificationData.email || "",
-      dob: verificationData.dateOfBirth || "",
-      sex: verificationData.sex || "",
-      maritalStatus: verificationData.maritalStatus || "",
-      stateorigin: verificationData.stateOfOrigin || "",
-      lga: verificationData.lga || "",
-      stateres: verificationData.stateOfResidence || "",
-      address: verificationData.addressStateOfResidence || "",
+    if (verificationData) {
+      reset({
+        title: verificationData.title || "",
+        surname: verificationData.surname || "",
+        firstname: verificationData.firstname || "",
+        othername: verificationData.othername || "",
+        contact: verificationData.phoneNumber || "",
+        email: verificationData.email || "",
+        dob: verificationData.dateOfBirth || "",
+        sex: verificationData.sex || "",
+        maritalStatus: verificationData.maritalStatus || "",
+        stateorigin: verificationData.stateOfOrigin || "",
+        lga: verificationData.lga || "",
+        stateres: verificationData.stateOfResidence || "",
+        address: verificationData.addressStateOfResidence || "",
 
-      // Next of Kin fields
-      nok_name: verificationData.nok_name || "",
-      nok_relationship: verificationData.nok_relationship || "",
-      nok_phone: verificationData.nok_phone || "",
-      nok_address: verificationData.nok_address || "",
-    });
-  }
-}, [verificationData, reset]);
+        // Next of Kin fields
+        nok_name: verificationData.nok_name || "",
+        nok_relationship: verificationData.nok_relationship || "",
+        nok_phone: verificationData.nok_phone || "",
+        nok_address: verificationData.nok_address || "",
+      });
+    }
+  }, [verificationData, reset]);
 
   const onSubmit: SubmitHandler<FormValues> = (data) => {
     // Remove fields that are already filled in dbPersonalInfo
@@ -217,84 +261,107 @@ export default function ProfileForm({
   const [dbPersonalInfo, setDbPersonalInfo] = useState<any>(null);
 
   useEffect(() => {
-
     const registrationId = formData.registrationId;
     if (!registrationId) return;
 
     fetch(`/api/register/personal-info?registrationId=${registrationId}`)
-      .then(res => res.json())
-      .then(res => {
+      .then((res) => res.json())
+      .then((res) => {
         if (res.data) setDbPersonalInfo(res.data);
       });
   }, [formData.registrationId]);
 
   useEffect(() => {
-    const nin = formData.nin; 
+    const nin = formData.nin;
     if (!nin) return;
     fetch(`/api/verify/nin?nin=${nin}`)
-      .then(res => res.json())
-      .then(res => {
+      .then((res) => res.json())
+      .then((res) => {
         if (res.data) setVerificationData(res.data);
       });
   }, [formData.nin]);
 
   // Map NIN API fields to your form fields
   function mapNinDataToFormFields(ninData: any) {
-  if (!ninData) return {};
+    if (!ninData) return {};
 
-  return {
-    title: ninData.title || "",
-    surname: ninData.surname || "",
-    firstname: ninData.firstname || "",
-    othername: ninData.middlename || "",
-    contact: ninData.telephoneno || "",
-    email: ninData.email || "",
-    dob: ninData.birthdate || "",
-    sex: ninData.gender || "",
-    maritalStatus: ninData.maritalstatus || "",
-    stateorigin: ninData.state_of_origin || "",
-    lga: ninData.lga_origin || "",
-    stateres: ninData.residence_state || "",
-    address: ninData.residence_address || "",
+    return {
+      title: ninData.title || "",
+      surname: ninData.surname || "",
+      firstname: ninData.firstname || "",
+      othername: ninData.middlename || "",
+      contact: ninData.telephoneno || "",
+      email: ninData.email || "",
+      dob: ninData.birthdate || "",
+      sex: ninData.gender || "",
+      maritalStatus: ninData.maritalstatus || "",
+      stateorigin: ninData.state_of_origin || "",
+      lga: ninData.lga_origin || "",
+      stateres: ninData.residence_state || "",
+      address: ninData.residence_address || "",
 
-    // Next of Kin fields
-    nok_name: ninData.nok_name || "",
-    nok_relationship: ninData.nok_relationship || "",
-    nok_phone: ninData.nok_phone || "",
-    nok_address: ninData.nok_address || "",
-  };
-}
-
+      // Next of Kin fields
+      nok_name: ninData.nok_name || "",
+      nok_relationship: ninData.nok_relationship || "",
+      nok_phone: ninData.nok_phone || "",
+      nok_address: ninData.nok_address || "",
+    };
+  }
 
   // 1. Get merged NIN fields at the top of your component
-  const ninFields = verificationData ? mapNinDataToFormFields(verificationData) : {};
+  const ninFields = verificationData
+    ? mapNinDataToFormFields(verificationData)
+    : {};
 
   // Use both sources for auto-fill
- useEffect(() => {
-  const ninFields = verificationData ? mapNinDataToFormFields(verificationData) : {};
-  reset({
-    title: dbPersonalInfo?.title || ninFields.title || "",
-    surname: dbPersonalInfo?.surname || ninFields.surname || "",
-    firstname: dbPersonalInfo?.firstname || ninFields.firstname || "",
-    othername: dbPersonalInfo?.othername || ninFields.othername || "",
-    contact: dbPersonalInfo?.phoneNumber || ninFields.contact || "",
-    email: dbPersonalInfo?.email || ninFields.email || "",
-    dob: dbPersonalInfo?.dateOfBirth || ninFields.dob || "",
-    sex: dbPersonalInfo?.sex || ninFields.sex || "",
-    maritalStatus: dbPersonalInfo?.maritalStatus || ninFields.maritalStatus || "",
-    stateorigin: dbPersonalInfo?.stateOfOrigin || ninFields.stateorigin || "",
-    lga: dbPersonalInfo?.lga || ninFields.lga || "",
-    stateres: dbPersonalInfo?.stateOfResidence || ninFields.stateres || "",
-    address: dbPersonalInfo?.addressStateOfResidence || ninFields.address || "",
+  useEffect(() => {
+    const ninFields = verificationData
+      ? mapNinDataToFormFields(verificationData)
+      : {};
+    reset({
+      title: dbPersonalInfo?.title || ninFields.title || "",
+      surname: dbPersonalInfo?.surname || ninFields.surname || "",
+      firstname: dbPersonalInfo?.firstname || ninFields.firstname || "",
+      othername: dbPersonalInfo?.othername || ninFields.othername || "",
+      contact: dbPersonalInfo?.phoneNumber || ninFields.contact || "",
+      email: dbPersonalInfo?.email || ninFields.email || "",
+      dob: dbPersonalInfo?.dateOfBirth || ninFields.dob || "",
+      sex: dbPersonalInfo?.sex || ninFields.sex || "",
+      maritalStatus:
+        dbPersonalInfo?.maritalStatus || ninFields.maritalStatus || "",
+      stateorigin: dbPersonalInfo?.stateOfOrigin || ninFields.stateorigin || "",
+      lga: dbPersonalInfo?.lga || ninFields.lga || "",
+      stateres: dbPersonalInfo?.stateOfResidence || ninFields.stateres || "",
+      address:
+        dbPersonalInfo?.addressStateOfResidence || ninFields.address || "",
 
-    // Next of Kin Fields
-    nok_name: dbPersonalInfo?.nok_name || ninFields.nok_name || "",
-    nok_relationship: dbPersonalInfo?.nok_relationship || ninFields.nok_relationship || "",
-    nok_phone: dbPersonalInfo?.nok_phone || ninFields.nok_phone || "",
-    nok_address: dbPersonalInfo?.nok_address || ninFields.nok_address || "",
-  });
-}, [dbPersonalInfo, verificationData, reset]);
+      // Next of Kin Fields
+      nok_name: dbPersonalInfo?.nok_name || ninFields.nok_name || "",
+      nok_relationship:
+        dbPersonalInfo?.nok_relationship || ninFields.nok_relationship || "",
+      nok_phone: dbPersonalInfo?.nok_phone || ninFields.nok_phone || "",
+      nok_address: dbPersonalInfo?.nok_address || ninFields.nok_address || "",
+    });
+  }, [dbPersonalInfo, verificationData, reset]);
 
+  console.log(verifiedNIN);
+
+  function convertDDMMYYYYToISO(dateStr: string | undefined | null): string {
+    if (!dateStr) return "";
+    const parts = dateStr.split("-");
+    if (parts.length !== 3) return "";
+    const [day, month, year] = parts;
+    if (
+      day.length !== 2 ||
+      month.length !== 2 ||
+      year.length !== 4 ||
+      isNaN(Number(day)) ||
+      isNaN(Number(month)) ||
+      isNaN(Number(year))
+    )
+      return "";
+    return `${year}-${month}-${day}`; // yyyy-mm-dd
+  }
 
   return (
     <section>
@@ -337,13 +404,16 @@ export default function ProfileForm({
               render={({ field }) => (
                 <Select
                   onValueChange={field.onChange}
-                  value={dbPersonalInfo?.title || ninFields.title || field.value}
+                  value={verifiedNIN.title}
                   disabled={!!dbPersonalInfo?.title || !!ninFields.title}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Select title" />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value={verifiedNIN.title}>
+                      {verifiedNIN.title}
+                    </SelectItem>
                     <SelectItem value="mr">Mr</SelectItem>
                     <SelectItem value="mrs">Mrs</SelectItem>
                     <SelectItem value="miss">Miss</SelectItem>
@@ -363,7 +433,7 @@ export default function ProfileForm({
             <Input
               id="surname"
               {...register("surname")}
-              defaultValue={dbPersonalInfo?.surname || ninFields.surname || ""}
+              value={verifiedNIN?.surname}
               disabled={!!dbPersonalInfo?.surname || !!ninFields.surname}
             />
             {errors.surname && (
@@ -378,7 +448,7 @@ export default function ProfileForm({
             <Input
               id="firstname"
               {...register("firstname")}
-              defaultValue={dbPersonalInfo?.firstname || ninFields.firstname || ""}
+              value={verifiedNIN.firstname}
               disabled={!!dbPersonalInfo?.firstname || !!ninFields.firstname}
             />
             {errors.firstname && (
@@ -390,7 +460,7 @@ export default function ProfileForm({
             <Input
               id="othername"
               {...register("othername")}
-              defaultValue={dbPersonalInfo?.othername || ninFields.othername || ""}
+              value={verifiedNIN.othername}
               disabled={!!dbPersonalInfo?.othername || !!ninFields.othername}
             />
           </div>
@@ -402,7 +472,7 @@ export default function ProfileForm({
             <Input
               id="contact"
               {...register("contact")}
-              defaultValue={dbPersonalInfo?.phoneNumber || ninFields.contact || ""}
+              value={verifiedNIN?.telephoneno || ""}
               disabled={!!dbPersonalInfo?.phoneNumber || !!ninFields.contact}
             />
             {errors.contact && (
@@ -414,7 +484,7 @@ export default function ProfileForm({
             <Input
               id="email"
               {...register("email")}
-              defaultValue={dbPersonalInfo?.email || ninFields.email || ""}
+              value={verifiedNIN?.email || ""}
               disabled={!!dbPersonalInfo?.email || !!ninFields.email}
             />
             {errors.email && (
@@ -430,37 +500,30 @@ export default function ProfileForm({
               id="dob"
               type="date"
               {...register("dob")}
-              defaultValue={dbPersonalInfo?.dateOfBirth || ninFields.dob || ""}
+              value={convertDDMMYYYYToISO(verifiedNIN.birthdate)}
               disabled={!!dbPersonalInfo?.dateOfBirth || !!ninFields.dob}
             />
+
             {errors.dob && (
               <p className="text-red-500 text-sm">{errors.dob.message}</p>
             )}
           </div>
           <div className="w-full ">
-            {/* <Label htmlFor="sex">Sex*</Label>
-            <Select
-              onValueChange={(value) => setValue("sex", value)}
-              defaultValue=""
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select gender" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="male">Male</SelectItem>
-                <SelectItem value="female">Female</SelectItem>
-              </SelectContent>
-            </Select>
-            {errors.sex && (
-              <p className="text-red-500 text-sm">{errors.sex.message}</p>
-            } */}
+            <Label htmlFor="sex">Sex*</Label>
+
             <Controller
               control={control}
               name="sex"
               render={({ field }) => (
                 <Select
                   onValueChange={field.onChange}
-                  value={dbPersonalInfo?.sex || ninFields.sex || field.value}
+                  value={
+                    verifiedNIN.gender
+                      ? verifiedNIN.gender === "m"
+                        ? "male"
+                        : "female"
+                      : field.value
+                  }
                   disabled={!!dbPersonalInfo?.sex || !!ninFields.sex}
                 >
                   <SelectTrigger>
@@ -473,6 +536,7 @@ export default function ProfileForm({
                 </Select>
               )}
             />
+
             {errors.sex && (
               <p className="text-red-500 text-sm">{errors.sex.message}</p>
             )}
@@ -489,17 +553,18 @@ export default function ProfileForm({
               render={({ field }) => (
                 <Select
                   onValueChange={field.onChange}
-                  value={dbPersonalInfo?.maritalStatus || ninFields.maritalStatus || field.value}
-                  disabled={!!dbPersonalInfo?.maritalStatus || !!ninFields.maritalStatus}
+                  value={verifiedNIN.maritalstatus || field.value}
+                  disabled={
+                    !!dbPersonalInfo?.maritalStatus || !!ninFields.maritalStatus
+                  }
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Select marital status" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="single">Single</SelectItem>
-                    <SelectItem value="married">Married</SelectItem>
-                    <SelectItem value="divorced">Divorced</SelectItem>
-                    <SelectItem value="widowed">Widowed</SelectItem>
+                    <SelectItem value={verifiedNIN.maritalstatus}>
+                      {verifiedNIN.maritalstatus}
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               )}
@@ -519,13 +584,18 @@ export default function ProfileForm({
               render={({ field }) => (
                 <Select
                   onValueChange={field.onChange}
-                  value={dbPersonalInfo?.stateOfOrigin || ninFields.stateorigin || field.value}
-                  disabled={!!dbPersonalInfo?.stateOfOrigin || !!ninFields.stateorigin}
+                  value={verifiedNIN.state_of_origin || field.value}
+                  disabled={
+                    !!dbPersonalInfo?.stateOfOrigin || !!ninFields.stateorigin
+                  }
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Select state" />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value={verifiedNIN.state_of_origin}>
+                      {verifiedNIN.state_of_origin}
+                    </SelectItem>
                     {nigerianStates.map((state) => (
                       <SelectItem key={state} value={state}>
                         {state}
@@ -553,13 +623,16 @@ export default function ProfileForm({
               render={({ field }) => (
                 <Select
                   onValueChange={field.onChange}
-                  value={dbPersonalInfo?.lga || ninFields.lga || field.value}
+                  value={verifiedNIN.birthlga || field.value}
                   disabled={!!dbPersonalInfo?.lga || !!ninFields.lga}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Select LGA" />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value={verifiedNIN.birthlga}>
+                      {verifiedNIN.birthlga}
+                    </SelectItem>
                     {availableLgas.map((lga) => (
                       <SelectItem key={lga} value={lga}>
                         {lga}
@@ -582,13 +655,18 @@ export default function ProfileForm({
               render={({ field }) => (
                 <Select
                   onValueChange={field.onChange}
-                  value={dbPersonalInfo?.stateOfResidence || ninFields.stateres || field.value}
-                  disabled={!!dbPersonalInfo?.stateOfResidence || !!ninFields.stateres}
+                  value={verifiedNIN.residence_state || field.value}
+                  disabled={
+                    !!dbPersonalInfo?.stateOfResidence || !!ninFields.stateres
+                  }
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Select state" />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value={verifiedNIN.residence_state}>
+                      {verifiedNIN.residence_state}
+                    </SelectItem>
                     {nigerianStates.map((state) => (
                       <SelectItem key={state} value={state}>
                         {state}
@@ -604,87 +682,97 @@ export default function ProfileForm({
           </div>
         </div>
 
-       <div className="w-full h-[230px] mb-5">
-  <Label htmlFor="address">Address in State of Residence*</Label>
-  <Textarea
-    id="address"
-    {...register("address")}
-    defaultValue={dbPersonalInfo?.addressStateOfResidence || ninFields.address || ""}
-    disabled={!!dbPersonalInfo?.addressStateOfResidence || !!ninFields.address}
-    className="w-full h-[90%] resize-none"
-  />
-  {errors.address && (
-    <p className="text-red-500 text-sm">{errors.address.message}</p>
-  )}
-</div>
+        <div className="w-full h-[230px] mb-5">
+          <Label htmlFor="address">Address in State of Residence*</Label>
+          <Textarea
+            id="address"
+            {...register("address")}
+            value={verifiedNIN.residence_state || ""}
+            disabled={
+              !!dbPersonalInfo?.addressStateOfResidence || !!ninFields.address
+            }
+            className="w-full h-[90%] resize-none"
+          />
+          {errors.address && (
+            <p className="text-red-500 text-sm">{errors.address.message}</p>
+          )}
+        </div>
 
-{/* NEXT OF KIN DETAILS */}
-<div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">
-  {/* Next of Kin Name */}
-  <div>
-    <Label htmlFor="nok_name">Next of Kin Name*</Label>
-    <Input
-      id="nok_name"
-      {...register("nok_name")}
-      defaultValue={dbPersonalInfo?.nok_name || ""}
-    />
-    {errors.nok_name && (
-      <p className="text-red-500 text-sm">{errors.nok_name.message}</p>
-    )}
-  </div>
+        {/* NEXT OF KIN DETAILS */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">
+          {/* Next of Kin Name */}
+          <div>
+            <Label htmlFor="nok_name">Next of Kin Name*</Label>
+            <Input
+              id="nok_name"
+              {...register("nok_name")}
+              value={
+                (verifiedNIN.nok_firstname &&
+                  verifiedNIN.nok_middlename &&
+                  verifiedNIN.nok_surname) ||
+                ""
+              }
+            />
+            {errors.nok_name && (
+              <p className="text-red-500 text-sm">{errors.nok_name.message}</p>
+            )}
+          </div>
 
-  {/* Next of Kin Relationship */}
-  <div>
-    <Label htmlFor="nok_relationship">Next of Kin Relationship*</Label>
-    <select
-      id="nok_relationship"
-      {...register("nok_relationship")}
-      defaultValue={dbPersonalInfo?.nok_relationship || ""}
-      className="w-full border border-gray-300 rounded px-3 py-2"
-    >
-      <option value="">Select relationship</option>
-      <option value="Spouse">Spouse</option>
-      <option value="Parent">Parent</option>
-      <option value="Sibling">Sibling</option>
-      <option value="Child">Child</option>
-      <option value="Relative">Relative</option>
-      <option value="Friend">Friend</option>
-      <option value="Other">Other</option>
-    </select>
-    {errors.nok_relationship && (
-      <p className="text-red-500 text-sm">{errors.nok_relationship.message}</p>
-    )}
-  </div>
-</div>
+          {/* Next of Kin Relationship */}
+          <div>
+            <Label htmlFor="nok_relationship">Next of Kin Relationship*</Label>
+            <select
+              id="nok_relationship"
+              {...register("nok_relationship")}
+              defaultValue={dbPersonalInfo?.nok_relationship || ""}
+              className="w-full border border-gray-300 rounded px-3 py-2"
+            >
+              <option value="">Select relationship</option>
+              <option value="Spouse">Spouse</option>
+              <option value="Parent">Parent</option>
+              <option value="Sibling">Sibling</option>
+              <option value="Child">Child</option>
+              <option value="Relative">Relative</option>
+              <option value="Friend">Friend</option>
+              <option value="Other">Other</option>
+            </select>
+            {errors.nok_relationship && (
+              <p className="text-red-500 text-sm">
+                {errors.nok_relationship.message}
+              </p>
+            )}
+          </div>
+        </div>
 
-<div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">
-  {/* Next of Kin Phone */}
-  <div>
-    <Label htmlFor="nok_phone">Next of Kin Phone*</Label>
-    <Input
-      id="nok_phone"
-      {...register("nok_phone")}
-      defaultValue={dbPersonalInfo?.nok_phone || ""}
-    />
-    {errors.nok_phone && (
-      <p className="text-red-500 text-sm">{errors.nok_phone.message}</p>
-    )}
-  </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">
+          {/* Next of Kin Phone */}
+          <div>
+            <Label htmlFor="nok_phone">Next of Kin Phone*</Label>
+            <Input
+              id="nok_phone"
+              {...register("nok_phone")}
+              defaultValue={dbPersonalInfo?.nok_phone || ""}
+            />
+            {errors.nok_phone && (
+              <p className="text-red-500 text-sm">{errors.nok_phone.message}</p>
+            )}
+          </div>
 
-  {/* Next of Kin Address */}
-  <div>
-    <Label htmlFor="nok_address">Next of Kin Address*</Label>
-    <Input
-      id="nok_address"
-      {...register("nok_address")}
-      defaultValue={dbPersonalInfo?.nok_address || ""}
-    />
-    {errors.nok_address && (
-      <p className="text-red-500 text-sm">{errors.nok_address.message}</p>
-    )}
-  </div>
-</div>
-
+          {/* Next of Kin Address */}
+          <div>
+            <Label htmlFor="nok_address">Next of Kin Address*</Label>
+            <Input
+              id="nok_address"
+              {...register("nok_address")}
+              value={verifiedNIN.nok_address1 || ""}
+            />
+            {errors.nok_address && (
+              <p className="text-red-500 text-sm">
+                {errors.nok_address.message}
+              </p>
+            )}
+          </div>
+        </div>
 
         <Button type="submit" className="mt-3" onClick={stepThreeHandle}>
           {loading ? "Submitting..." : "Submit"}

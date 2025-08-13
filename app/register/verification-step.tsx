@@ -22,6 +22,7 @@ interface VerificationStepProps {
   loading: boolean;
   ninVerified: boolean;
   setNinVerified: (v: boolean) => void;
+  setVerifiedNIN: React.Dispatch<React.SetStateAction<any[]>>;
 }
 
 // Util
@@ -31,8 +32,9 @@ const isValidElevenDigits = (val: string) => /^\d{11}$/.test(val);
 const verifyWithRetries = async (
   url: string,
   data: any,
+  setVerifiedNIN: React.Dispatch<React.SetStateAction<any[]>>,
   retries = 3,
-  delay = 1000
+  delay = 1000,
 ): Promise<{ success: boolean; result?: any; error?: string }> => {
   for (let i = 0; i < retries; i++) {
     try {
@@ -42,6 +44,7 @@ const verifyWithRetries = async (
          body: JSON.stringify(data),
       });
       const result = await res.json();
+      setVerifiedNIN(result.data)
 
       if (res.ok && result.verified) {
         return { success: true, result };
@@ -56,12 +59,15 @@ const verifyWithRetries = async (
 };
 
 // NIN Verifier Function
-const verifyNIN = async (nin: string) => {
+const verifyNIN = async (
+  nin: string,
+  setVerifiedNIN: React.Dispatch<React.SetStateAction<any[]>>
+) => {
   if (!isValidElevenDigits(nin)) {
     return { success: false, error: "NIN must be 11 digits." };
   }
 
-  return await verifyWithRetries("/api/verify/nin", { nin });
+  return await verifyWithRetries("/api/verify/nin", { nin }, setVerifiedNIN);
 };
 
 // Main Component
@@ -71,6 +77,7 @@ const VerificationStep: React.FC<VerificationStepProps> = ({
   loading,
   ninVerified,
   setNinVerified,
+  setVerifiedNIN,
 }) => {
   const [bvn, setBvn] = useState(formData.bvn || "");
   const [nin, setNin] = useState(formData.nin || "");
@@ -97,7 +104,7 @@ const VerificationStep: React.FC<VerificationStepProps> = ({
       return;
     }
 
-    const { success, error } = await verifyNIN(nin);
+    const { success, error } = await verifyNIN(nin, setVerifiedNIN);
     if (!success) {
       setErrors((prev) => ({ ...prev, nin: error }));
       setButtonLoading(false);
@@ -117,7 +124,8 @@ const VerificationStep: React.FC<VerificationStepProps> = ({
         Step 1: Identity Verification
       </h2>
       <p className="text-gray-600 mb-4">
-        Provide your Bank Verification Number (BVN) and National Identification Number (NIN).
+        Provide your Bank Verification Number (BVN) and National Identification
+        Number (NIN).
       </p>
 
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -135,7 +143,9 @@ const VerificationStep: React.FC<VerificationStepProps> = ({
                 disabled={loading}
                 className={errors.bvn ? "border-red-500" : ""}
               />
-              {errors.bvn && <p className="text-red-500 text-xs">{errors.bvn}</p>}
+              {errors.bvn && (
+                <p className="text-red-500 text-xs">{errors.bvn}</p>
+              )}
               {bvnVerified && (
                 <p className="flex items-center text-green-600 text-sm mt-1">
                   <CheckCircle className="h-4 w-4 mr-1" /> BVN verified
@@ -155,7 +165,9 @@ const VerificationStep: React.FC<VerificationStepProps> = ({
                 disabled={loading}
                 className={errors.nin ? "border-red-500" : ""}
               />
-              {errors.nin && <p className="text-red-500 text-xs">{errors.nin}</p>}
+              {errors.nin && (
+                <p className="text-red-500 text-xs">{errors.nin}</p>
+              )}
               {ninVerified && (
                 <p className="flex items-center text-green-600 text-sm mt-1">
                   <CheckCircle className="h-4 w-4 mr-1" /> NIN verified
@@ -170,7 +182,9 @@ const VerificationStep: React.FC<VerificationStepProps> = ({
             <AlertCircle className="h-5 w-5 text-yellow-600 mr-2" />
             <div className="text-sm text-yellow-700">
               <p className="font-medium">Important</p>
-              <p>Please enter correct BVN and NIN. These cannot be changed later.</p>
+              <p>
+                Please enter correct BVN and NIN. These cannot be changed later.
+              </p>
             </div>
           </div>
         </div>
@@ -196,7 +210,8 @@ const VerificationStep: React.FC<VerificationStepProps> = ({
               <DialogDescription className="flex flex-col items-center gap-5">
                 <span className="text-[28px] font-semibold">Success!</span>
                 <span className="text-[16px] text-center">
-                  Your <strong>BVN</strong> and <strong>NIN</strong> have been verified.
+                  Your <strong>BVN</strong> and <strong>NIN</strong> have been
+                  verified.
                 </span>
                 <DialogTrigger asChild>
                   <button className="px-6 py-3 rounded-[8px] text-white bg-green-700 hover:bg-green-800 text-[18px] mt-3">
