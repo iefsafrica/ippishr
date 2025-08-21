@@ -18,7 +18,7 @@ export async function POST(req: Request) {
       marital_status,
       address,
 
-      // 👇 Next of kin fields
+      // Next of kin fields
       nok_full_name,
       nok_relationship,
       nok_phone_number,
@@ -49,7 +49,7 @@ export async function POST(req: Request) {
         marital_status,
         address,
 
-        // 👇 Next of kin info
+        //Next of kin info
         nok_full_name,
         nok_relationship,
         nok_phone_number,
@@ -70,7 +70,7 @@ export async function POST(req: Request) {
         marital_status,
         address,
 
-        // 👇 Next of kin info
+        // Next of kin info
         nok_full_name,
         nok_relationship,
         nok_phone_number,

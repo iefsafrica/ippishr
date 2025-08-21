@@ -308,7 +308,7 @@ export default function ProfileForm({
     };
   }
 
-  // 1. Get merged NIN fields at the top of your component
+  //  Get merged NIN fields at the top of your component
   const ninFields = verificationData
     ? mapNinDataToFormFields(verificationData)
     : {};
@@ -781,3 +781,6 @@ export default function ProfileForm({
     </section>
   );
 }
+
+
+
