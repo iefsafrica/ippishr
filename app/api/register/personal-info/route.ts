@@ -83,7 +83,18 @@ export async function POST(req: Request) {
       next_of_kin_address,
     } = parsed.data;
 
+<<<<<<< HEAD
     // Validate registration exists
+=======
+      // Next of kin fields
+      nok_full_name,
+      nok_relationship,
+      nok_phone_number,
+      nok_address,
+    } = body;
+
+    // Validate registration
+>>>>>>> f525dea (commit)
     const registration = await prisma.registrations.findUnique({
       where: { registration_Id: registration_id },
     });
