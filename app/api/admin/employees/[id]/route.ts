@@ -237,6 +237,20 @@ function validateFields(data: Record<string, any>, fields: string[]) {
   return missing.length > 0 ? `Missing required fields: ${missing.join(", ")}` : null;
 }
 
+// Helper to conditionally insert registration history
+async function insertHistoryIfRegistrationExists(id: string, action: string, details: string) {
+  const numericId = Number(id);
+  const isNumeric = !isNaN(numericId);
+  if (isNumeric) {
+    const registrationExists = await sql`SELECT id FROM registrations WHERE id = ${numericId}`;
+    if (registrationExists.length > 0) {
+      await sql`
+        INSERT INTO registration_history (registration_id, action, details, performed_by)
+        VALUES (${numericId}, ${action}, ${details}, 'Admin')
+      `;
+    }
+  }
+}
 
 export async function GET(
   request: Request,
@@ -283,10 +297,7 @@ export async function PUT(
         RETURNING id, name, email, department, position, status, join_date
       `;
 
-      await sql`
-        INSERT INTO registration_history (registration_id, action, details, performed_by)
-        VALUES (${id}, 'status_updated', ${`Employee status updated to ${status}`}, 'Admin')
-      `;
+      await insertHistoryIfRegistrationExists(id, "status_updated", `Employee status updated to ${status}`);
 
       return NextResponse.json({ success: true, data: updated[0] });
     }
@@ -313,10 +324,7 @@ export async function PUT(
       RETURNING id, name, email, department, position, status, join_date
     `;
 
-    await sql`
-      INSERT INTO registration_history (registration_id, action, details, performed_by)
-      VALUES (${id}, 'updated', 'Employee information updated', 'Admin')
-    `;
+    await insertHistoryIfRegistrationExists(id, "updated", "Employee information updated");
 
     return NextResponse.json({ success: true, data: updated[0] });
   } catch (error) {
@@ -344,19 +352,8 @@ export async function DELETE(
       WHERE id = ${id}
     `;
 
-    // Only attempt to insert into registration_history if id is numeric
-    const numericId = Number(id);
-    const isNumeric = !isNaN(numericId);
+    await insertHistoryIfRegistrationExists(id, "deleted", "Employee deleted");
 
-    if (isNumeric) {
-      const registrationExists = await sql`SELECT id FROM registrations WHERE id = ${numericId}`;
-      if (registrationExists.length > 0) {
-        await sql`
-          INSERT INTO registration_history (registration_id, action, details, performed_by)
-          VALUES (${numericId}, 'deleted', 'Employee deleted', 'Admin')
-        `;
-      }
-    }
     return NextResponse.json({
       success: true,
       message: "Employee deleted successfully",
