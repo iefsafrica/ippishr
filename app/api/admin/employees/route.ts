@@ -18,13 +18,13 @@ const transporter = nodemailer.createTransport({
 
 // Send welcome email with registration instructions
 async function sendWelcomeEmail(email: string, name: string) {
-  const registrationLink = "https://your-company.com/complete-registration"; // <-- Replace with your actual link
+  const registrationLink = "https://ippishr.vercel.app/register";
 
   try {
     await transporter.sendMail({
       from: `"HR Admin" <${process.env.SMTP_USER}>`,
       to: email,
-      subject: "Welcome to the Company! Complete Your Registration",
+      subject: "Welcome to the IPPIS! Complete Your Registration",
       text: `
 Hi ${name},
 
@@ -41,7 +41,7 @@ HR Team
       `,
       html: `
         <p>Hi <strong>${name}</strong>,</p>
-        <p>Welcome to the team! We're excited to have you join us.</p>
+        <p>Welcome to the IPPIS! We're excited to have you join us.</p>
         <p>To complete your registration, please:</p>
         <ul>
           <li>Verify your <strong>NIN</strong></li>
