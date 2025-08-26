@@ -1,63 +1,8 @@
 import { NextResponse } from "next/server";
 import { neon } from "@neondatabase/serverless";
-import nodemailer from "nodemailer";
 
 // Reusable Neon client
 const sql = neon(process.env.DATABASE_URL!);
-
-// Configure nodemailer transporter for Gmail
-const transporter = nodemailer.createTransport({
-  host: "smtp.gmail.com",
-  port: 587,
-  secure: false, // TLS
-  auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
-  },
-});
-
-// Send welcome email with registration instructions
-async function sendWelcomeEmail(email: string, name: string) {
-  const registrationLink = "https://ippishr.vercel.app/register";
-
-  try {
-    await transporter.sendMail({
-      from: `"HR Admin" <${process.env.SMTP_USER}>`,
-      to: email,
-      subject: "Welcome to the IPPIS! Complete Your Registration",
-      text: `
-Hi ${name},
-
-Welcome to the team! We're excited to have you join us.
-
-To complete your registration, please verify your NIN and upload the relevant documents by following the link below:
-
-${registrationLink}
-
-If you have any questions, feel free to reach out.
-
-Best regards,
-HR Team
-      `,
-      html: `
-        <p>Hi <strong>${name}</strong>,</p>
-        <p>Welcome to the IPPIS! We're excited to have you join us.</p>
-        <p>To complete your registration, please:</p>
-        <ul>
-          <li>Verify your <strong>NIN</strong></li>
-          <li>Upload the relevant documents</li>
-        </ul>
-        <p>Please click the link below to continue your registration:</p>
-        <p><a href="${registrationLink}" target="_blank" style="color: #1a73e8;">Complete Your Registration</a></p>
-        <p>If you have any questions, feel free to reach out.</p>
-        <p>Best regards,<br>HR Team</p>
-      `,
-    });
-    console.log(` Email sent to ${email}`);
-  } catch (error) {
-    console.error(" Email sending failed:", error);
-  }
-}
 
 // Utility: Check if table exists
 async function tableExists(tableName: string): Promise<boolean> {
@@ -164,8 +109,8 @@ export async function POST(request: Request) {
       RETURNING id, name, email, department, position, status, join_date;
     `;
 
-    // Send welcome email after adding employee
-    await sendWelcomeEmail(email, name);
+    // Removed insertion into registration_history to avoid foreign key violation
+    // If you want to log employee-related history, consider creating a separate table without FK to registrations
 
     return NextResponse.json({ success: true, data: result[0] });
 
