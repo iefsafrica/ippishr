@@ -7,7 +7,8 @@
     "build": "next build",
     "postinstall": "prisma generate",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "install": "npm install --legacy-peer-deps"
   },
   "dependencies": {
     "@auth/core": "latest",
@@ -51,7 +52,6 @@
     "@radix-ui/react-tooltip": "1.1.6",
     "@tidbcloud/serverless": "latest",
     "@tremor/react": "^3.18.7",
-    "@types/better-sqlite3": "latest",
     "@types/pg": "latest",
     "@types/sql.js": "latest",
     "@vercel/blob": "latest",
@@ -61,7 +61,6 @@
     "axios": "^1.10.0",
     "bcrypt-ts": "latest",
     "bcryptjs": "latest",
-    "better-sqlite3": "latest",
     "bun-types": "latest",
     "chart.js": "latest",
     "child_process": "latest",
@@ -74,7 +73,6 @@
     "date-fns": "latest",
     "drizzle-orm": "latest",
     "embla-carousel-react": "8.5.1",
-    "expo-sqlite": "latest",
     "file-saver": "latest",
     "fs": "latest",
     "gel": "latest",
@@ -104,7 +102,6 @@
     "recharts": "2.15.0",
     "sonner": "^1.7.4",
     "sql.js": "latest",
-    "sqlite3": "latest",
     "tailwind-merge": "^2.6.0",
     "tailwindcss-animate": "^1.0.7",
     "util": "latest",
@@ -127,5 +124,5 @@
     "react": "18.2.0",
     "react-dom": "18.2.0"
   },
-  "packageManager": "pnpm@10.8.0+sha512.0e82714d1b5b43c74610193cb20734897c1d00de89d0e18420aebc5977fa13d780a9cb05734624e81ebd81cc876cd464794850641c48b9544326b5622ca29971"
+    "packageManager": "pnpm@10.8.0+sha512.0e82714d1b5b43c74610193cb20734897c1d00de89d0e18420aebc5977fa13d780a9cb05734624e81ebd81cc876cd464794850641c48b9544326b5622ca29971"
 }
