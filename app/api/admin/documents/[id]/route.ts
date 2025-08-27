@@ -49,7 +49,7 @@ export async function GET(request: Request, { params }: { params: { id: string }
       WHERE d.id = $1
     `
 
-    const result = await db.execute(query, [documentId])
+    const result = await db.query(query, [documentId])
 
     if (result.rows.length === 0) {
       return NextResponse.json({ error: "Document not found" }, { status: 404 })
