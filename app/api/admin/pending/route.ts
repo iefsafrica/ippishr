@@ -249,15 +249,15 @@ export async function GET(request: Request) {
 
     console.log("Count result:", total)
 
-    return NextResponse.json({
-      success: true,
-      data: {
-        pendingEmployees: formattedRows,
-        pagination: {
-          total,
-          page,
-          limit,
-          totalPages: Math.ceil(total / limit),
+   return NextResponse.json({
+  success: true,
+  data: {
+    employees: formattedRows,
+    pagination: {
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
         },
       },
     })

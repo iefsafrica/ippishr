@@ -1,10 +1,12 @@
 'use client'
 
 import { useState, useEffect } from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
-import { DashboardChart } from "./components/dashboard-chart"
-import { FallbackChart } from "./components/fallback-chart"
+import {
+  Card, CardContent, CardHeader, CardTitle,
+} from "@/components/ui/card"
+import {
+  Tabs, TabsList, TabsTrigger, TabsContent,
+} from "@/components/ui/tabs"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   Users,
@@ -16,6 +18,8 @@ import {
   RefreshCw,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { DashboardChart } from "./components/dashboard-chart"
+import { FallbackChart } from "./components/fallback-chart"
 
 export default function DashboardContent() {
   const [loading, setLoading] = useState(true)
@@ -29,20 +33,18 @@ export default function DashboardContent() {
     pendingDocuments: 0,
     rejectedDocuments: 0,
   })
-  const [recentEmployees, setRecentEmployees] = useState([])
-  const [pendingEmployees, setPendingEmployees] = useState([])
+  const [recentEmployees, setRecentEmployees] = useState<any[]>([])
+  const [pendingEmployees, setPendingEmployees] = useState<any[]>([])
   const [refreshing, setRefreshing] = useState(false)
   const [employeeTab, setEmployeeTab] = useState<"recent" | "pending">("recent")
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     fetchDashboardData()
-    // eslint-disable-next-line
   }, [])
 
   useEffect(() => {
     fetchEmployees(employeeTab)
-    // eslint-disable-next-line
   }, [employeeTab])
 
   const fetchDashboardData = async () => {
@@ -71,41 +73,49 @@ export default function DashboardContent() {
           rejectedDocuments: d.rejectedDocuments || 0,
         })
       } else {
-        setStats({
-          totalEmployees: 0,
-          activeEmployees: 0,
-          pendingEmployees: 0,
-          documentsVerified: 0,
-          pendingDocuments: 0,
-          rejectedDocuments: 0,
-        })
+        resetStats()
       }
     } catch (error) {
       setError("Failed to load dashboard data.")
+      resetStats()
       setChartData(null)
-      setStats({
-        totalEmployees: 0,
-        activeEmployees: 0,
-        pendingEmployees: 0,
-        documentsVerified: 0,
-        pendingDocuments: 0,
-        rejectedDocuments: 0,
-      })
     } finally {
       setLoading(false)
       setRefreshing(false)
     }
   }
 
+  const resetStats = () => {
+    setStats({
+      totalEmployees: 0,
+      activeEmployees: 0,
+      pendingEmployees: 0,
+      documentsVerified: 0,
+      pendingDocuments: 0,
+      rejectedDocuments: 0,
+    })
+  }
+
   const fetchEmployees = async (type: "recent" | "pending") => {
     setEmployeeLoading(true)
     setError(null)
     try {
-      const res = await fetch(`/api/admin/dashboard/recent?type=${type}`)
+      const endpoint =
+        type === "pending"
+          ? "/api/admin/employees?status=pending"
+          : "/api/admin/dashboard/recent?type=recent"
+
+      const res = await fetch(endpoint)
       const json = await res.json()
+
       if (json.success) {
-        if (type === "recent") setRecentEmployees(json.data || [])
-        else setPendingEmployees(json.data || [])
+        const employees = json.data?.employees || json.data?.pendingEmployees || []
+
+        if (type === "recent") {
+          setRecentEmployees(employees)
+        } else {
+          setPendingEmployees(employees)
+        }
       } else {
         setError(json.message || "Failed to load employees.")
         if (type === "recent") setRecentEmployees([])
@@ -121,21 +131,25 @@ export default function DashboardContent() {
   }
 
   const renderStatCard = (
-  Icon: React.ElementType,
-  label: string,
-  value: number,
-  color = "text-primary"
-) => (
-  <Card>
-    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-      <CardTitle className="text-sm font-medium">{label}</CardTitle>
-      <Icon className={`h-5 w-5 ${color}`} />
-    </CardHeader>
-    <CardContent>
-      {loading ? <Skeleton className="h-6 w-16" /> : <div className="text-2xl font-bold">{value}</div>}
-    </CardContent>
-  </Card>
-)
+    Icon: React.ElementType,
+    label: string,
+    value: number,
+    color = "text-primary"
+  ) => (
+    <Card key={label}>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+        <CardTitle className="text-sm font-medium">{label}</CardTitle>
+        <Icon className={`h-5 w-5 ${color}`} />
+      </CardHeader>
+      <CardContent>
+        {loading ? (
+          <Skeleton className="h-6 w-16" />
+        ) : (
+          <div className="text-2xl font-bold">{value}</div>
+        )}
+      </CardContent>
+    </Card>
+  )
 
   return (
     <Tabs defaultValue="overview" className="space-y-4">
@@ -160,6 +174,7 @@ export default function DashboardContent() {
 
       <TabsContent value="overview" className="space-y-4">
         {error && <div className="text-red-500">{error}</div>}
+
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {renderStatCard(Users, "Total Employees", stats.totalEmployees)}
           {renderStatCard(UserCheck, "Active Employees", stats.activeEmployees)}
@@ -182,22 +197,20 @@ export default function DashboardContent() {
           <Card>
             <CardHeader>
               <CardTitle>
-                <TabsList>
-                  <TabsTrigger
-                    value="recent"
-                    onClick={() => setEmployeeTab("recent")}
-                    className={employeeTab === "recent" ? "font-bold" : ""}
-                  >
-                    Recent Employees
-                  </TabsTrigger>
-                  <TabsTrigger
-                    value="pending"
-                    onClick={() => setEmployeeTab("pending")}
-                    className={employeeTab === "pending" ? "font-bold" : ""}
-                  >
-                    Pending Employees
-                  </TabsTrigger>
-                </TabsList>
+                {/* Inner Tabs to toggle employee list */}
+                <Tabs
+                  defaultValue={employeeTab}
+                  onValueChange={(value) => {
+                    if (value === "recent" || value === "pending") {
+                      setEmployeeTab(value)
+                    }
+                  }}
+                >
+                  <TabsList>
+                    <TabsTrigger value="recent">Recent Employees</TabsTrigger>
+                    <TabsTrigger value="pending">Pending Employees</TabsTrigger>
+                  </TabsList>
+                </Tabs>
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -209,31 +222,11 @@ export default function DashboardContent() {
           </Card>
         </div>
       </TabsContent>
+
       <TabsContent value="activity" className="space-y-4">
-        {/* <ActivityFeed activities={activities} loading={loading} /> */}
+        {/* Future Activity Feed */}
       </TabsContent>
     </Tabs>
-  )
-}
-
-type ActivityFeedProps = {
-  activities?: any[]
-  loading?: boolean
-}
-
-export function ActivityFeed({ activities = [], loading = false }: ActivityFeedProps) {
-  if (loading) {
-    return <div>Loading activities...</div>
-  }
-  if (!activities.length) {
-    return <div>No activities found.</div>
-  }
-  return (
-    <ul>
-      {activities.map((activity, idx) => (
-        <li key={idx}>{JSON.stringify(activity)}</li>
-      ))}
-    </ul>
   )
 }
 
@@ -242,18 +235,50 @@ type RecentEmployeesTableProps = {
   loading?: boolean
 }
 
-export function RecentEmployeesTable({ data = [], loading = false }: RecentEmployeesTableProps) {
+export function RecentEmployeesTable({
+  data = [],
+  loading = false,
+}: RecentEmployeesTableProps) {
   if (loading) {
     return <div>Loading employees...</div>
   }
+
   if (!data.length) {
     return <div>No employees found.</div>
   }
+
   return (
-    <ul>
-      {data.map((emp, idx) => (
-        <li key={idx}>{JSON.stringify(emp)}</li>
-      ))}
-    </ul>
+    <div className="overflow-x-auto">
+      <table className="min-w-full border text-sm">
+        <thead className="bg-gray-100 text-left">
+          <tr>
+            <th className="border px-4 py-2">ID</th>
+            <th className="border px-4 py-2">Name</th>
+            <th className="border px-4 py-2">Email</th>
+            <th className="border px-4 py-2">Department</th>
+            <th className="border px-4 py-2">Position</th>
+            <th className="border px-4 py-2">Status</th>
+            <th className="border px-4 py-2">Join Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.map((emp, idx) => (
+            <tr key={idx} className="hover:bg-gray-50">
+              <td className="border px-4 py-2">{emp.id}</td>
+              <td className="border px-4 py-2">{emp.name}</td>
+              <td className="border px-4 py-2">{emp.email}</td>
+              <td className="border px-4 py-2">{emp.department}</td>
+              <td className="border px-4 py-2">{emp.position}</td>
+              <td className="border px-4 py-2 capitalize">{emp.status}</td>
+              <td className="border px-4 py-2">
+                {emp.join_date
+                  ? new Date(emp.join_date).toLocaleDateString()
+                  : "N/A"}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }
