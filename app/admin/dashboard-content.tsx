@@ -272,7 +272,7 @@ export function RecentEmployeesTable({
         <thead className="bg-gray-100 text-left">
           <tr>
             <th className="border px-4 py-2">ID</th>
-            <th className="border px-4 py-2">Name</th>
+            <th className="border px-4 py-2">Name </th>
             <th className="border px-4 py-2">Email</th>
             <th className="border px-4 py-2">Department</th>
             <th className="border px-4 py-2">Position</th>
