@@ -9,14 +9,11 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const nin = typeof body.nin === "string" ? body.nin.trim() : "";
 
-    // Validate NIN format
     if (!NIN_REGEX.test(nin)) {
       return errorResponse("NIN must be exactly 11 digits.", 400);
     }
 
-    // Call external verification service
     const result = await verifyNIN(nin);
-
     if (!result || typeof result.verified !== "boolean") {
       return errorResponse("Invalid response from verification service.", 502);
     }
@@ -24,24 +21,14 @@ export async function POST(request: NextRequest) {
     const data = result.data ?? {};
     const verificationFields = result.verified ? extractVerificationFields(data) : {};
 
-    // Find latest registration by NIN
     let existingRegistration = await prisma.registrations.findFirst({
       where: { nin },
       orderBy: { created_at: "desc" },
       select: { id: true },
     });
-    
 
     if (!existingRegistration) {
-      // Generate registration_Id in the format IPPIS-XXXXXX-YYYY
-      function generateRegistrationId() {
-        const part1 = Math.floor(100000 + Math.random() * 900000); // 6 digits
-        const part2 = Math.floor(1000 + Math.random() * 9000);     // 4 digits
-        return `IPPIS-${part1}-${part2}`;
-      }
       const registration_Id = generateRegistrationId();
-
-      // Create new registration
       const newRegistration = await prisma.registrations.create({
         data: {
           registration_Id,
@@ -56,37 +43,88 @@ export async function POST(request: NextRequest) {
       existingRegistration = newRegistration;
     }
 
-    // Helper: Remove undefined fields and fields not in schema
-    function cleanPayload<T extends Record<string, any>>(payload: T): Partial<T> {
-      const cleaned: Partial<T> = {};
-      for (const key in payload) {
-        if (
-          payload[key] !== undefined &&
-          key !== "message" &&
-          key !== "data"
-        ) {
-          cleaned[key] = payload[key];
-        }
+    // Deep clean + null-byte removal
+    function deepClean(value: any): any {
+      if (value === null || value === undefined) {
+        return null;
       }
-      return cleaned;
+      if (value instanceof Date) {
+        return value;
+      }
+      if (typeof value === "string") {
+        // remove all null bytes
+        return value.replace(/\u0000/g, "");
+      }
+      if (Array.isArray(value)) {
+        return value.map(deepClean);
+      }
+      if (typeof value === "object") {
+        const out: any = {};
+        for (const key in value) {
+          const v = value[key];
+          out[key] = deepClean(v);
+        }
+        return out;
+      }
+      // boolean, number, etc
+      return value;
     }
 
-    const updatePayload = cleanPayload({
+    function findNullByteFields(obj: any, path = ""): string[] {
+      const fields: string[] = [];
+      if (obj === null || obj === undefined) {
+        return fields;
+      }
+      if (typeof obj === "string") {
+        if (obj.includes("\u0000")) {
+          fields.push(path || "root");
+        }
+        return fields;
+      }
+      if (Array.isArray(obj)) {
+        obj.forEach((v, idx) => {
+          fields.push(...findNullByteFields(v, `${path}[${idx}]`));
+        });
+        return fields;
+      }
+      if (typeof obj === "object") {
+        for (const key in obj) {
+          const v = obj[key];
+          fields.push(...findNullByteFields(v, path ? `${path}.${key}` : key));
+        }
+        return fields;
+      }
+      return fields;
+    }
+
+    const rawPayload = {
+      nin,
+      ...verificationFields,
+      updatedAt: new Date(),
+      registration_id: existingRegistration.id,
+    };
+
+    const updatePayload = deepClean({
       ...verificationFields,
       updatedAt: new Date(),
     });
 
-    // Upsert the verification data
-    let createPayload: any = { 
-      nin, 
-      ...updatePayload, 
-      registration_id: existingRegistration.id // <-- Use the integer PK
-    };
+    const createPayload = deepClean(rawPayload);
 
-    console.log("createPayload:", JSON.stringify(createPayload, null, 2));
+    const badFields = findNullByteFields(createPayload);
+    if (badFields.length > 0) {
+      console.warn("⚠️ Null byte found in fields:", badFields);
+      for (const key of badFields) {
+        console.warn(`Field "${key}" value:`, JSON.stringify((createPayload as any)[key]));
+      }
+    } else {
+      console.log("No null bytes present in createPayload");
+    }
+
+    console.log("Final createPayload to upsert:", JSON.stringify(createPayload, null, 2));
 
     const savedVerification = await prisma.verificationData.upsert({
-      where: { nin },
+      where: { registration_id: existingRegistration.id },
       update: updatePayload,
       create: createPayload,
     });
@@ -98,18 +136,17 @@ export async function POST(request: NextRequest) {
       data,
       verificationId: savedVerification.id,
     });
-
   } catch (err) {
-    console.error("NIN verification error:", err);
+    console.error(" NIN verification error:", err);
     if (err instanceof Error) {
       console.error("Full error:", err.stack);
     }
-    const msg = err instanceof Error ? err.message : "Unexpected error";
-    return errorResponse("Verification failed", 500, msg);
+    return errorResponse("Verification failed", 500, err instanceof Error ? err.message : undefined);
   }
 }
 
-// Helper: Error Response Builder
+// --- Helpers ---
+
 function errorResponse(message: string, status: number, errorDetail?: string) {
   return NextResponse.json(
     {
@@ -121,7 +158,12 @@ function errorResponse(message: string, status: number, errorDetail?: string) {
   );
 }
 
-// Helper: Field Mapper
+function generateRegistrationId() {
+  const part1 = Math.floor(100000 + Math.random() * 900000);
+  const part2 = Math.floor(1000 + Math.random() * 9000);
+  return `IPPIS-${part1}-${part2}`;
+}
+
 function extractVerificationFields(data: Record<string, any>) {
   return {
     vnin: data.vnin,
@@ -144,7 +186,7 @@ function extractVerificationFields(data: Record<string, any>) {
     maiden_name: data.maidenName,
     tracking_id: data.trackingId,
     birthcountry: data.birthCountry,
-    birthdate: data.birthDate,
+    birthdate: parseDate(data.birthDate),
     birthlga: data.birthLga,
     birthstate: data.birthState,
     central_iD: data.centralId,
@@ -175,4 +217,10 @@ function extractVerificationFields(data: Record<string, any>) {
     telephoneno: data.telephoneNo,
     userid: data.userId,
   };
+}
+
+function parseDate(value: any): Date | null {
+  if (!value || typeof value !== "string") return null;
+  const d = new Date(value);
+  return isNaN(d.getTime()) ? null : d;
 }
