@@ -47,43 +47,62 @@ export default function DashboardContent() {
     fetchEmployees(employeeTab)
   }, [employeeTab])
 
-  const fetchDashboardData = async () => {
-    try {
-      setLoading(true)
-      setError(null)
-      const [chartRes, statsRes] = await Promise.all([
-        fetch("/api/admin/dashboard/chart"),
-        fetch("/api/admin/dashboard/stats"),
-      ])
+ const fetchDashboardData = async () => {
+  try {
+    setLoading(true)
+    setError(null)
 
-      const chartJson = await chartRes.json()
-      const statsJson = await statsRes.json()
+    // Fetch chart, stats, and pending doc count all in parallel
+    const [chartRes, statsRes, pendingDocsRes] = await Promise.all([
+      fetch("/api/admin/dashboard/chart"),
+      fetch("/api/admin/dashboard/stats"),
+      fetch("/api/admin/documents/pending/count"),
+    ])
 
-      if (chartJson.success) setChartData(chartJson.data)
-      else setChartData(null)
+    const chartJson = await chartRes.json()
+    const statsJson = await statsRes.json()
+    const pendingDocsJson = await pendingDocsRes.json()
 
-      if (statsJson.success) {
-        const d = statsJson.data
-        setStats({
-          totalEmployees: d.totalEmployees || 0,
-          activeEmployees: d.activeEmployees || 0,
-          pendingEmployees: d.pendingEmployees || 0,
-          documentsVerified: d.verifiedDocuments || 0,
-          pendingDocuments: d.pendingDocuments || 0,
-          rejectedDocuments: d.rejectedDocuments || 0,
-        })
-      } else {
-        resetStats()
-      }
-    } catch (error) {
-      setError("Failed to load dashboard data.")
-      resetStats()
+    // Chart data
+    if (chartJson.success) {
+      setChartData(chartJson.data)
+    } else {
       setChartData(null)
-    } finally {
-      setLoading(false)
-      setRefreshing(false)
     }
+
+    // Employee + doc stats (excluding pendingDocs, we'll override it below)
+    if (statsJson.success) {
+      const d = statsJson.data
+      setStats(prev => ({
+        ...prev,
+        totalEmployees: d.totalEmployees || 0,
+        activeEmployees: d.activeEmployees || 0,
+        pendingEmployees: d.pendingEmployees || 0,
+        documentsVerified: d.verifiedDocuments || 0,
+        rejectedDocuments: d.rejectedDocuments || 0,
+      }))
+    } else {
+      resetStats()
+    }
+
+    // Override pendingDocuments with count from /documents/pending/count
+    if (pendingDocsJson.success) {
+      setStats(prev => ({
+        ...prev,
+        pendingDocuments: pendingDocsJson.count || 0,
+      }))
+    }
+
+  } catch (error) {
+    setError("Failed to load dashboard data.")
+    resetStats()
+    setChartData(null)
+  } finally {
+    setLoading(false)
+    setRefreshing(false)
   }
+}
+
 
   const resetStats = () => {
     setStats({
