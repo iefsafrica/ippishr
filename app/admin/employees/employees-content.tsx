@@ -144,95 +144,90 @@ export default function EmployeesContent({ employees: initialEmployees }: { empl
     toast,
   ]);
 
-  // Handle adding a new employee
-  const handleAddEmployee = async () => {
-    // Basic validation
-    if (!newEmployee.name || !newEmployee.email || !newEmployee.position) {
-      toast({
-        title: "Validation Error",
-        description: "Please fill in all required fields.",
-        variant: "destructive",
-      });
-      return;
-    }
+const handleAddEmployee = async () => {
+  // Basic validation
+  if (!newEmployee.name || !newEmployee.email || !newEmployee.position) {
+    toast({
+      title: "Validation Error",
+      description: "Please fill in all required fields.",
+      variant: "destructive",
+    });
+    return;
+  }
 
-    setIsSubmitting(true);
-    try {
-      const response = await fetch("/api/admin/employees", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(newEmployee),
-      });
+  setIsSubmitting(true);
+  try {
+    const response = await fetch("http://localhost:3000/api/admin/employees", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(newEmployee),
+    });
 
-      // if (!response.ok) {
-      //   const errorData = await response.json()
-      //   throw new Error(errorData.error || "Failed to add employee")
-      // }
-      if (!response.ok) {
-        const errorData = await response.json();
+    if (!response.ok) {
+      const errorData = await response.json();
 
-        // Handle duplicate email error specifically
-        if (
-          errorData.details &&
-          errorData.details.includes("duplicate key") &&
-          errorData.details.includes("employees_email_key")
-        ) {
-          throw new Error("An employee with this email already exists.");
-        }
-
-        throw new Error(errorData.error || "Failed to add employee");
+      // Handle duplicate email error specifically
+      if (
+        errorData.details &&
+        errorData.details.includes("duplicate key") &&
+        errorData.details.includes("employees_email_key")
+      ) {
+        throw new Error("An employee with this email already exists.");
       }
 
-      const data = await response.json();
-
-      // Refresh the employee list
-      const params = new URLSearchParams();
-      if (searchTerm) params.append("search", searchTerm);
-      if (statusFilter !== "all") params.append("status", statusFilter);
-      if (departmentFilter !== "all")
-        params.append("department", departmentFilter);
-      params.append("page", currentPage.toString());
-      params.append("limit", itemsPerPage.toString());
-
-      const refreshResponse = await fetch(
-        `/api/admin/employees?${params.toString()}`
-      );
-      const refreshData = await refreshResponse.json();
-
-      if (refreshData.success) {
-        setEmployees(refreshData.data.employees);
-        setPaginationInfo(refreshData.data.pagination);
-      }
-
-      setShowAddDialog(false);
-      setNewEmployee({
-        name: "",
-        email: "",
-        department: "Finance",
-        position: "",
-        status: "active" as const,
-      });
-
-      toast({
-        title: "Success",
-        description: `Employee ${data.data.name} has been added successfully.`,
-      });
-    } catch (error) {
-      console.error("Failed to add employee:", error);
-      toast({
-        title: "Error",
-        description:
-          error instanceof Error
-            ? error.message
-            : "Failed to add employee. Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsSubmitting(false);
+      throw new Error(errorData.error || "Failed to add employee");
     }
-  };
+
+    const data = await response.json();
+
+    // Refresh the employee list
+    const params = new URLSearchParams();
+    if (searchTerm) params.append("search", searchTerm);
+    if (statusFilter !== "all") params.append("status", statusFilter);
+    if (departmentFilter !== "all")
+      params.append("department", departmentFilter);
+    params.append("page", currentPage.toString());
+    params.append("limit", itemsPerPage.toString());
+
+    const refreshResponse = await fetch(
+      `http://localhost:3000/api/admin/employees?${params.toString()}`
+    );
+    const refreshData = await refreshResponse.json();
+
+    if (refreshData.success) {
+      setEmployees(refreshData.data.employees);
+      setPaginationInfo(refreshData.data.pagination);
+    }
+
+    setShowAddDialog(false);
+    setNewEmployee({
+      name: "",
+      email: "",
+      department: "Finance",
+      position: "",
+      status: "active" as const,
+    });
+
+    toast({
+      title: "Success",
+      description: `Employee ${data.data.name} has been added successfully.`,
+    });
+  } catch (error) {
+    console.error("Failed to add employee:", error);
+    toast({
+      title: "Error",
+      description:
+        error instanceof Error
+          ? error.message
+          : "Failed to add employee. Please try again.",
+      variant: "destructive",
+    });
+  } finally {
+    setIsSubmitting(false);
+  }
+};
 
   // Handle employee deletion
   const handleDeleteEmployee = async (id: string, name: string) => {
