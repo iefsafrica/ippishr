@@ -40,7 +40,7 @@ export function PendingContent({ onRefresh }: PendingContentProps) {
   const [isProcessing, setIsProcessing] = useState(false)
   const { toast } = useToast()
 
-  // Use the hook to fetch pending employees
+  
   const { data, isLoading, error, refetch } = usePendingEmployees(currentPage, 10)
 
 
