@@ -1,3 +1,5 @@
+
+
 "use client"
 
 import type React from "react"
@@ -23,6 +25,7 @@ import {
 import { ClearPendingEmployeesButton } from "../components/clear-pending-employees-button"
 import { useToast } from "@/components/ui/use-toast"
 import { CommentDialog } from "../components/comment-dialog"
+<<<<<<< HEAD
 import { useRouter } from "next/navigation"
 
 interface PendingEmployee {
@@ -41,6 +44,8 @@ interface PendingEmployee {
   missingFields?: string[]
   metadata?: any
 }
+import { usePendingEmployees } from "@/services/hooks/employees/usePendingEmployees"
+import { PendingEmployee } from "@/types/employees/pending-employees" 
 
 interface PaginationProps {
   total: number
@@ -50,13 +55,11 @@ interface PaginationProps {
 }
 
 interface PendingContentProps {
-  pendingEmployees: PendingEmployee[]
-  pagination: PaginationProps
-  onPageChange: (page: number) => void
-  onRefresh: () => void
+  onRefresh?: () => void
 }
 
-export function PendingContent({ pendingEmployees, pagination, onPageChange, onRefresh }: PendingContentProps) {
+export function PendingContent({ onRefresh }: PendingContentProps) {
+  const [currentPage, setCurrentPage] = useState(1)
   const [searchTerm, setSearchTerm] = useState("")
   const [activeTab, setActiveTab] = useState("all")
   const [isApproveDialogOpen, setIsApproveDialogOpen] = useState(false)
@@ -64,7 +67,29 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
   const [selectedEmployee, setSelectedEmployee] = useState<PendingEmployee | null>(null)
   const [isProcessing, setIsProcessing] = useState(false)
   const { toast } = useToast()
-  const router = useRouter()
+  
+  const { data, isLoading, error, refetch } = usePendingEmployees(currentPage, 10)
+
+
+   // @ts-expect-error axios response mismatch
+  const pendingEmployees: PendingEmployee[] = data?.employees || []
+   // @ts-expect-error axios response mismatch
+  const pagination = data?.pagination || {
+    total: 0,
+    page: currentPage,
+    limit: 10,
+    totalPages: 0
+  }
+
+  const handleRefresh = () => {
+    refetch()
+    onRefresh?.()
+  }
+
+  // Handle page change
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page)
+  }
 
   // Function to get status badge
   const getStatusBadge = (status: string) => {
@@ -152,12 +177,17 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
     e.preventDefault()
     // If your backend supports search, you should pass it in the query
     onRefresh()
+
+    // Implement search functionality
+    console.log("Searching for:", searchTerm)
+    handleRefresh()
+
   }
 
   const handleViewDetails = (employee: PendingEmployee) => {
     toast({
       title: "Employee Details",
-      description: `Viewing details for ${employee.firstname} ${employee.surname}`,
+      description: `Viewing details for ${employee.name}`,
     })
   }
 
@@ -182,9 +212,9 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
       if (data.success) {
         toast({
           title: "Employee Approved",
-          description: `${selectedEmployee.firstname} ${selectedEmployee.surname} has been approved successfully.`,
+          description: `${selectedEmployee.name} has been approved successfully.`,
         })
-        onRefresh()
+        handleRefresh()
       } else {
         toast({
           title: "Error",
@@ -205,6 +235,8 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
     }
   }
 
+  // Handle reject submission
+
   const handleReject = async (comment: string) => {
     if (!selectedEmployee) return
 
@@ -214,6 +246,13 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ comment }),
+
+     
+      await new Promise((resolve) => setTimeout(resolve, 1000))
+
+      toast({
+        title: "Employee Rejected",
+        description: `${selectedEmployee.name} has been rejected.`,
       })
       const data = await response.json()
 
@@ -230,6 +269,8 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
           variant: "destructive",
         })
       }
+      // Refresh the list
+      handleRefresh()
     } catch (error) {
       console.error("Error rejecting employee:", error)
       toast({
@@ -243,16 +284,49 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
     }
   }
 
+  // Show loading state
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-8">
+        <RefreshCw className="h-8 w-8 animate-spin" />
+        <span className="ml-2">Loading pending employees...</span>
+      </div>
+    )
+  }
+
+  // Show error state
+  if (error) {
+    return (
+      <div className="flex flex-col items-center justify-center py-8 space-y-4">
+        <AlertCircle className="h-8 w-8 text-red-500" />
+        <div className="text-center">
+          <h3 className="text-lg font-medium">Error loading employees</h3>
+          <p className="text-sm text-muted-foreground">{error.message}</p>
+        </div>
+        <Button onClick={handleRefresh} variant="outline">
+          <RefreshCw className="mr-2 h-4 w-4" />
+          Try Again
+        </Button>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <h1 className="text-2xl font-bold tracking-tight">Pending Employees</h1>
         <div className="flex items-center gap-2">
+
           <Button onClick={onRefresh} variant="outline" size="sm">
             <RefreshCw className="mr-2 h-4 w-4" />
             Refresh
           </Button>
           <ClearPendingEmployeesButton onSuccess={onRefresh} />
+          <Button onClick={handleRefresh} variant="outline" size="sm">
+            <RefreshCw className="mr-2 h-4 w-4" />
+            Refresh
+          </Button>
+          <ClearPendingEmployeesButton onSuccess={handleRefresh} />
         </div>
       </div>
 
@@ -311,10 +385,16 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
                 </thead>
                 <tbody>
                   {pendingEmployees
+
                     .filter(emp => emp.status !== "approved")
                     .map((emp) => (
                       <tr key={emp.id} className="border-b">
                         <td className="py-2 px-4">{emp.firstname} {emp.surname}</td>
+                    .filter((emp: PendingEmployee) => emp.status !== "active" && emp.status !== "approved")
+                    .map((emp: PendingEmployee) => (
+                      <tr key={emp.id} className="border-b">
+                        <td className="py-2 px-4">{emp.name}</td>
+
                         <td className="py-2 px-4">{emp.email}</td>
                         <td className="py-2 px-4">{emp.department || "-"}</td>
                         <td className="py-2 px-4">{emp.position || "-"}</td>
@@ -327,6 +407,7 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
                           >
                             Approve
                           </Button>
+
                           <Button
                             className="ml-2 bg-red-600 hover:bg-red-700 text-white"
                             size="sm"
@@ -337,6 +418,7 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
                           >
                             Reject
                           </Button>
+
                         </td>
                       </tr>
                     ))}
@@ -346,12 +428,16 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
           )}
 
           {pagination.totalPages > 1 && (
-            <Pagination currentPage={pagination.page} totalPages={pagination.totalPages} onPageChange={onPageChange} />
+            <Pagination 
+              currentPage={pagination.page} 
+              totalPages={pagination.totalPages} 
+              onPageChange={handlePageChange} 
+            />
           )}
         </TabsContent>
 
         <TabsContent value="pending_approval" className="space-y-4">
-          {pendingEmployees.filter((employee) => employee.status === "pending_approval").length === 0 ? (
+          {pendingEmployees.filter((employee: PendingEmployee) => employee.status === "pending_approval").length === 0 ? (
             <Card>
               <CardContent className="flex flex-col items-center justify-center py-10">
                 <div className="text-center space-y-2">
@@ -365,28 +451,24 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
           ) : (
             <div className="grid gap-4">
               {pendingEmployees
-                .filter((employee) => employee.status === "pending_approval")
-                .map((employee) => (
+                .filter((employee: PendingEmployee) => employee.status === "pending_approval")
+                .map((employee: PendingEmployee) => (
                   <Card key={employee.id}>
                     <CardHeader className="pb-2">
                       <div className="flex justify-between">
                         <div>
-                          <CardTitle>
-                            {employee.surname || "Unknown"}, {employee.firstname || "Unknown"}
-                          </CardTitle>
+                          <CardTitle>{employee.name || "Unknown"}</CardTitle>
                           <CardDescription>{employee.email || "No email"}</CardDescription>
                         </div>
                         <div className="flex flex-col items-end gap-1">
                           {getStatusBadge(employee.status || "unknown")}
-                          {employee.source && getSourceBadge(employee.source)}
                         </div>
                       </div>
                     </CardHeader>
                     <CardContent className="pb-2">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-2 text-sm">
                         <div>
-                          <span className="font-medium">Registration ID:</span>{" "}
-                          {employee.registrationId || employee.id || "Unknown"}
+                          <span className="font-medium">ID:</span> {employee.id || "Unknown"}
                         </div>
                         {employee.department && (
                           <div>
@@ -399,14 +481,9 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
                           </div>
                         )}
                         <div>
-                          <span className="font-medium">Submission Date:</span> {formatDate(employee.submissionDate)}
+                          <span className="font-medium">Join Date:</span> {formatDate(employee.join_date)}
                         </div>
                       </div>
-                      {employee.missingFields && employee.missingFields.length > 0 && (
-                        <div className="mt-2 text-sm">
-                          <span className="font-medium">Missing Fields:</span> {employee.missingFields.join(", ")}
-                        </div>
-                      )}
                     </CardContent>
                     <CardFooter>
                       <div className="flex justify-end gap-2 w-full">
@@ -437,7 +514,11 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
         </TabsContent>
 
         <TabsContent value="document_verification" className="space-y-4">
+
           {pendingEmployees.filter((employee) => employee.status === "document_verification").length === 0 ? (
+
+          {pendingEmployees.filter((employee: PendingEmployee) => employee.status === "document_verification").length === 0 ? (
+
             <Card>
               <CardContent className="flex flex-col items-center justify-center py-10">
                 <div className="text-center space-y-2">
@@ -451,28 +532,43 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
           ) : (
             <div className="grid gap-4">
               {pendingEmployees
+
                 .filter((employee) => employee.status === "document_verification")
                 .map((employee) => (
+
+                .filter((employee: PendingEmployee) => employee.status === "document_verification")
+                .map((employee: PendingEmployee) => (
+
                   <Card key={employee.id}>
                     <CardHeader className="pb-2">
                       <div className="flex justify-between">
                         <div>
+
                           <CardTitle>
                             {employee.surname || "Unknown"}, {employee.firstname || "Unknown"}
                           </CardTitle>
+
+                          <CardTitle>{employee.name || "Unknown"}</CardTitle>
                           <CardDescription>{employee.email || "No email"}</CardDescription>
                         </div>
                         <div className="flex flex-col items-end gap-1">
                           {getStatusBadge(employee.status || "unknown")}
+
                           {employee.source && getSourceBadge(employee.source)}
+
+
                         </div>
                       </div>
                     </CardHeader>
                     <CardContent className="pb-2">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-2 text-sm">
                         <div>
+
                           <span className="font-medium">Registration ID:</span>{" "}
                           {employee.registrationId || employee.id || "Unknown"}
+
+                          <span className="font-medium">ID:</span> {employee.id || "Unknown"}
+
                         </div>
                         {employee.department && (
                           <div>
@@ -485,6 +581,7 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
                           </div>
                         )}
                         <div>
+
                           <span className="font-medium">Submission Date:</span> {formatDate(employee.submissionDate)}
                         </div>
                       </div>
@@ -493,6 +590,11 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
                           <span className="font-medium">Missing Fields:</span> {employee.missingFields.join(", ")}
                         </div>
                       )}
+
+                          <span className="font-medium">Join Date:</span> {formatDate(employee.join_date)}
+                        </div>
+                      </div>
+
                     </CardContent>
                     <CardFooter>
                       <div className="flex justify-end gap-2 w-full">
@@ -503,6 +605,7 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
                         <Button variant="default" size="sm" onClick={() => handleProcess(employee)}>
                           Process
                         </Button>
+
                         <Button
                           variant="destructive"
                           size="sm"
@@ -514,6 +617,7 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
                         >
                           Reject
                         </Button>
+
                       </div>
                     </CardFooter>
                   </Card>
@@ -523,7 +627,11 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
         </TabsContent>
 
         <TabsContent value="data_incomplete" className="space-y-4">
+
           {pendingEmployees.filter((employee) => employee.status === "data_incomplete").length === 0 ? (
+
+          {pendingEmployees.filter((employee: PendingEmployee) => employee.status === "data_incomplete").length === 0 ? (
+
             <Card>
               <CardContent className="flex flex-col items-center justify-center py-10">
                 <div className="text-center space-y-2">
@@ -535,28 +643,42 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
           ) : (
             <div className="grid gap-4">
               {pendingEmployees
+
                 .filter((employee) => employee.status === "data_incomplete")
                 .map((employee) => (
+                .filter((employee: PendingEmployee) => employee.status === "data_incomplete")
+                .map((employee: PendingEmployee) => (
+
                   <Card key={employee.id}>
                     <CardHeader className="pb-2">
                       <div className="flex justify-between">
                         <div>
+
                           <CardTitle>
                             {employee.surname || "Unknown"}, {employee.firstname || "Unknown"}
                           </CardTitle>
+
+                          <CardTitle>{employee.name || "Unknown"}</CardTitle>
+
                           <CardDescription>{employee.email || "No email"}</CardDescription>
                         </div>
                         <div className="flex flex-col items-end gap-1">
                           {getStatusBadge(employee.status || "unknown")}
+
                           {employee.source && getSourceBadge(employee.source)}
+
+
                         </div>
                       </div>
                     </CardHeader>
                     <CardContent className="pb-2">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-2 text-sm">
                         <div>
+
                           <span className="font-medium">Registration ID:</span>{" "}
                           {employee.registrationId || employee.id || "Unknown"}
+
+                          <span className="font-medium">ID:</span> {employee.id || "Unknown"}
                         </div>
                         {employee.department && (
                           <div>
@@ -569,6 +691,7 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
                           </div>
                         )}
                         <div>
+
                           <span className="font-medium">Submission Date:</span> {formatDate(employee.submissionDate)}
                         </div>
                       </div>
@@ -577,6 +700,9 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
                           <span className="font-medium">Missing Fields:</span> {employee.missingFields.join(", ")}
                         </div>
                       )}
+                          <span className="font-medium">Join Date:</span> {formatDate(employee.join_date)}
+                        </div>
+                      </div>
                     </CardContent>
                     <CardFooter>
                       <div className="flex justify-end gap-2 w-full">
@@ -587,6 +713,7 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
                         <Button variant="default" size="sm" onClick={() => handleProcess(employee)}>
                           Process
                         </Button>
+
                         <Button
                           variant="destructive"
                           size="sm"
@@ -598,6 +725,7 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
                         >
                           Reject
                         </Button>
+
                       </div>
                     </CardFooter>
                   </Card>
@@ -613,9 +741,9 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
         onClose={() => setIsApproveDialogOpen(false)}
         onSubmit={handleApprove}
         title="Approve Employee"
-        description={`Are you sure you want to approve ${selectedEmployee?.firstname} ${selectedEmployee?.surname}?`}
+        description={`Are you sure you want to approve ${selectedEmployee?.name}?`}
         type="approve"
-        entityName={`${selectedEmployee?.firstname || ""} ${selectedEmployee?.surname || ""}`}
+        entityName={selectedEmployee?.name || ""}
       />
 
       {/* Rejection Dialog */}
@@ -624,9 +752,9 @@ export function PendingContent({ pendingEmployees, pagination, onPageChange, onR
         onClose={() => setIsRejectDialogOpen(false)}
         onSubmit={handleReject}
         title="Reject Employee"
-        description={`Please provide a reason for rejecting ${selectedEmployee?.firstname} ${selectedEmployee?.surname}.`}
+        description={`Please provide a reason for rejecting ${selectedEmployee?.name}.`}
         type="reject"
-        entityName={`${selectedEmployee?.firstname || ""} ${selectedEmployee?.surname || ""}`}
+        entityName={selectedEmployee?.name || ""}
       />
     </div>
   )

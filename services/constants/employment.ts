@@ -1,0 +1,1 @@
+export const PENDING_EMPLOYEES = "pending-employees";
