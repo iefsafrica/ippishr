@@ -22,3 +22,9 @@ export interface PendingEmployeesResponse {
     pagination: PendingEmployeesPagination;
   };
 }
+
+// New type for single employee response
+export interface PendingEmployeeResponse {
+  success: boolean;
+  data: PendingEmployee;
+}
