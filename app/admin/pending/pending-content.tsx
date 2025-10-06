@@ -25,7 +25,6 @@ import {
 import { ClearPendingEmployeesButton } from "../components/clear-pending-employees-button"
 import { useToast } from "@/components/ui/use-toast"
 import { CommentDialog } from "../components/comment-dialog"
-<<<<<<< HEAD
 import { useRouter } from "next/navigation"
 
 interface PendingEmployee {
@@ -246,6 +245,7 @@ export function PendingContent({ onRefresh }: PendingContentProps) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ comment }),
+      })
 
      
       await new Promise((resolve) => setTimeout(resolve, 1000))
