@@ -1,3 +1,5 @@
+
+
 "use client"
 
 import type React from "react"
@@ -9,28 +11,41 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
 import { Pagination } from "../components/pagination"
-import { RefreshCw, Search, Filter, FileText, CheckCircle, XCircle, Clock, AlertCircle, Eye, MoreVertical } from "lucide-react"
+import {
+  RefreshCw,
+  Search,
+  Filter,
+  FileText,
+  CheckCircle,
+  XCircle,
+  Clock,
+  AlertCircle,
+  Eye,
+} from "lucide-react"
 import { ClearPendingEmployeesButton } from "../components/clear-pending-employees-button"
-import { toast } from "sonner"
-import { usePendingEmployees, useUpdateEmployeeStatus } from "@/services/hooks/employees/usePendingEmployees"
-import { PendingEmployee } from "@/types/employees/pending-employees" 
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { useToast } from "@/components/ui/use-toast"
+import { CommentDialog } from "../components/comment-dialog"
+import { useRouter } from "next/navigation"
 
-// Define the pagination type
+interface PendingEmployee {
+  id: string
+  registrationId?: string
+  surname: string
+  firstname: string
+  email: string
+  department?: string
+  position?: string
+  status: string
+  source?: string
+  submissionDate: string
+  createdAt?: string
+  updatedAt?: string
+  missingFields?: string[]
+  metadata?: any
+}
+import { usePendingEmployees } from "@/services/hooks/employees/usePendingEmployees"
+import { PendingEmployee } from "@/types/employees/pending-employees" 
+
 interface PaginationProps {
   total: number
   page: number
@@ -47,17 +62,17 @@ export function PendingContent({ onRefresh }: PendingContentProps) {
   const [searchTerm, setSearchTerm] = useState("")
   const [activeTab, setActiveTab] = useState("all")
   const [isApproveDialogOpen, setIsApproveDialogOpen] = useState(false)
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
-  const [isViewDetailsOpen, setIsViewDetailsOpen] = useState(false)
+  const [isRejectDialogOpen, setIsRejectDialogOpen] = useState(false)
   const [selectedEmployee, setSelectedEmployee] = useState<PendingEmployee | null>(null)
-
-  // Use the hooks
+  const [isProcessing, setIsProcessing] = useState(false)
+  const { toast } = useToast()
+  
   const { data, isLoading, error, refetch } = usePendingEmployees(currentPage, 10)
-  const updateEmployeeStatusMutation = useUpdateEmployeeStatus()
- 
-  // @ts-expect-error axios response mismatch
+
+
+   // @ts-expect-error axios response mismatch
   const pendingEmployees: PendingEmployee[] = data?.employees || []
-  // @ts-expect-error axios response mismatch
+   // @ts-expect-error axios response mismatch
   const pagination = data?.pagination || {
     total: 0,
     page: currentPage,
@@ -118,6 +133,25 @@ export function PendingContent({ onRefresh }: PendingContentProps) {
     }
   }
 
+  const getSourceBadge = (source: string) => {
+    switch (source) {
+      case "form":
+        return (
+          <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200">
+            Form Submission
+          </Badge>
+        )
+      case "import":
+        return (
+          <Badge variant="outline" className="bg-indigo-50 text-indigo-700 border-indigo-200">
+            Imported
+          </Badge>
+        )
+      default:
+        return <Badge variant="outline">{source}</Badge>
+    }
+  }
+
   const formatDate = (dateString: string | null | undefined) => {
     if (!dateString) return "N/A"
     try {
@@ -150,65 +184,104 @@ export function PendingContent({ onRefresh }: PendingContentProps) {
   }
 
   const handleViewDetails = (employee: PendingEmployee) => {
-    setSelectedEmployee(employee)
-    setIsViewDetailsOpen(true)
+    toast({
+      title: "Employee Details",
+      description: `Viewing details for ${employee.name}`,
+    })
   }
 
-  // Handle approve button click
-  const handleApproveClick = (employee: PendingEmployee) => {
+  const handleProcess = (employee: PendingEmployee) => {
     setSelectedEmployee(employee)
     setIsApproveDialogOpen(true)
   }
 
-  // Handle delete button click
-  const handleDeleteClick = (employee: PendingEmployee) => {
-    setSelectedEmployee(employee)
-    setIsDeleteDialogOpen(true)
-  }
-
-  // Handle approve submission using the mutation hook
-  const handleApprove = async () => {
+  const handleApprove = async (comment: string) => {
     if (!selectedEmployee) return
 
-    // Close the dialog first
-    setIsApproveDialogOpen(false)
-
-    // Show loading toast
-    const loadingToast = toast.loading(`Approving ${selectedEmployee.name}...`)
-
+    setIsProcessing(true)
     try {
-      // Use the mutation hook to update employee status to "active"
-      const result = await updateEmployeeStatusMutation.mutateAsync({
-        id: selectedEmployee.id,
-        status: "active"
+      const response = await fetch(`/api/admin/pending/${selectedEmployee.id}/approve`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ comment }),
       })
 
-      // Dismiss loading toast and show success
-      toast.dismiss(loadingToast)
-      toast.success("Employee Approved", {
-        description: `${selectedEmployee.name} has been approved successfully and is now active.`,
-      })
-      
-      // Refresh the data
-      handleRefresh()
+      const data = await response.json()
+
+      if (data.success) {
+        toast({
+          title: "Employee Approved",
+          description: `${selectedEmployee.name} has been approved successfully.`,
+        })
+        handleRefresh()
+      } else {
+        toast({
+          title: "Error",
+          description: data.error || "Failed to approve employee. Please try again.",
+          variant: "destructive",
+        })
+      }
     } catch (error) {
       console.error("Error approving employee:", error)
-      // Dismiss loading toast and show error
-      toast.dismiss(loadingToast)
-      toast.error("Error", {
+      toast({
+        title: "Error",
         description: "Failed to approve employee. Please try again.",
+        variant: "destructive",
       })
+    } finally {
+      setIsProcessing(false)
+      setIsApproveDialogOpen(false)
     }
   }
 
-  // Handle delete submission (UI only)
-  const handleDelete = () => {
+  // Handle reject submission
+
+  const handleReject = async (comment: string) => {
     if (!selectedEmployee) return
 
-    toast.info("Delete Functionality", {
-      description: "Delete functionality is not yet implemented.",
-    })
-    setIsDeleteDialogOpen(false)
+    setIsProcessing(true)
+    try {
+      const response = await fetch(`/api/admin/pending/${selectedEmployee.id}/reject`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ comment }),
+      })
+
+     
+      await new Promise((resolve) => setTimeout(resolve, 1000))
+
+      toast({
+        title: "Employee Rejected",
+        description: `${selectedEmployee.name} has been rejected.`,
+      })
+      const data = await response.json()
+
+      if (data.success) {
+        toast({
+          title: "Employee Rejected",
+          description: `${selectedEmployee.firstname} ${selectedEmployee.surname} has been rejected.`,
+        })
+        onRefresh()
+      } else {
+        toast({
+          title: "Error",
+          description: data.error || "Failed to reject employee. Please try again.",
+          variant: "destructive",
+        })
+      }
+      // Refresh the list
+      handleRefresh()
+    } catch (error) {
+      console.error("Error rejecting employee:", error)
+      toast({
+        title: "Error",
+        description: "Failed to reject employee. Please try again.",
+        variant: "destructive",
+      })
+    } finally {
+      setIsProcessing(false)
+      setIsRejectDialogOpen(false)
+    }
   }
 
   // Show loading state
@@ -327,38 +400,25 @@ export function PendingContent({ onRefresh }: PendingContentProps) {
                         <td className="py-2 px-4">{emp.position || "-"}</td>
                         <td className="py-2 px-4">{getStatusBadge(emp.status)}</td>
                         <td className="py-2 px-4">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" className="h-8 w-8 p-0">
-                                <span className="sr-only">Open menu</span>
-                                <MoreVertical className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem
-                                onClick={() => handleViewDetails(emp)}
-                                className="flex items-center cursor-pointer"
-                              >
-                                <Eye className="mr-2 h-4 w-4" />
-                                View Details
-                              </DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem
-                                onClick={() => handleApproveClick(emp)}
-                                className="flex items-center cursor-pointer text-green-600 focus:text-green-600"
-                              >
-                                <CheckCircle className="mr-2 h-4 w-4" />
-                                Approve
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onClick={() => handleDeleteClick(emp)}
-                                className="flex items-center cursor-pointer text-red-600 focus:text-red-600"
-                              >
-                                <XCircle className="mr-2 h-4 w-4" />
-                                Delete
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
+                          <Button
+                            className="bg-green-700 hover:bg-green-800 text-white"
+                            size="sm"
+                            onClick={() => handleProcess(emp)}
+                          >
+                            Approve
+                          </Button>
+
+                          <Button
+                            className="ml-2 bg-red-600 hover:bg-red-700 text-white"
+                            size="sm"
+                            onClick={() => {
+                              setSelectedEmployee(emp)
+                              setIsRejectDialogOpen(true)
+                            }}
+                          >
+                            Reject
+                          </Button>
+
                         </td>
                       </tr>
                     ))}
@@ -431,29 +491,20 @@ export function PendingContent({ onRefresh }: PendingContentProps) {
                           <Eye className="mr-2 h-4 w-4" />
                           View Details
                         </Button>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="outline" size="sm">
-                              <MoreVertical className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem
-                              onClick={() => handleApproveClick(employee)}
-                              className="flex items-center cursor-pointer text-green-600 focus:text-green-600"
-                            >
-                              <CheckCircle className="mr-2 h-4 w-4" />
-                              Approve
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => handleDeleteClick(employee)}
-                              className="flex items-center cursor-pointer text-red-600 focus:text-red-600"
-                            >
-                              <XCircle className="mr-2 h-4 w-4" />
-                              Delete
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                        <Button variant="default" size="sm" onClick={() => handleProcess(employee)}>
+                          Process
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          className="ml-2"
+                          onClick={() => {
+                            setSelectedEmployee(employee)
+                            setIsRejectDialogOpen(true)
+                          }}
+                        >
+                          Reject
+                        </Button>
                       </div>
                     </CardFooter>
                   </Card>
@@ -551,29 +602,22 @@ export function PendingContent({ onRefresh }: PendingContentProps) {
                           <Eye className="mr-2 h-4 w-4" />
                           View Details
                         </Button>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="outline" size="sm">
-                              <MoreVertical className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem
-                              onClick={() => handleApproveClick(employee)}
-                              className="flex items-center cursor-pointer text-green-600 focus:text-green-600"
-                            >
-                              <CheckCircle className="mr-2 h-4 w-4" />
-                              Approve
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => handleDeleteClick(employee)}
-                              className="flex items-center cursor-pointer text-red-600 focus:text-red-600"
-                            >
-                              <XCircle className="mr-2 h-4 w-4" />
-                              Delete
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                        <Button variant="default" size="sm" onClick={() => handleProcess(employee)}>
+                          Process
+                        </Button>
+
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          className="ml-2"
+                          onClick={() => {
+                            setSelectedEmployee(employee)
+                            setIsRejectDialogOpen(true)
+                          }}
+                        >
+                          Reject
+                        </Button>
+
                       </div>
                     </CardFooter>
                   </Card>
@@ -666,29 +710,22 @@ export function PendingContent({ onRefresh }: PendingContentProps) {
                           <Eye className="mr-2 h-4 w-4" />
                           View Details
                         </Button>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="outline" size="sm">
-                              <MoreVertical className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem
-                              onClick={() => handleApproveClick(employee)}
-                              className="flex items-center cursor-pointer text-green-600 focus:text-green-600"
-                            >
-                              <CheckCircle className="mr-2 h-4 w-4" />
-                              Approve
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => handleDeleteClick(employee)}
-                              className="flex items-center cursor-pointer text-red-600 focus:text-red-600"
-                            >
-                              <XCircle className="mr-2 h-4 w-4" />
-                              Delete
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                        <Button variant="default" size="sm" onClick={() => handleProcess(employee)}>
+                          Process
+                        </Button>
+
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          className="ml-2"
+                          onClick={() => {
+                            setSelectedEmployee(employee)
+                            setIsRejectDialogOpen(true)
+                          }}
+                        >
+                          Reject
+                        </Button>
+
                       </div>
                     </CardFooter>
                   </Card>
@@ -698,148 +735,27 @@ export function PendingContent({ onRefresh }: PendingContentProps) {
         </TabsContent>
       </Tabs>
 
-      {/* View Details Dialog */}
-      <Dialog open={isViewDetailsOpen} onOpenChange={setIsViewDetailsOpen}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="text-xl font-bold">Employee Details</DialogTitle>
-            <DialogDescription>
-              Detailed information about {selectedEmployee?.name}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="py-4 space-y-4">
-            {selectedEmployee && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-3">
-                  <div>
-                    <h4 className="font-semibold text-sm text-muted-foreground">Full Name</h4>
-                    <p>{selectedEmployee.name}</p>
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-sm text-muted-foreground">Email</h4>
-                    <p>{selectedEmployee.email}</p>
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-sm text-muted-foreground">Employee ID</h4>
-                    <p>{selectedEmployee.id}</p>
-                  </div>
-                </div>
-                <div className="space-y-3">
-                  <div>
-                    <h4 className="font-semibold text-sm text-muted-foreground">Department</h4>
-                    <p>{selectedEmployee.department || "Not specified"}</p>
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-sm text-muted-foreground">Position</h4>
-                    <p>{selectedEmployee.position || "Not specified"}</p>
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-sm text-muted-foreground">Status</h4>
-                    <div className="mt-1">{getStatusBadge(selectedEmployee.status)}</div>
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-sm text-muted-foreground">Join Date</h4>
-                    <p>{formatDate(selectedEmployee.join_date)}</p>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-          <DialogFooter>
-            <Button onClick={() => setIsViewDetailsOpen(false)}>Close</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* Approval Dialog */}
+      <CommentDialog
+        isOpen={isApproveDialogOpen}
+        onClose={() => setIsApproveDialogOpen(false)}
+        onSubmit={handleApprove}
+        title="Approve Employee"
+        description={`Are you sure you want to approve ${selectedEmployee?.name}?`}
+        type="approve"
+        entityName={selectedEmployee?.name || ""}
+      />
 
-      {/* Approve Confirmation Dialog */}
-      <Dialog open={isApproveDialogOpen} onOpenChange={setIsApproveDialogOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-xl font-bold text-center">Confirm Approval</DialogTitle>
-            <DialogDescription className="text-center pt-2">
-              Are you sure you want to approve this employee?
-            </DialogDescription>
-          </DialogHeader>
-          <div className="py-4">
-            <div className="text-center space-y-2">
-              <div className="font-semibold text-lg">{selectedEmployee?.name}</div>
-              <div className="text-sm text-muted-foreground">
-                (Bio ID: {selectedEmployee?.id || "N/A"})
-              </div>
-            </div>
-            <div className="mt-4 text-sm text-muted-foreground text-center">
-              This action will update the employee status to "active" and move them to the active list.
-            </div>
-          </div>
-          <DialogFooter className="flex flex-row gap-2 justify-center sm:justify-center">
-            <Button 
-              type="button" 
-              variant="outline" 
-              onClick={() => setIsApproveDialogOpen(false)}
-              className="px-6"
-              disabled={updateEmployeeStatusMutation.isPending}
-            >
-              Cancel
-            </Button>
-            <Button 
-              type="button" 
-              onClick={handleApprove}
-              disabled={updateEmployeeStatusMutation.isPending}
-              className="bg-green-600 hover:bg-green-700 px-6"
-            >
-              {updateEmployeeStatusMutation.isPending ? (
-                <>
-                  <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
-                  Approving...
-                </>
-              ) : (
-                "Approve"
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Delete Confirmation Dialog */}
-      <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-xl font-bold text-center">Confirm Deletion</DialogTitle>
-            <DialogDescription className="text-center pt-2">
-              Are you sure you want to delete this employee?
-            </DialogDescription>
-          </DialogHeader>
-          <div className="py-4">
-            <div className="text-center space-y-2">
-              <div className="font-semibold text-lg">{selectedEmployee?.name}</div>
-              <div className="text-sm text-muted-foreground">
-                (Bio ID: {selectedEmployee?.id || "N/A"})
-              </div>
-            </div>
-            <div className="mt-4 text-sm text-muted-foreground text-center">
-              This action cannot be undone. The employee record will be permanently removed from the system.
-            </div>
-          </div>
-          <DialogFooter className="flex flex-row gap-2 justify-center sm:justify-center">
-            <Button 
-              type="button" 
-              variant="outline" 
-              onClick={() => setIsDeleteDialogOpen(false)}
-              className="px-6"
-            >
-              Cancel
-            </Button>
-            <Button 
-              type="button" 
-              variant="destructive"
-              onClick={handleDelete}
-              className="px-6"
-            >
-              Delete
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* Rejection Dialog */}
+      <CommentDialog
+        isOpen={isRejectDialogOpen}
+        onClose={() => setIsRejectDialogOpen(false)}
+        onSubmit={handleReject}
+        title="Reject Employee"
+        description={`Please provide a reason for rejecting ${selectedEmployee?.name}.`}
+        type="reject"
+        entityName={selectedEmployee?.name || ""}
+      />
     </div>
   )
 }
