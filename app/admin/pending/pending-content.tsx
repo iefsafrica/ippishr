@@ -70,12 +70,11 @@ export function PendingContent({ onRefresh }: PendingContentProps) {
     onRefresh?.()
   }
 
-  // Handle page change
   const handlePageChange = (page: number) => {
     setCurrentPage(page)
   }
 
-  // Function to get status badge
+ 
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "pending_approval":
