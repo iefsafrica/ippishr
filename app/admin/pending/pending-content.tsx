@@ -141,12 +141,11 @@ export function PendingContent({ onRefresh }: PendingContentProps) {
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault()
     // If your backend supports search, you should pass it in the query
-    onRefresh()
+    onRefresh?.()
 
     // Implement search functionality
     console.log("Searching for:", searchTerm)
     handleRefresh()
-
   }
 
   const handleViewDetails = (employee: PendingEmployee) => {
@@ -243,12 +242,6 @@ export function PendingContent({ onRefresh }: PendingContentProps) {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <h1 className="text-2xl font-bold tracking-tight">Pending Employees</h1>
         <div className="flex items-center gap-2">
-
-          <Button onClick={onRefresh} variant="outline" size="sm">
-            <RefreshCw className="mr-2 h-4 w-4" />
-            Refresh
-          </Button>
-          <ClearPendingEmployeesButton onSuccess={onRefresh} />
           <Button onClick={handleRefresh} variant="outline" size="sm">
             <RefreshCw className="mr-2 h-4 w-4" />
             Refresh
@@ -312,16 +305,10 @@ export function PendingContent({ onRefresh }: PendingContentProps) {
                 </thead>
                 <tbody>
                   {pendingEmployees
-
-                    .filter(emp => emp.status !== "approved")
-                    .map((emp) => (
-                      <tr key={emp.id} className="border-b">
-                        <td className="py-2 px-4">{emp.firstname} {emp.surname}</td>
                     .filter((emp: PendingEmployee) => emp.status !== "active" && emp.status !== "approved")
                     .map((emp: PendingEmployee) => (
                       <tr key={emp.id} className="border-b">
                         <td className="py-2 px-4">{emp.name}</td>
-
                         <td className="py-2 px-4">{emp.email}</td>
                         <td className="py-2 px-4">{emp.department || "-"}</td>
                         <td className="py-2 px-4">{emp.position || "-"}</td>
@@ -463,11 +450,7 @@ export function PendingContent({ onRefresh }: PendingContentProps) {
         </TabsContent>
 
         <TabsContent value="document_verification" className="space-y-4">
-
-          {pendingEmployees.filter((employee) => employee.status === "document_verification").length === 0 ? (
-
           {pendingEmployees.filter((employee: PendingEmployee) => employee.status === "document_verification").length === 0 ? (
-
             <Card>
               <CardContent className="flex flex-col items-center justify-center py-10">
                 <div className="text-center space-y-2">
@@ -481,43 +464,24 @@ export function PendingContent({ onRefresh }: PendingContentProps) {
           ) : (
             <div className="grid gap-4">
               {pendingEmployees
-
-                .filter((employee) => employee.status === "document_verification")
-                .map((employee) => (
-
                 .filter((employee: PendingEmployee) => employee.status === "document_verification")
                 .map((employee: PendingEmployee) => (
-
                   <Card key={employee.id}>
                     <CardHeader className="pb-2">
                       <div className="flex justify-between">
                         <div>
-
-                          <CardTitle>
-                            {employee.surname || "Unknown"}, {employee.firstname || "Unknown"}
-                          </CardTitle>
-
                           <CardTitle>{employee.name || "Unknown"}</CardTitle>
                           <CardDescription>{employee.email || "No email"}</CardDescription>
                         </div>
                         <div className="flex flex-col items-end gap-1">
                           {getStatusBadge(employee.status || "unknown")}
-
-                          {employee.source && getSourceBadge(employee.source)}
-
-
                         </div>
                       </div>
                     </CardHeader>
                     <CardContent className="pb-2">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-2 text-sm">
                         <div>
-
-                          <span className="font-medium">Registration ID:</span>{" "}
-                          {employee.registrationId || employee.id || "Unknown"}
-
                           <span className="font-medium">ID:</span> {employee.id || "Unknown"}
-
                         </div>
                         {employee.department && (
                           <div>
@@ -530,20 +494,9 @@ export function PendingContent({ onRefresh }: PendingContentProps) {
                           </div>
                         )}
                         <div>
-
-                          <span className="font-medium">Submission Date:</span> {formatDate(employee.submissionDate)}
-                        </div>
-                      </div>
-                      {employee.missingFields && employee.missingFields.length > 0 && (
-                        <div className="mt-2 text-sm">
-                          <span className="font-medium">Missing Fields:</span> {employee.missingFields.join(", ")}
-                        </div>
-                      )}
-
                           <span className="font-medium">Join Date:</span> {formatDate(employee.join_date)}
                         </div>
                       </div>
-
                     </CardContent>
                     <CardFooter>
                       <div className="flex justify-end gap-2 w-full">
@@ -583,11 +536,7 @@ export function PendingContent({ onRefresh }: PendingContentProps) {
         </TabsContent>
 
         <TabsContent value="data_incomplete" className="space-y-4">
-
-          {pendingEmployees.filter((employee) => employee.status === "data_incomplete").length === 0 ? (
-
           {pendingEmployees.filter((employee: PendingEmployee) => employee.status === "data_incomplete").length === 0 ? (
-
             <Card>
               <CardContent className="flex flex-col items-center justify-center py-10">
                 <div className="text-center space-y-2">
@@ -599,41 +548,23 @@ export function PendingContent({ onRefresh }: PendingContentProps) {
           ) : (
             <div className="grid gap-4">
               {pendingEmployees
-
-                .filter((employee) => employee.status === "data_incomplete")
-                .map((employee) => (
                 .filter((employee: PendingEmployee) => employee.status === "data_incomplete")
                 .map((employee: PendingEmployee) => (
-
                   <Card key={employee.id}>
                     <CardHeader className="pb-2">
                       <div className="flex justify-between">
                         <div>
-
-                          <CardTitle>
-                            {employee.surname || "Unknown"}, {employee.firstname || "Unknown"}
-                          </CardTitle>
-
                           <CardTitle>{employee.name || "Unknown"}</CardTitle>
-
                           <CardDescription>{employee.email || "No email"}</CardDescription>
                         </div>
                         <div className="flex flex-col items-end gap-1">
                           {getStatusBadge(employee.status || "unknown")}
-
-                          {employee.source && getSourceBadge(employee.source)}
-
-
                         </div>
                       </div>
                     </CardHeader>
                     <CardContent className="pb-2">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-2 text-sm">
                         <div>
-
-                          <span className="font-medium">Registration ID:</span>{" "}
-                          {employee.registrationId || employee.id || "Unknown"}
-
                           <span className="font-medium">ID:</span> {employee.id || "Unknown"}
                         </div>
                         {employee.department && (
@@ -647,15 +578,6 @@ export function PendingContent({ onRefresh }: PendingContentProps) {
                           </div>
                         )}
                         <div>
-
-                          <span className="font-medium">Submission Date:</span> {formatDate(employee.submissionDate)}
-                        </div>
-                      </div>
-                      {employee.missingFields && employee.missingFields.length > 0 && (
-                        <div className="mt-2 text-sm">
-                          <span className="font-medium">Missing Fields:</span> {employee.missingFields.join(", ")}
-                        </div>
-                      )}
                           <span className="font-medium">Join Date:</span> {formatDate(employee.join_date)}
                         </div>
                       </div>

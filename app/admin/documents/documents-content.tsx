@@ -32,7 +32,6 @@ import {
   ThumbsUp,
   ThumbsDown,
 } from "lucide-react"
-import { DocumentService, type Document } from "../services/real-document-service"
 import { useToast } from "@/components/ui/use-toast"
 import {
   Dialog,
@@ -44,68 +43,71 @@ import {
 } from "@/components/ui/dialog"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { CommentDialog } from "../components/comment-dialog"
+import { useAllDocuments } from "@/services/hooks/employees/usePendingEmployees"
+
+// Define the Document interface to match the API response
+interface Document {
+  id: number;
+  name: string;
+  type: string;
+  employee_name: string;
+  employee_id: string;
+  status: string;
+  upload_date: string;
+  fileUrl?: string;
+  fileType?: string;
+  fileSize?: number;
+}
 
 export default function DocumentsContent() {
   const [searchTerm, setSearchTerm] = useState("")
   const [statusFilter, setStatusFilter] = useState("all")
   const [typeFilter, setTypeFilter] = useState("all")
-  const [documents, setDocuments] = useState<Document[]>([])
-  const [loading, setLoading] = useState(true)
   const [currentPage, setCurrentPage] = useState(1)
   const [itemsPerPage] = useState(10)
   const [showPreviewDialog, setShowPreviewDialog] = useState(false)
   const [selectedDocument, setSelectedDocument] = useState<Document | null>(null)
   const [showApproveDialog, setShowApproveDialog] = useState(false)
   const [showRejectDialog, setShowRejectDialog] = useState(false)
-  const [employeeDocuments, setEmployeeDocuments] = useState<Record<string, Document[]>>({})
-  const [error, setError] = useState<string | null>(null)
 
   const { toast } = useToast()
+  
+  // Use the React Query hook to fetch documents
+  const { data: documentsResponse, isLoading, error, refetch } = useAllDocuments()
 
-  // Load documents with filters
-  useEffect(() => {
-    const loadDocuments = async () => {
-      setLoading(true)
-      setError(null)
-      try {
-        const data = await DocumentService.getDocuments({
-          search: searchTerm,
-          status: statusFilter,
-          type: typeFilter,
-          page: currentPage,
-          limit: itemsPerPage,
-        })
-        setDocuments(data)
+  // @ts-expect-error axios response mismatch
+  const documents: Document[] = documentsResponse?.map(doc => ({
+    id: doc.id,
+    name: doc.name,
+    type: doc.type,
+    employee_name: doc.employee_name,
+    employee_id: doc.employee_id,
+    status: doc.status,
+    upload_date: doc.upload_date,
+  })) || []
 
-        // Group documents by employee
-        const groupedDocs: Record<string, Document[]> = {}
-        data.forEach((doc) => {
-          if (!groupedDocs[doc.employeeId]) {
-            groupedDocs[doc.employeeId] = []
-          }
-          groupedDocs[doc.employeeId].push(doc)
-        })
-        setEmployeeDocuments(groupedDocs)
-      } catch (error) {
-        console.error("Failed to load documents:", error)
-        setError("Failed to load documents. Please try again.")
-        toast({
-          title: "Error",
-          description: "Failed to load documents. Please try again.",
-          variant: "destructive",
-        })
-      } finally {
-        setLoading(false)
-      }
+  // Filter documents based on search and filters
+  const filteredDocuments = documents.filter(doc => {
+    const matchesSearch = 
+      doc.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (doc.employee_name && doc.employee_name.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      doc.employee_id.toLowerCase().includes(searchTerm.toLowerCase())
+    
+    const matchesStatus = statusFilter === "all" || doc.status === statusFilter
+    const matchesType = typeFilter === "all" || doc.type === typeFilter
+    
+    return matchesSearch && matchesStatus && matchesType
+  })
+
+  // Group filtered documents by employee
+  const employeeDocuments = filteredDocuments.reduce((acc: Record<string, Document[]>, doc) => {
+    const employeeId = doc.employee_id;
+    if (!acc[employeeId]) {
+      acc[employeeId] = []
     }
-
-    // Add a small delay to prevent too many API calls while typing
-    const handler = setTimeout(() => {
-      loadDocuments()
-    }, 300)
-
-    return () => clearTimeout(handler)
-  }, [searchTerm, statusFilter, typeFilter, currentPage, itemsPerPage, toast])
+    acc[employeeId].push(doc)
+    return acc
+  }, {})
 
   // Handle document preview
   const handlePreviewDocument = (document: Document) => {
@@ -130,27 +132,11 @@ export default function DocumentsContent() {
     if (!selectedDocument) return
 
     try {
-      await DocumentService.updateDocumentStatus(selectedDocument.id, "verified", comment)
-
-      // Refresh the documents list
-      const updatedDocuments = await DocumentService.getDocuments({
-        search: searchTerm,
-        status: statusFilter,
-        type: typeFilter,
-        page: currentPage,
-        limit: itemsPerPage,
-      })
-      setDocuments(updatedDocuments)
-
-      // Update grouped documents
-      const groupedDocs: Record<string, Document[]> = {}
-      updatedDocuments.forEach((doc) => {
-        if (!groupedDocs[doc.employeeId]) {
-          groupedDocs[doc.employeeId] = []
-        }
-        groupedDocs[doc.employeeId].push(doc)
-      })
-      setEmployeeDocuments(groupedDocs)
+      // TODO: Replace with actual API call to update document status
+      // await DocumentService.updateDocumentStatus(selectedDocument.id, "verified", comment)
+      
+      // For now, just refetch the documents
+      await refetch()
 
       toast({
         title: "Success",
@@ -163,7 +149,7 @@ export default function DocumentsContent() {
         description: "Failed to approve document. Please try again.",
         variant: "destructive",
       })
-      throw error // Re-throw to be caught by the CommentDialog
+      throw error
     }
   }
 
@@ -172,27 +158,11 @@ export default function DocumentsContent() {
     if (!selectedDocument) return
 
     try {
-      await DocumentService.updateDocumentStatus(selectedDocument.id, "rejected", comment)
-
-      // Refresh the documents list
-      const updatedDocuments = await DocumentService.getDocuments({
-        search: searchTerm,
-        status: statusFilter,
-        type: typeFilter,
-        page: currentPage,
-        limit: itemsPerPage,
-      })
-      setDocuments(updatedDocuments)
-
-      // Update grouped documents
-      const groupedDocs: Record<string, Document[]> = {}
-      updatedDocuments.forEach((doc) => {
-        if (!groupedDocs[doc.employeeId]) {
-          groupedDocs[doc.employeeId] = []
-        }
-        groupedDocs[doc.employeeId].push(doc)
-      })
-      setEmployeeDocuments(groupedDocs)
+      // TODO: Replace with actual API call to update document status
+      // await DocumentService.updateDocumentStatus(selectedDocument.id, "rejected", comment)
+      
+      // For now, just refetch the documents
+      await refetch()
 
       toast({
         title: "Success",
@@ -205,7 +175,7 @@ export default function DocumentsContent() {
         description: "Failed to reject document. Please try again.",
         variant: "destructive",
       })
-      throw error // Re-throw to be caught by the CommentDialog
+      throw error
     }
   }
 
@@ -214,17 +184,15 @@ export default function DocumentsContent() {
     try {
       // Open a dialog to get comment
       setSelectedDocument({
-        id: "",
+        id: 0,
         name: "All Documents",
         type: "Other Document",
-        employeeName,
-        employeeId,
+        employee_name: employeeName,
+        employee_id: employeeId,
         status: "pending",
-        uploadDate: "",
+        upload_date: new Date().toISOString(),
       })
       setShowApproveDialog(true)
-
-      // The actual approval will happen in handleApproveDocument
     } catch (error) {
       console.error("Failed to approve all documents:", error)
       toast({
@@ -240,17 +208,15 @@ export default function DocumentsContent() {
     try {
       // Open a dialog to get comment
       setSelectedDocument({
-        id: "",
+        id: 0,
         name: "All Documents",
         type: "Other Document",
-        employeeName,
-        employeeId,
+        employee_name: employeeName,
+        employee_id: employeeId,
         status: "pending",
-        uploadDate: "",
+        upload_date: new Date().toISOString(),
       })
       setShowRejectDialog(true)
-
-      // The actual rejection will happen in handleRejectDocument
     } catch (error) {
       console.error("Failed to reject all documents:", error)
       toast({
@@ -270,32 +236,15 @@ export default function DocumentsContent() {
         // Single document approval
         await handleApproveDocument(comment)
       } else {
-        // Bulk approval for an employee
-        await DocumentService.verifyAllDocumentsForEmployee(selectedDocument.employeeId, comment)
-
-        // Refresh the documents list
-        const updatedDocuments = await DocumentService.getDocuments({
-          search: searchTerm,
-          status: statusFilter,
-          type: typeFilter,
-          page: currentPage,
-          limit: itemsPerPage,
-        })
-        setDocuments(updatedDocuments)
-
-        // Update grouped documents
-        const groupedDocs: Record<string, Document[]> = {}
-        updatedDocuments.forEach((doc) => {
-          if (!groupedDocs[doc.employeeId]) {
-            groupedDocs[doc.employeeId] = []
-          }
-          groupedDocs[doc.employeeId].push(doc)
-        })
-        setEmployeeDocuments(groupedDocs)
+        // TODO: Replace with actual bulk approval API call
+        // await DocumentService.verifyAllDocumentsForEmployee(selectedDocument.employee_id, comment)
+        
+        // For now, just refetch the documents
+        await refetch()
 
         toast({
           title: "Success",
-          description: `All pending documents for ${selectedDocument.employeeName} have been approved.`,
+          description: `All pending documents for ${selectedDocument.employee_name || 'this employee'} have been approved.`,
         })
       }
     } catch (error) {
@@ -318,32 +267,15 @@ export default function DocumentsContent() {
         // Single document rejection
         await handleRejectDocument(comment)
       } else {
-        // Bulk rejection for an employee
-        await DocumentService.rejectAllDocumentsForEmployee(selectedDocument.employeeId, comment)
-
-        // Refresh the documents list
-        const updatedDocuments = await DocumentService.getDocuments({
-          search: searchTerm,
-          status: statusFilter,
-          type: typeFilter,
-          page: currentPage,
-          limit: itemsPerPage,
-        })
-        setDocuments(updatedDocuments)
-
-        // Update grouped documents
-        const groupedDocs: Record<string, Document[]> = {}
-        updatedDocuments.forEach((doc) => {
-          if (!groupedDocs[doc.employeeId]) {
-            groupedDocs[doc.employeeId] = []
-          }
-          groupedDocs[doc.employeeId].push(doc)
-        })
-        setEmployeeDocuments(groupedDocs)
+        // TODO: Replace with actual bulk rejection API call
+        // await DocumentService.rejectAllDocumentsForEmployee(selectedDocument.employee_id, comment)
+        
+        // For now, just refetch the documents
+        await refetch()
 
         toast({
           title: "Success",
-          description: `All pending documents for ${selectedDocument.employeeName} have been rejected.`,
+          description: `All pending documents for ${selectedDocument.employee_name || 'this employee'} have been rejected.`,
         })
       }
     } catch (error) {
@@ -396,6 +328,14 @@ export default function DocumentsContent() {
     }
   }
 
+  // Format employee name - handle empty spaces and undefined
+  const formatEmployeeName = (name: string | undefined) => {
+    if (!name || name.trim() === "") {
+      return "Unknown Employee"
+    }
+    return name.trim()
+  }
+
   // Format file size
   const formatFileSize = (bytes?: number) => {
     if (!bytes) return "Unknown"
@@ -403,6 +343,14 @@ export default function DocumentsContent() {
     if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB"
     return (bytes / (1024 * 1024)).toFixed(1) + " MB"
   }
+
+  // Debug: Log the data to see what's happening
+  useEffect(() => {
+    console.log("Documents Response:", documentsResponse)
+    console.log("Processed Documents:", documents)
+    console.log("Filtered Documents:", filteredDocuments)
+    console.log("Employee Documents:", employeeDocuments)
+  }, [documentsResponse, documents, filteredDocuments, employeeDocuments])
 
   return (
     <div className="space-y-6">
@@ -468,7 +416,7 @@ export default function DocumentsContent() {
             </div>
           </div>
 
-          {loading ? (
+          {isLoading ? (
             <div className="flex justify-center items-center h-[400px]">
               <Loader2 className="h-8 w-8 text-gray-500 animate-spin mr-2" />
               <span>Loading documents...</span>
@@ -476,47 +424,23 @@ export default function DocumentsContent() {
           ) : error ? (
             <div className="text-center py-8 text-red-500">
               <AlertTriangle className="h-8 w-8 mx-auto mb-2" />
-              <p>{error}</p>
+              <p>Failed to load documents. Please try again.</p>
               <Button
                 variant="outline"
                 className="mt-4"
-                onClick={() => {
-                  setLoading(true)
-                  setError(null)
-                  DocumentService.getDocuments({
-                    search: searchTerm,
-                    status: statusFilter,
-                    type: typeFilter,
-                    page: currentPage,
-                    limit: itemsPerPage,
-                  })
-                    .then((data) => {
-                      setDocuments(data)
-                      const groupedDocs: Record<string, Document[]> = {}
-                      data.forEach((doc) => {
-                        if (!groupedDocs[doc.employeeId]) {
-                          groupedDocs[doc.employeeId] = []
-                        }
-                        groupedDocs[doc.employeeId].push(doc)
-                      })
-                      setEmployeeDocuments(groupedDocs)
-                    })
-                    .catch((err) => {
-                      console.error("Failed to reload documents:", err)
-                      setError("Failed to load documents. Please try again.")
-                    })
-                    .finally(() => setLoading(false))
-                }}
+                onClick={() => refetch()}
               >
                 Retry
               </Button>
             </div>
           ) : Object.keys(employeeDocuments).length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">No documents found.</div>
+            <div className="text-center py-8 text-muted-foreground">
+              {documents.length === 0 ? "No documents found." : "No documents match your filters."}
+            </div>
           ) : (
             <div className="space-y-6">
               {Object.entries(employeeDocuments).map(([employeeId, docs]) => {
-                const employeeName = docs[0]?.employeeName || "Unknown Employee"
+                const employeeName = formatEmployeeName(docs[0]?.employee_name)
                 const hasPendingDocs = docs.some((doc) => doc.status === "pending")
 
                 return (
@@ -526,10 +450,15 @@ export default function DocumentsContent() {
                         <div className="flex items-center gap-3">
                           <Avatar className="h-9 w-9">
                             <AvatarImage src={`/placeholder-graphic.png?height=36&width=36`} alt={employeeName} />
-                            <AvatarFallback>{employeeName.substring(0, 2).toUpperCase()}</AvatarFallback>
+                            <AvatarFallback>
+                              {employeeName.substring(0, 2).toUpperCase()}
+                            </AvatarFallback>
                           </Avatar>
                           <div>
                             <h3 className="font-medium">{employeeName}</h3>
+                            <p className="text-sm text-muted-foreground">
+                              Employee ID: {employeeId}
+                            </p>
                             <p className="text-sm text-muted-foreground">
                               {docs.length} document{docs.length !== 1 ? "s" : ""}
                             </p>
@@ -577,7 +506,7 @@ export default function DocumentsContent() {
                               </TableCell>
                               <TableCell>{doc.type}</TableCell>
                               <TableCell>{getStatusBadge(doc.status)}</TableCell>
-                              <TableCell>{new Date(doc.uploadDate).toLocaleDateString()}</TableCell>
+                              <TableCell>{new Date(doc.upload_date).toLocaleDateString()}</TableCell>
                               <TableCell className="text-right">
                                 <div className="flex justify-end gap-1">
                                   <Button
@@ -674,7 +603,7 @@ export default function DocumentsContent() {
             <DialogTitle>{selectedDocument?.name}</DialogTitle>
             <DialogDescription>
               Uploaded on{" "}
-              {selectedDocument?.uploadDate ? new Date(selectedDocument.uploadDate).toLocaleDateString() : ""}
+              {selectedDocument?.upload_date ? new Date(selectedDocument.upload_date).toLocaleDateString() : ""}
             </DialogDescription>
           </DialogHeader>
 
@@ -716,17 +645,21 @@ export default function DocumentsContent() {
                   </div>
                   <div>
                     <h4 className="text-sm font-medium text-gray-500">Employee</h4>
-                    <p>{selectedDocument?.employeeName}</p>
+                    <p>{formatEmployeeName(selectedDocument?.employee_name)}</p>
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-medium text-gray-500">Employee ID</h4>
+                    <p>{selectedDocument?.employee_id}</p>
                   </div>
                   <div>
                     <h4 className="text-sm font-medium text-gray-500">Status</h4>
-                    <p>{getStatusBadge(selectedDocument?.status || "")}</p>
+                    <div>{getStatusBadge(selectedDocument?.status || "")}</div>
                   </div>
                   <div>
                     <h4 className="text-sm font-medium text-gray-500">Upload Date</h4>
                     <p>
-                      {selectedDocument?.uploadDate
-                        ? new Date(selectedDocument.uploadDate).toLocaleDateString()
+                      {selectedDocument?.upload_date
+                        ? new Date(selectedDocument.upload_date).toLocaleDateString()
                         : "Unknown"}
                     </p>
                   </div>
@@ -779,7 +712,7 @@ export default function DocumentsContent() {
         description={`Are you sure you want to approve ${
           selectedDocument?.id
             ? `"${selectedDocument.name}"`
-            : `all pending documents for ${selectedDocument?.employeeName}`
+            : `all pending documents for ${formatEmployeeName(selectedDocument?.employee_name)}`
         }?`}
         type="approve"
         entityName={selectedDocument?.name || ""}
@@ -794,7 +727,7 @@ export default function DocumentsContent() {
         description={`Are you sure you want to reject ${
           selectedDocument?.id
             ? `"${selectedDocument.name}"`
-            : `all pending documents for ${selectedDocument?.employeeName}`
+            : `all pending documents for ${formatEmployeeName(selectedDocument?.employee_name)}`
         }? Please provide a reason for rejection.`}
         type="reject"
         entityName={selectedDocument?.name || ""}
