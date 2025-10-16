@@ -30,6 +30,8 @@ import { useRouter } from "next/navigation"
 interface PendingEmployee {
   id: string
   registrationId?: string
+  name: string
+  join_date: string
   surname: string
   firstname: string
   email: string
@@ -44,7 +46,7 @@ interface PendingEmployee {
   metadata?: any
 }
 import { usePendingEmployees } from "@/services/hooks/employees/usePendingEmployees"
-import { PendingEmployee } from "@/types/employees/pending-employees" 
+ 
 
 interface PaginationProps {
   total: number
@@ -259,7 +261,7 @@ export function PendingContent({ onRefresh }: PendingContentProps) {
           title: "Employee Rejected",
           description: `${selectedEmployee.firstname} ${selectedEmployee.surname} has been rejected.`,
         })
-        onRefresh()
+        // onRefresh()
       } else {
         toast({
           title: "Error",
